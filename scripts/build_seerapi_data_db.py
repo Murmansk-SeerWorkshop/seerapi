@@ -3686,7 +3686,6 @@ def _merge_ironsbot_tables(
             ON {SPECIAL_EFFECT_STATUS_TABLE} (name)
             """
         )
-        soulmark_display = replace_pet_soulmark_display_facts(conn, now=now)
         deduplicated_soulmark_icons = sorted(
             {
                 (
@@ -3870,6 +3869,7 @@ def _merge_ironsbot_tables(
             now,
         )
         _replace_pet_partner_tables(conn, pet_partner_data, now)
+        soulmark_display = replace_pet_soulmark_display_facts(conn, now=now)
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS ironsbot_metadata (

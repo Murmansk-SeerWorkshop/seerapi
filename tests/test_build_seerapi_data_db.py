@@ -1248,12 +1248,14 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
             """
             CREATE TABLE soulmark (
                 id INTEGER PRIMARY KEY, intensified INTEGER NOT NULL,
-                is_adv INTEGER NOT NULL, intensified_to_id INTEGER
+                is_adv INTEGER NOT NULL, intensified_to_id INTEGER,
+                desc TEXT NOT NULL, analyze_desc TEXT,
+                desc_formatting_adjustment TEXT
             );
             CREATE TABLE petsoulmarklink (
                 pet_id INTEGER NOT NULL, soulmark_id INTEGER NOT NULL
             );
-            INSERT INTO soulmark VALUES (1, 0, 0, NULL);
+            INSERT INTO soulmark VALUES (1, 0, 0, NULL, 'base', NULL, NULL);
             INSERT INTO petsoulmarklink VALUES (1000, 1);
             """
         )

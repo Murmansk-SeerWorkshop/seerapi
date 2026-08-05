@@ -34,6 +34,16 @@ class SoulmarkDisplayBuildSummary:
     addition_rows: int
 
 
+@dataclass(frozen=True, slots=True)
+class SoulmarkDisplaySource:
+    """Raw soulmark values needed to publish a deterministic display kind."""
+
+    id: int
+    intensified: bool
+    is_adv: bool
+    intensified_to_id: int | None
+
+
 # The legacy runtime branch for pet 2500 represented an official visible
 # soulmark effect which is absent from the raw package.  Publishing it here
 # makes the correction auditable and lets every renderer consume one snapshot.
@@ -58,8 +68,8 @@ def replace_pet_soulmark_display_facts(
     now: float,
 ) -> SoulmarkDisplayBuildSummary:
     """Replace raw display order and declared additions for one data release."""
-    rows_by_pet: dict[int, list[tuple[int, bool, bool, int | None]]] = defaultdict(list)
-    for pet_id, soulmark_id, intensified, is_adv, intensified_to_id in connection.execute(
+    rows_by_pet: dict[int, list[SoulmarkDisplaySource]] = defaultdict(list)
+    for row in connection.execute(
         """
         SELECT link.pet_id, soulmark.id, soulmark.intensified, soulmark.is_adv,
                soulmark.intensified_to_id
@@ -68,11 +78,23 @@ def replace_pet_soulmark_display_facts(
         ORDER BY link.pet_id, soulmark.id
         """
     ):
+        pet_id, soulmark_id, intensified, is_adv, intensified_to_id = row
         rows_by_pet[int(pet_id)].append(
-            (int(soulmark_id), bool(intensified), bool(is_adv), intensified_to_id)
+            SoulmarkDisplaySource(
+                id=int(soulmark_id),
+                intensified=bool(intensified),
+                is_adv=bool(is_adv),
+                intensified_to_id=(
+                    int(intensified_to_id) if intensified_to_id is not None else None
+                ),
+            )
         )
 
-    display_rows = _display_rows(rows_by_pet, now)
+    display_rows = _display_rows(
+        rows_by_pet,
+        _partner_pet_ids(connection),
+        now,
+    )
     connection.executescript(
         """
         DROP TABLE IF EXISTS pet_soulmark_display;
@@ -157,26 +179,35 @@ def replace_pet_soulmark_display_facts(
 
 
 def _display_rows(
-    rows_by_pet: dict[int, list[tuple[int, bool, bool, int | None]]],
+    rows_by_pet: dict[int, list[SoulmarkDisplaySource]],
+    partner_pet_ids: frozenset[int],
     now: float,
 ) -> list[tuple[int, int, int, int, str, float]]:
     candidate_rows: list[tuple[int, int, int, str]] = []
     for pet_id, soulmarks in sorted(rows_by_pet.items()):
         parent_by_child = {
-            int(child): soulmark_id
-            for soulmark_id, _intensified, _is_adv, child in soulmarks
-            if child is not None
+            child: soulmark.id
+            for soulmark in soulmarks
+            if (child := soulmark.intensified_to_id) is not None
         }
-        for soulmark_id, intensified, is_adv, _child in sorted(soulmarks):
-            root_id = soulmark_id
+        partner_upgraded_ids = (
+            frozenset(parent_by_child) if pet_id in partner_pet_ids else frozenset()
+        )
+        for soulmark in sorted(soulmarks, key=lambda value: value.id):
+            root_id = soulmark.id
             seen: set[int] = set()
             while root_id in parent_by_child and root_id not in seen:
                 seen.add(root_id)
                 root_id = parent_by_child[root_id]
-            display_kind = "advance" if is_adv else "intensified" if intensified else "base"
-            candidate_rows.append((pet_id, soulmark_id, root_id, display_kind))
+            display_kind = _display_kind(soulmark, partner_upgraded_ids)
+            candidate_rows.append((pet_id, soulmark.id, root_id, display_kind))
 
-    kind_order = {"base": 0, "intensified": 1, "advance": 2}
+    kind_order = {
+        "base": 0,
+        "intensified": 1,
+        "partner_upgrade": 1,
+        "advance": 2,
+    }
     result: list[tuple[int, int, int, int, str, float]] = []
     for pet_id in sorted(rows_by_pet):
         pet_rows = sorted(
@@ -190,6 +221,39 @@ def _display_rows(
             )
         )
     return result
+
+
+def _partner_pet_ids(connection: sqlite3.Connection) -> frozenset[int]:
+    # Partner descriptions identify a pet, not an individual soulmark.
+    if not _table_exists(connection, "pet_partner_upgrade"):
+        return frozenset()
+    return frozenset(
+        int(row[0])
+        for row in connection.execute("SELECT pet_id FROM pet_partner_upgrade")
+    )
+
+
+def _display_kind(
+    soulmark: SoulmarkDisplaySource,
+    partner_upgraded_ids: frozenset[int],
+) -> str:
+    if soulmark.is_adv:
+        return "advance"
+    if soulmark.intensified:
+        return "intensified"
+    if soulmark.id in partner_upgraded_ids:
+        return "partner_upgrade"
+    return "base"
+
+
+def _table_exists(connection: sqlite3.Connection, table_name: str) -> bool:
+    return (
+        connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+            (table_name,),
+        ).fetchone()
+        is not None
+    )
 
 
 __all__ = [
