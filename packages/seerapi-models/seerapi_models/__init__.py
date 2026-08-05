@@ -162,6 +162,7 @@ from .pet import (
     SoulmarkTagORM,
     YieldingEvORM,
 )
+from .render_asset import RenderAssetManifest, RenderAssetManifestORM
 from .skill import (
     Skill,
     SkillCategory,
@@ -306,6 +307,8 @@ __all__ = [
     'PetSoulmarkDisplayORM',
     'PetVipBuffCategory',
     'PetVipBuffORM',
+    'RenderAssetManifest',
+    'RenderAssetManifestORM',
     'ResistanceCategory',
     'ResistanceCategoryORM',
     'Skill',
