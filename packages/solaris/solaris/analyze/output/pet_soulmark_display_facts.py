@@ -51,13 +51,13 @@ SOULMARK_DISPLAY_ADDITIONS = (
     SoulmarkDisplayAddition(
         pet_id=2500,
         display_id=0,
-        description="登场首回合所有攻击先制+1同时增加20%暴击率",
+        description='登场首回合所有攻击先制+1同时增加20%暴击率',
         intensified=True,
         is_adv=False,
         pve_effective=None,
         tags=(),
         display_order=0,
-        source="seerapi/soulmark-display-corrections#pet-2500-v1",
+        source='seerapi/soulmark-display-corrections#pet-2500-v1',
     ),
 )
 
@@ -203,10 +203,10 @@ def _display_rows(
             candidate_rows.append((pet_id, soulmark.id, root_id, display_kind))
 
     kind_order = {
-        "base": 0,
-        "intensified": 1,
-        "partner_upgrade": 1,
-        "advance": 2,
+        'base': 0,
+        'intensified': 1,
+        'partner_upgrade': 1,
+        'advance': 2,
     }
     result: list[tuple[int, int, int, int, str, float]] = []
     for pet_id in sorted(rows_by_pet):
@@ -225,11 +225,11 @@ def _display_rows(
 
 def _partner_pet_ids(connection: sqlite3.Connection) -> frozenset[int]:
     # Partner descriptions identify a pet, not an individual soulmark.
-    if not _table_exists(connection, "pet_partner_upgrade"):
+    if not _table_exists(connection, 'pet_partner_upgrade'):
         return frozenset()
     return frozenset(
         int(row[0])
-        for row in connection.execute("SELECT pet_id FROM pet_partner_upgrade")
+        for row in connection.execute('SELECT pet_id FROM pet_partner_upgrade')
     )
 
 
@@ -238,12 +238,12 @@ def _display_kind(
     partner_upgraded_ids: frozenset[int],
 ) -> str:
     if soulmark.is_adv:
-        return "advance"
+        return 'advance'
     if soulmark.intensified:
-        return "intensified"
+        return 'intensified'
     if soulmark.id in partner_upgraded_ids:
-        return "partner_upgrade"
-    return "base"
+        return 'partner_upgrade'
+    return 'base'
 
 
 def _table_exists(connection: sqlite3.Connection, table_name: str) -> bool:
@@ -257,8 +257,8 @@ def _table_exists(connection: sqlite3.Connection, table_name: str) -> bool:
 
 
 __all__ = [
-    "SOULMARK_DISPLAY_ADDITIONS",
-    "SoulmarkDisplayAddition",
-    "SoulmarkDisplayBuildSummary",
-    "replace_pet_soulmark_display_facts",
+    'SOULMARK_DISPLAY_ADDITIONS',
+    'SoulmarkDisplayAddition',
+    'SoulmarkDisplayBuildSummary',
+    'replace_pet_soulmark_display_facts',
 ]
