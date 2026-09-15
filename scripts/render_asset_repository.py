@@ -20,7 +20,7 @@ class AssetRepositorySnapshot:
 
     revision: str
     blobs_by_path: dict[str, str]
-    repository: str = "Murmansk-Seer/seer-unity-assets"
+    repository: str = "Murmansk-SeerWorkshop/seer-unity-assets"
     sha256_by_path: dict[str, str] = field(default_factory=dict)
 
 

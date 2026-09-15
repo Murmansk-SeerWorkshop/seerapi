@@ -27,6 +27,11 @@ on:
         description: "Force rebuild even when api-data release is unchanged"
         required: false
         default: false
+      rebuild_weekly_index:
+        type: boolean
+        description: "Rebuild this week's new-content index from the prior-cycle snapshot"
+        required: false
+        default: false
 
 concurrency:
   group: seerapi-data-build
@@ -65,16 +70,16 @@ jobs:
           FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force == true }}
           DISPATCHED_API_DATA_SHA: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha256 || '' }}
           DISPATCHED_SOURCE_COMMIT: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.source_commit || '' }}
-          PARTNER_CONTRACTS_URL: https://raw.githubusercontent.com/Murmansk-Seer/config-sources/main/unity/partner_contracts.json
-          UNITY_ITEM_CATALOG_URL: https://raw.githubusercontent.com/Murmansk-Seer/config-sources/main/unity/itemsOptimizeCatItems17.json
-          SPECIAL_EFFECT_STATUS_URL: https://raw.githubusercontent.com/Murmansk-Seer/config-sources/main/unity/signIconFight.json
+          PARTNER_CONTRACTS_URL: https://raw.githubusercontent.com/Murmansk-SeerWorkshop/config-sources/main/unity/partner_contracts.json
+          UNITY_ITEM_CATALOG_URL: https://raw.githubusercontent.com/Murmansk-SeerWorkshop/config-sources/main/unity/itemsOptimizeCatItems17.json
+          SPECIAL_EFFECT_STATUS_URL: https://raw.githubusercontent.com/Murmansk-SeerWorkshop/config-sources/main/unity/signIconFight.json
           CONFIG_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/
           FLASH_MOUNT_ASSET_BASE_URL: https://seer.61.com/resource/item/cloth/swf
         run: |
           set -euo pipefail
           curl_retry=(curl -fsSL --retry 5 --retry-all-errors --retry-delay 3)
           remote_sha="$(
-            "${curl_retry[@]}" https://github.com/Murmansk-Seer/api-data/releases/download/latest/seerapi-data.sqlite.sha256 \
+            "${curl_retry[@]}" https://github.com/Murmansk-SeerWorkshop/api-data/releases/download/latest/seerapi-data.sqlite.sha256 \
               | awk '{print $1}'
           )"
           remote_sha="${remote_sha,,}"
@@ -226,12 +231,12 @@ jobs:
           previous_db=.previous/seerapi-data.sqlite
           if ! curl --fail --location --retry 3 \
             --output "${previous_db}" \
-            https://github.com/Murmansk-Seer/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite; then
+            https://github.com/Murmansk-SeerWorkshop/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite; then
             # One release-cycle migration fallback. The old asset is only a
             # seed; subsequent runs read seerapi-data-latest above.
             curl --fail --location --retry 3 \
               --output "${previous_db}" \
-              https://github.com/Murmansk-Seer/seerapi/releases/download/ironsbot-data-latest/ironsbot-data.sqlite || true
+              https://github.com/Murmansk-SeerWorkshop/seerapi/releases/download/ironsbot-data-latest/ironsbot-data.sqlite || true
           fi
           if [ -s "${previous_db}" ]; then
             IRONSBOT_DATA_EFFECT_ICON_PNG_CACHE_DIR=.cache/effect-icon-png \
@@ -331,7 +336,7 @@ jobs:
           for attempt in 1 2 3; do
             curl --fail --location --retry 3 --retry-delay 2 \
               --output "${database_path}" \
-              https://github.com/Murmansk-Seer/api-data/releases/download/latest/seerapi-data.sqlite
+              https://github.com/Murmansk-SeerWorkshop/api-data/releases/download/latest/seerapi-data.sqlite
             if printf '%s  %s\n' "${EXPECTED_API_DATA_SHA}" "${database_path}" | sha256sum --check; then
               exit 0
             fi
@@ -355,21 +360,22 @@ jobs:
       - name: Download previous published database
         env:
           GH_TOKEN: ${{ github.token }}
+          REBUILD_WEEKLY_INDEX: ${{ github.event_name == 'workflow_dispatch' && inputs.rebuild_weekly_index == true }}
         run: |
           set -euo pipefail
           previous_db="${RUNNER_TEMP}/previous-seerapi-data.sqlite"
           if ! curl -fL --retry 3 --retry-delay 2 \
             -o "${previous_db}" \
-            https://github.com/Murmansk-Seer/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite; then
+            https://github.com/Murmansk-SeerWorkshop/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite; then
             # Preserve the embedded new-content history while publishing the
             # first release under the corrected SeerAPI name.
             curl -fL --retry 3 --retry-delay 2 \
               -o "${previous_db}" \
-              https://github.com/Murmansk-Seer/seerapi/releases/download/ironsbot-data-latest/ironsbot-data.sqlite || true
+              https://github.com/Murmansk-SeerWorkshop/seerapi/releases/download/ironsbot-data-latest/ironsbot-data.sqlite || true
           fi
           if [ -s "${previous_db}" ]; then
             comparison_db="${previous_db}"
-            read -r expected_schema previous_schema current_cycle <<< "$(
+            read -r expected_schema previous_schema previous_version previous_cycle current_version current_cycle <<< "$(
               python - "${previous_db}" <<'PY'
           import importlib.util
           from pathlib import Path
@@ -387,31 +393,69 @@ jobs:
           with sqlite3.connect(sys.argv[1]) as connection:
               columns = module._table_columns(connection, module.RELEASE_TABLE)
               previous_schema = 1
-              if "schema_version" in columns:
+              previous_version = module._config_version(connection)
+              previous_cycle = module._weekly_cycle(previous_version)
+              if {"schema_version", "weekly_cycle"}.issubset(columns):
+                  row = connection.execute(
+                      f"SELECT schema_version, weekly_cycle FROM {module.RELEASE_TABLE} WHERE id = 1"
+                  ).fetchone()
+                  if row is not None:
+                      previous_schema = int(row[0])
+                      previous_cycle = str(row[1] or previous_cycle)
+              elif "schema_version" in columns:
                   row = connection.execute(
                       f"SELECT schema_version FROM {module.RELEASE_TABLE} WHERE id = 1"
                   ).fetchone()
                   if row is not None:
                       previous_schema = int(row[0])
           with sqlite3.connect("seerapi-data.sqlite") as connection:
-              current_cycle = module._weekly_cycle(module._config_version(connection))
-          print(module.SEMANTIC_SCHEMA_VERSION, previous_schema, current_cycle)
+              current_version = module._config_version(connection)
+              current_cycle = module._weekly_cycle(current_version)
+          print(
+              module.SEMANTIC_SCHEMA_VERSION,
+              previous_schema,
+              previous_version,
+              previous_cycle,
+              current_version,
+              current_cycle,
+          )
           PY
             )"
-            if (( previous_schema < expected_schema )); then
+            use_history_baseline=false
+            if [[ "${REBUILD_WEEKLY_INDEX}" == true ]]; then
+              use_history_baseline=true
+              echo "Manual weekly-index rebuild requested; recovering from a prior-cycle baseline."
+            elif (( previous_schema < expected_schema )); then
+              use_history_baseline=true
+              echo "Previous release needs a semantic-schema migration baseline."
+            elif [[ "${previous_version}" == "${current_version}" && "${previous_cycle}" < "${current_cycle}" ]]; then
+              use_history_baseline=true
+              echo "Previous release has a same-version old weekly cycle; recovering from a prior-cycle baseline."
+            fi
+            if [[ "${use_history_baseline}" == true ]]; then
               history_json="${RUNNER_TEMP}/seerapi-data-history.json"
               gh release view seerapi-data-history \
                 --repo "${GITHUB_REPOSITORY}" --json assets > "${history_json}"
               history_asset="$(
                 python - "${history_json}" "${current_cycle}" <<'PY'
-          from datetime import datetime, timedelta
+          from datetime import datetime, timedelta, timezone
           import json
           from pathlib import Path
           import re
           import sys
+          from zoneinfo import ZoneInfo
 
           def weekly_cycle(version: str) -> str:
-              value = datetime.strptime(version[:8], "%Y%m%d").date()
+              digits = "".join(character for character in version if character.isdigit())
+              if len(digits) >= 14:
+                  value = (
+                      datetime.strptime(digits[:14], "%Y%m%d%H%M%S")
+                      .replace(tzinfo=timezone.utc)
+                      .astimezone(ZoneInfo("Asia/Shanghai"))
+                      .date()
+                  )
+              else:
+                  value = datetime.strptime(digits[:8], "%Y%m%d").date()
               friday = value - timedelta(days=(value.weekday() - 4) % 7)
               return friday.isoformat()
 
@@ -454,11 +498,11 @@ jobs:
           asset_updated_at="$(
             curl -fsSL \
               -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              https://api.github.com/repos/Murmansk-Seer/api-data/releases/tags/latest \
+              https://api.github.com/repos/Murmansk-SeerWorkshop/api-data/releases/tags/latest \
               | python -c 'import json, sys; print(next(asset["updated_at"] for asset in json.load(sys.stdin)["assets"] if asset["name"] == "seerapi-data.sqlite"))'
           )"
           git clone --quiet --filter=blob:none --no-checkout --depth=128 \
-            https://github.com/Murmansk-Seer/api-data.git "${history_dir}"
+            https://github.com/Murmansk-SeerWorkshop/api-data.git "${history_dir}"
           source_paths=(
             data/v1/data/achievement
             data/v1/data/pet
@@ -476,7 +520,13 @@ jobs:
             echo "No API data entity revision was found before ${asset_updated_at}."
             exit 0
           fi
-          source_base="$(git -C "${history_dir}" rev-parse "${source_head}^")"
+          source_base="$(
+            git -C "${history_dir}" log --first-parent -1 \
+              --format=%H --grep='^Auto update config ' "${source_head}^"
+          )"
+          if [ -z "${source_base}" ]; then
+            source_base="$(git -C "${history_dir}" rev-parse "${source_head}^")"
+          fi
           python scripts/build_source_history_additions.py \
             --repository "${history_dir}" \
             --base "${source_base}" \
@@ -803,9 +853,9 @@ jobs:
           body: |
             SeerAPI runtime data database.
 
-            This database is built from the Murmansk-Seer/api-data SQLite plus
+            This database is built from the Murmansk-SeerWorkshop/api-data SQLite plus
             runtime extension tables parsed from official Seer Unity
-            ConfigPackage data, Murmansk-Seer/seer-unity-config-parser JSON,
+            ConfigPackage data, Murmansk-SeerWorkshop/seer-unity-config-parser JSON,
             and weekly preview metadata.
 
             Last build commit: ${{ needs.plan.outputs.build_sha }}
