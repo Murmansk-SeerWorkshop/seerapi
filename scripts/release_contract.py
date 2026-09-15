@@ -13,8 +13,8 @@ from sqlmodel import SQLModel
 
 import seerapi_models  # noqa: F401
 
-SCHEMA_TABLES_KEY = 'ironsbot_schema_tables'
-SCHEMA_FINGERPRINT_KEY = 'ironsbot_schema_fingerprint'
+SCHEMA_TABLES_KEY = 'seerapi_schema_tables'
+SCHEMA_FINGERPRINT_KEY = 'seerapi_schema_fingerprint'
 
 # These tables are produced outside SQLModel: parsed ConfigPackage facts and
 # post-build release indexes. Keep this list at the producer boundary so
@@ -31,7 +31,7 @@ GENERATED_RELEASE_TABLES = frozenset(
         'effect_description',
         'field_effect',
         'field_effect_type',
-        'ironsbot_metadata',
+        'seerapi_metadata',
         'item_exchange_price',
         'mintmark_quality',
         'new_content_category_state',
@@ -116,7 +116,7 @@ def finalize_release_contract(database: Path) -> tuple[str, ...]:
         )
         connection.executemany(
             """
-            INSERT INTO ironsbot_metadata (key, value)
+            INSERT INTO seerapi_metadata (key, value)
             VALUES (?, ?)
             ON CONFLICT(key) DO UPDATE SET value = excluded.value
             """,
