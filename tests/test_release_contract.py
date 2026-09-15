@@ -29,19 +29,19 @@ def _create_release(path: Path, *, omit: str | None = None) -> None:
         for table in sorted(GENERATED_RELEASE_TABLES):
             if (
                 table == omit
-                or table == 'ironsbot_metadata'
+                or table == 'seerapi_metadata'
                 or table in SQLModel.metadata.tables
             ):
                 continue
             connection.execute(f'CREATE TABLE "{table}" (id INTEGER)')
-        if omit != 'ironsbot_metadata':
+        if omit != 'seerapi_metadata':
             connection.execute(
-                'CREATE TABLE ironsbot_metadata '
+                'CREATE TABLE seerapi_metadata '
                 '(key TEXT PRIMARY KEY, value TEXT NOT NULL)'
             )
         if omit in SQLModel.metadata.tables:
             connection.execute(f'DROP TABLE "{omit}"')
-        if omit == 'ironsbot_metadata':
+        if omit == 'seerapi_metadata':
             connection.commit()
             return
         connection.commit()
@@ -56,7 +56,7 @@ def test_final_release_contract_publishes_complete_table_manifest(tmp_path: Path
     with sqlite3.connect(database) as connection:
         metadata = dict(
             connection.execute(
-                'SELECT key, value FROM ironsbot_metadata '
+                'SELECT key, value FROM seerapi_metadata '
                 'WHERE key IN (?, ?)',
                 (SCHEMA_TABLES_KEY, SCHEMA_FINGERPRINT_KEY),
             )
