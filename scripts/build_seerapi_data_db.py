@@ -9,6 +9,7 @@ the final SQLite file before it is published.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from dataclasses import replace
 import logging
 import os
@@ -146,103 +147,103 @@ else:
 
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_DB = ROOT / os.environ.get("SEERAPI_DATA_OUTPUT", "seerapi-data.sqlite")
+OUTPUT_DB = ROOT / os.environ.get('SEERAPI_DATA_OUTPUT', 'seerapi-data.sqlite')
 UPSTREAM_SEERAPI_URL = os.environ.get(
-    "SEERAPI_DATA_UPSTREAM_SEERAPI_URL",
-    "https://github.com/Murmansk-SeerWorkshop/api-data/releases/download/latest/seerapi-data.sqlite",
+    'SEERAPI_DATA_UPSTREAM_SEERAPI_URL',
+    'https://github.com/Murmansk-SeerWorkshop/api-data/releases/download/latest/seerapi-data.sqlite',
 )
-UPSTREAM_SEERAPI_PATH = os.environ.get("SEERAPI_DATA_UPSTREAM_SEERAPI_PATH", "")
+UPSTREAM_SEERAPI_PATH = os.environ.get('SEERAPI_DATA_UPSTREAM_SEERAPI_PATH', '')
 CONFIG_PACKAGE_BASE_URL = os.environ.get(
-    "SEERAPI_DATA_CONFIG_PACKAGE_BASE_URL",
-    "https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/",
+    'SEERAPI_DATA_CONFIG_PACKAGE_BASE_URL',
+    'https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/',
 )
-PACKAGE_NAME = "ConfigPackage"
-CONFIG_BUNDLE_NAME = "pgame_configs_bytes"
+PACKAGE_NAME = 'ConfigPackage'
+CONFIG_BUNDLE_NAME = 'pgame_configs_bytes'
 DEFAULT_PACKAGE_BASE_URL = os.environ.get(
-    "SEERAPI_DATA_DEFAULT_PACKAGE_BASE_URL",
-    "https://newseer.61.com/Assets/StandaloneWindows64/DefaultPackage/",
+    'SEERAPI_DATA_DEFAULT_PACKAGE_BASE_URL',
+    'https://newseer.61.com/Assets/StandaloneWindows64/DefaultPackage/',
 )
-DEFAULT_PACKAGE_NAME = "DefaultPackage"
-UNITY_EFFECT_ICON_ASSET_PREFIX = "Assets/Art/Ui/assets/effectIcon/"
-UNITY_EFFECT_ICON_ASSET_SUFFIX = ".png"
+DEFAULT_PACKAGE_NAME = 'DefaultPackage'
+UNITY_EFFECT_ICON_ASSET_PREFIX = 'Assets/Art/Ui/assets/effectIcon/'
+UNITY_EFFECT_ICON_ASSET_SUFFIX = '.png'
 UNITY_EFFECT_ICON_PNG_ENABLED = os.environ.get(
-    "SEERAPI_DATA_EFFECT_ICON_UNITY_PNG_ENABLED",
-    "1",
-).lower() not in {"0", "false", "no", "off"}
+    'SEERAPI_DATA_EFFECT_ICON_UNITY_PNG_ENABLED',
+    '1',
+).lower() not in {'0', 'false', 'no', 'off'}
 EFFECT_ICON_PREFER_FLASH = os.environ.get(
-    "SEERAPI_DATA_EFFECT_ICON_PREFER_FLASH",
-    "1",
-).lower() in {"1", "true", "yes", "on"}
-MINTMARK_BYTES_NAME = "mintmark.bytes"
-SKIN_STORE_POOL_BYTES_NAME = "skinStorePool.bytes"
-SKIN_SHOP_BYTES_NAME = "skin_shop.bytes"
-ITEMS_TIP_BYTES_NAME = "itemsTip.bytes"
-EFFECT_ICON_BYTES_NAME = "effectIcon.bytes"
-AUTOCARD_SEASON_EFFECT_BYTES_NAME = "autocardSeasonEffect.bytes"
+    'SEERAPI_DATA_EFFECT_ICON_PREFER_FLASH',
+    '1',
+).lower() in {'1', 'true', 'yes', 'on'}
+MINTMARK_BYTES_NAME = 'mintmark.bytes'
+SKIN_STORE_POOL_BYTES_NAME = 'skinStorePool.bytes'
+SKIN_SHOP_BYTES_NAME = 'skin_shop.bytes'
+ITEMS_TIP_BYTES_NAME = 'itemsTip.bytes'
+EFFECT_ICON_BYTES_NAME = 'effectIcon.bytes'
+AUTOCARD_SEASON_EFFECT_BYTES_NAME = 'autocardSeasonEffect.bytes'
 EFFECT_ICON_ASSET_BASE_URL = os.environ.get(
-    "SEERAPI_DATA_EFFECT_ICON_ASSET_BASE_URL",
-    "https://seer.61.com/resource/effectIcon/",
+    'SEERAPI_DATA_EFFECT_ICON_ASSET_BASE_URL',
+    'https://seer.61.com/resource/effectIcon/',
 )
 EFFECT_ICON_ASSET_SUFFIX = os.environ.get(
-    "SEERAPI_DATA_EFFECT_ICON_ASSET_SUFFIX",
-    ".swf",
+    'SEERAPI_DATA_EFFECT_ICON_ASSET_SUFFIX',
+    '.swf',
 )
 EFFECT_ICON_ASSET_VERIFY_TIMEOUT_SECONDS = float(
-    os.environ.get("SEERAPI_DATA_EFFECT_ICON_ASSET_VERIFY_TIMEOUT_SECONDS", "15")
+    os.environ.get('SEERAPI_DATA_EFFECT_ICON_ASSET_VERIFY_TIMEOUT_SECONDS', '15')
 )
 EFFECT_ICON_ASSET_VERIFY_WORKERS = max(
     1,
-    int(os.environ.get("SEERAPI_DATA_EFFECT_ICON_ASSET_VERIFY_WORKERS", "16")),
+    int(os.environ.get('SEERAPI_DATA_EFFECT_ICON_ASSET_VERIFY_WORKERS', '16')),
 )
 EFFECT_ICON_PNG_RENDER_ENABLED = os.environ.get(
-    "SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_ENABLED",
-    "1",
-).lower() not in {"0", "false", "no", "off"}
+    'SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_ENABLED',
+    '1',
+).lower() not in {'0', 'false', 'no', 'off'}
 EFFECT_ICON_PNG_REQUIRE_CACHED = os.environ.get(
-    "SEERAPI_DATA_EFFECT_ICON_PNG_REQUIRE_CACHED",
-    "0",
-).lower() in {"1", "true", "yes", "on"}
+    'SEERAPI_DATA_EFFECT_ICON_PNG_REQUIRE_CACHED',
+    '0',
+).lower() in {'1', 'true', 'yes', 'on'}
 EFFECT_ICON_PNG_RENDER_JAVA_COMMAND = os.environ.get(
-    "SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_JAVA_COMMAND",
-    "java",
+    'SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_JAVA_COMMAND',
+    'java',
 )
 EFFECT_ICON_PNG_RENDER_FFDEC_JAR = Path(
     os.environ.get(
-        "SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR",
-        "ffdec.jar",
+        'SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR',
+        'ffdec.jar',
     )
 )
 EFFECT_ICON_PNG_RENDER_ZOOM = max(
     1,
-    int(os.environ.get("SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_ZOOM", "6")),
+    int(os.environ.get('SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_ZOOM', '6')),
 )
 EFFECT_ICON_PNG_RENDER_TIMEOUT_SECONDS = float(
-    os.environ.get("SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_TIMEOUT_SECONDS", "60")
+    os.environ.get('SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_TIMEOUT_SECONDS', '60')
 )
 EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS = float(
     os.environ.get(
-        "SEERAPI_DATA_EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS",
-        "45",
+        'SEERAPI_DATA_EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS',
+        '45',
     )
 )
 EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS = float(
     os.environ.get(
-        "SEERAPI_DATA_EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS",
-        "30",
+        'SEERAPI_DATA_EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS',
+        '30',
     )
 )
 EFFECT_ICON_PNG_RENDER_WORKERS = max(
     1,
-    int(os.environ.get("SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_WORKERS", "2")),
+    int(os.environ.get('SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_WORKERS', '2')),
 )
 EFFECT_ICON_PNG_CACHE_VERSION = os.environ.get(
-    "SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_VERSION",
-    "ffdec-original-timeline-sprite-v1",
+    'SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_VERSION',
+    'ffdec-original-timeline-sprite-v1',
 )
 EFFECT_ICON_PNG_CACHE_DIR = Path(
     os.environ.get(
-        "SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR",
-        str(ROOT / ".cache" / "effect-icon-png"),
+        'SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR',
+        str(ROOT / '.cache' / 'effect-icon-png'),
     )
 )
 EFFECT_ICON_PNG_MAX_DIMENSION = 1024
@@ -263,9 +264,7 @@ EFFECT_ICON_BUILD_CONFIG = EffectIconBuildConfig(
     ffdec_jar=EFFECT_ICON_PNG_RENDER_FFDEC_JAR,
     render_zoom=EFFECT_ICON_PNG_RENDER_ZOOM,
     render_timeout_seconds=EFFECT_ICON_PNG_RENDER_TIMEOUT_SECONDS,
-    composite_render_timeout_seconds=(
-        EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS
-    ),
+    composite_render_timeout_seconds=(EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS),
     shape_render_timeout_seconds=EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS,
     render_workers=EFFECT_ICON_PNG_RENDER_WORKERS,
     cache_version=EFFECT_ICON_PNG_CACHE_VERSION,
@@ -294,33 +293,33 @@ CONFIG_TEXT_ASSETS = {
     EFFECT_ICON_BYTES_NAME,
     AUTOCARD_SEASON_EFFECT_BYTES_NAME,
 }
-RENDER_ASSET_MANIFEST_CONTRACT_VERSION = "3"
-RENDER_ASSET_MANIFEST_CONTRACT_VERSION_KEY = "render_asset_manifest_contract_version"
-RENDER_ASSET_MANIFEST_REVISION_KEY = "render_asset_manifest_revision"
-RENDER_ASSET_MANIFEST_SCOPES_KEY = "render_asset_manifest_complete_scopes"
-RENDER_ASSET_MANIFEST_REPOSITORIES_KEY = "render_asset_manifest_repositories"
-PET_INFO_RENDER_ASSET_SCOPE = "pet_info"
-TYPE_MATCHUP_RENDER_ASSET_SCOPE = "type_matchup"
-PEAK_POOL_RENDER_ASSET_SCOPE = "peak_pool"
-NEW_CONTENT_STANDARD_RENDER_ASSET_SCOPE = "new_content_standard"
-RENDER_ASSET_REPOSITORY = "Murmansk-SeerWorkshop/seer-unity-assets"
+RENDER_ASSET_MANIFEST_CONTRACT_VERSION = '3'
+RENDER_ASSET_MANIFEST_CONTRACT_VERSION_KEY = 'render_asset_manifest_contract_version'
+RENDER_ASSET_MANIFEST_REVISION_KEY = 'render_asset_manifest_revision'
+RENDER_ASSET_MANIFEST_SCOPES_KEY = 'render_asset_manifest_complete_scopes'
+RENDER_ASSET_MANIFEST_REPOSITORIES_KEY = 'render_asset_manifest_repositories'
+PET_INFO_RENDER_ASSET_SCOPE = 'pet_info'
+TYPE_MATCHUP_RENDER_ASSET_SCOPE = 'type_matchup'
+PEAK_POOL_RENDER_ASSET_SCOPE = 'peak_pool'
+NEW_CONTENT_STANDARD_RENDER_ASSET_SCOPE = 'new_content_standard'
+RENDER_ASSET_REPOSITORY = 'Murmansk-SeerWorkshop/seer-unity-assets'
 RENDER_ASSET_REPOSITORY_GIT_URL = os.environ.get(
-    "SEERAPI_DATA_RENDER_ASSET_REPOSITORY_GIT_URL",
-    f"https://github.com/{RENDER_ASSET_REPOSITORY}.git",
+    'SEERAPI_DATA_RENDER_ASSET_REPOSITORY_GIT_URL',
+    f'https://github.com/{RENDER_ASSET_REPOSITORY}.git',
 )
 RENDER_ASSET_REPOSITORY_REF = os.environ.get(
-    "SEERAPI_DATA_RENDER_ASSET_REPOSITORY_REF",
-    "main",
+    'SEERAPI_DATA_RENDER_ASSET_REPOSITORY_REF',
+    'main',
 )
 RENDER_ASSET_REPOSITORY_COMMIT_URL = os.environ.get(
-    "SEERAPI_DATA_RENDER_ASSET_REPOSITORY_COMMIT_URL",
-    "https://api.github.com/repos/"
-    f"{RENDER_ASSET_REPOSITORY}/commits/{RENDER_ASSET_REPOSITORY_REF}",
+    'SEERAPI_DATA_RENDER_ASSET_REPOSITORY_COMMIT_URL',
+    'https://api.github.com/repos/'
+    f'{RENDER_ASSET_REPOSITORY}/commits/{RENDER_ASSET_REPOSITORY_REF}',
 )
 RENDER_ASSET_REPOSITORY_TREE_URL_TEMPLATE = os.environ.get(
-    "SEERAPI_DATA_RENDER_ASSET_REPOSITORY_TREE_URL_TEMPLATE",
-    "https://api.github.com/repos/"
-    f"{RENDER_ASSET_REPOSITORY}/git/trees/{{revision}}?recursive=1",
+    'SEERAPI_DATA_RENDER_ASSET_REPOSITORY_TREE_URL_TEMPLATE',
+    'https://api.github.com/repos/'
+    f'{RENDER_ASSET_REPOSITORY}/git/trees/{{revision}}?recursive=1',
 )
 RENDER_ASSET_REPOSITORY_CONFIG = RenderAssetRepository(
     name=RENDER_ASSET_REPOSITORY,
@@ -339,60 +338,60 @@ RENDER_ASSET_MANIFEST_CONFIG = RenderAssetManifestConfig(
     type_matchup_scope=TYPE_MATCHUP_RENDER_ASSET_SCOPE,
     peak_pool_scope=PEAK_POOL_RENDER_ASSET_SCOPE,
     new_content_standard_scope=NEW_CONTENT_STANDARD_RENDER_ASSET_SCOPE,
-    skin_body_scope="skin_body",
+    skin_body_scope='skin_body',
     special_effect_status_table=SPECIAL_EFFECT_STATUS_TABLE,
     skin_image_resolution_table=SKIN_IMAGE_RESOLUTION_TABLE,
 )
-AUTOCARD_JSON_DIR = os.environ.get("SEERAPI_DATA_AUTOCARD_JSON_DIR", "")
+AUTOCARD_JSON_DIR = os.environ.get('SEERAPI_DATA_AUTOCARD_JSON_DIR', '')
 AUTOCARD_JSON_BASE_URL = os.environ.get(
-    "SEERAPI_DATA_AUTOCARD_JSON_BASE_URL",
-    "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/seer-unity-config-parser/main/json/",
+    'SEERAPI_DATA_AUTOCARD_JSON_BASE_URL',
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/seer-unity-config-parser/main/json/',
 )
-AUTOCARD_CONTENT_FILE = "autocardContent.json"
-AUTOCARD_NATURE_FILE = "autocardNature.json"
-AUTOCARD_ROLE_FILE = "autocardRole.json"
-AUTOCARD_BUFF_FILE = "autocardBuff.json"
+AUTOCARD_CONTENT_FILE = 'autocardContent.json'
+AUTOCARD_NATURE_FILE = 'autocardNature.json'
+AUTOCARD_ROLE_FILE = 'autocardRole.json'
+AUTOCARD_BUFF_FILE = 'autocardBuff.json'
 WEEKLY_PREVIEW_IMAGE_URL = (
-    "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/"
-    "seer-unity-preview-img-dumper/main/img/preview.png"
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
+    'seer-unity-preview-img-dumper/main/img/preview.png'
 )
 WEEKLY_PREVIEW_SOURCE_URL = (
-    "https://github.com/Murmansk-SeerWorkshop/seer-unity-preview-img-dumper"
+    'https://github.com/Murmansk-SeerWorkshop/seer-unity-preview-img-dumper'
 )
 BATTLEPASS_SHOP_URL = os.environ.get(
-    "SEERAPI_DATA_BATTLEPASS_SHOP_URL",
-    "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/"
-    "config-sources/main/unity/battlepassShop.json",
+    'SEERAPI_DATA_BATTLEPASS_SHOP_URL',
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
+    'config-sources/main/unity/battlepassShop.json',
 )
 ACTIVITY_SHOP_URL = os.environ.get(
-    "SEERAPI_DATA_ACTIVITY_SHOP_URL",
-    "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/"
-    "config-sources/main/unity/Activity_ShopConfig.json",
+    'SEERAPI_DATA_ACTIVITY_SHOP_URL',
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
+    'config-sources/main/unity/Activity_ShopConfig.json',
 )
 SPECIAL_SKILL_SHOP_URL = os.environ.get(
-    "SEERAPI_DATA_SPECIAL_SKILL_SHOP_URL",
-    "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/"
-    "config-sources/main/unity/spHideMovesShop.json",
+    'SEERAPI_DATA_SPECIAL_SKILL_SHOP_URL',
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
+    'config-sources/main/unity/spHideMovesShop.json',
 )
 UNITY_ITEM_CATALOG_URL = os.environ.get(
-    "SEERAPI_DATA_UNITY_ITEM_CATALOG_URL",
-    "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/"
-    "config-sources/main/unity/itemsOptimizeCatItems17.json",
+    'SEERAPI_DATA_UNITY_ITEM_CATALOG_URL',
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
+    'config-sources/main/unity/itemsOptimizeCatItems17.json',
 )
 EFFECT_DESCRIPTION_URL = os.environ.get(
-    "SEERAPI_DATA_EFFECT_DESCRIPTION_URL",
-    "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/"
-    "config-sources/main/unity/effectDes.json",
+    'SEERAPI_DATA_EFFECT_DESCRIPTION_URL',
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
+    'config-sources/main/unity/effectDes.json',
 )
 SPECIAL_EFFECT_STATUS_URL = os.environ.get(
-    "SEERAPI_DATA_SPECIAL_EFFECT_STATUS_URL",
-    "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/"
-    "config-sources/main/unity/signIconFight.json",
+    'SEERAPI_DATA_SPECIAL_EFFECT_STATUS_URL',
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
+    'config-sources/main/unity/signIconFight.json',
 )
 PARTNER_CONTRACTS_URL = os.environ.get(
-    "SEERAPI_DATA_PARTNER_CONTRACTS_URL",
-    "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/"
-    "config-sources/main/unity/partner_contracts.json",
+    'SEERAPI_DATA_PARTNER_CONTRACTS_URL',
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
+    'config-sources/main/unity/partner_contracts.json',
 )
 PARTNER_CONTRACTS_SCHEMA_VERSION = 1
 # ``partner_contracts.json`` v1 was generated with its two upgrade description
@@ -404,30 +403,30 @@ PARTNER_CONTRACTS_V1_DESCRIPTIONS_REVERSED = True
 # ``partner.bytes`` uses two unrelated group types. Only type 2 is the
 # contract/bond system paid with Contract Badges; type 1 is the elemental king
 # inheritance system and has a different, currently unmodelled, currency.
-PARTNER_CONTRACT_GROUP_TYPE = "2"
+PARTNER_CONTRACT_GROUP_TYPE = '2'
 CONTRACT_BADGE_ITEM_ID = 1722827
-CONTRACT_BADGE_ITEM_NAME = "契约徽章"
-BATTLEPASS_SHOP_SOURCE_KEY = "battlepass_shop"
-BATTLEPASS_SHOP_SOURCE_NAME = "战令商店"
-ACTIVITY_SHOP_SOURCE_KEY = "activity_shop"
-ACTIVITY_SHOP_SOURCE_NAME = "活动商店"
-SPECIAL_SKILL_SHOP_SOURCE_KEY = "special_skill_shop"
-SPECIAL_SKILL_SHOP_SOURCE_NAME = "微光秘境"
+CONTRACT_BADGE_ITEM_NAME = '契约徽章'
+BATTLEPASS_SHOP_SOURCE_KEY = 'battlepass_shop'
+BATTLEPASS_SHOP_SOURCE_NAME = '战令商店'
+ACTIVITY_SHOP_SOURCE_KEY = 'activity_shop'
+ACTIVITY_SHOP_SOURCE_NAME = '活动商店'
+SPECIAL_SKILL_SHOP_SOURCE_KEY = 'special_skill_shop'
+SPECIAL_SKILL_SHOP_SOURCE_NAME = '微光秘境'
 HTTP_TIMEOUT_SECONDS = 180
-HTTP_RETRY_ATTEMPTS = int(os.environ.get("SEERAPI_DATA_HTTP_RETRY_ATTEMPTS", "3"))
+HTTP_RETRY_ATTEMPTS = int(os.environ.get('SEERAPI_DATA_HTTP_RETRY_ATTEMPTS', '3'))
 HTTP_RETRY_BACKOFF_SECONDS = float(
-    os.environ.get("SEERAPI_DATA_HTTP_RETRY_BACKOFF_SECONDS", "2")
+    os.environ.get('SEERAPI_DATA_HTTP_RETRY_BACKOFF_SECONDS', '2')
 )
 PET_IMAGE_ASSET_BASE_URL = os.environ.get(
-    "SEERAPI_DATA_PET_IMAGE_ASSET_BASE_URL",
-    "https://newseer.61.com/web/monster/",
+    'SEERAPI_DATA_PET_IMAGE_ASSET_BASE_URL',
+    'https://newseer.61.com/web/monster/',
 )
 PET_IMAGE_ASSET_VERIFY_TIMEOUT_SECONDS = float(
-    os.environ.get("SEERAPI_DATA_PET_IMAGE_ASSET_VERIFY_TIMEOUT_SECONDS", "15")
+    os.environ.get('SEERAPI_DATA_PET_IMAGE_ASSET_VERIFY_TIMEOUT_SECONDS', '15')
 )
 PET_IMAGE_ASSET_VERIFY_WORKERS = max(
     1,
-    int(os.environ.get("SEERAPI_DATA_PET_IMAGE_ASSET_VERIFY_WORKERS", "8")),
+    int(os.environ.get('SEERAPI_DATA_PET_IMAGE_ASSET_VERIFY_WORKERS', '8')),
 )
 CLASSIC_SKIN_CATEGORY_ID = 0
 logger = logging.getLogger(__name__)
@@ -495,17 +494,15 @@ def _release_source_loader() -> ReleaseSourceLoader:
 
 def _quick_check(path: Path) -> None:
     with sqlite3.connect(path) as conn:
-        result = conn.execute("PRAGMA quick_check").fetchone()
-    if not result or result[0] != "ok":
-        raise sqlite3.DatabaseError(
-            f"SQLite quick_check failed: {result}"
-        )
+        result = conn.execute('PRAGMA quick_check').fetchone()
+    if not result or result[0] != 'ok':
+        raise sqlite3.DatabaseError(f'SQLite quick_check failed: {result}')
 
 
 def _release_publication_context() -> ReleasePublicationContext:
     return ReleasePublicationContext(
         load_asset_repository_snapshots=lambda: {
-            "default": snapshot
+            'default': snapshot
             for snapshot in (
                 load_asset_repository_snapshot(
                     RENDER_ASSET_REPOSITORY_CONFIG,
@@ -518,10 +515,12 @@ def _release_publication_context() -> ReleasePublicationContext:
         resolve_effect_icons=lambda icon_ids: resolve_effect_icon_png_assets(
             icon_ids,
             config=_effect_icon_source_config(),
-            fetch_package_manifest=lambda base_url, package_name: BUILD_HTTP.fetch_package_manifest(
-                base_url,
-                package_name,
-                parse_manifest=parse_package_manifest,
+            fetch_package_manifest=lambda base_url, package_name: (
+                BUILD_HTTP.fetch_package_manifest(
+                    base_url,
+                    package_name,
+                    parse_manifest=parse_package_manifest,
+                )
             ),
             download_bytes=BUILD_HTTP.download_bytes,
             request=BUILD_HTTP.request,
@@ -575,19 +574,23 @@ def _release_effect_icon_ids() -> set[int]:
 
 
 def _swf_fallback_effect_icon_ids(icon_ids: set[int]) -> tuple[int, ...]:
-    return unity_effect_icon_swf_fallback_icon_ids(
-        icon_ids,
-        config=_effect_icon_source_config(),
-        fetch_package_manifest=lambda base_url, package_name: BUILD_HTTP.fetch_package_manifest(
-            base_url,
-            package_name,
-            parse_manifest=parse_package_manifest,
-        ),
-        logger=logger,
+    return tuple(
+        unity_effect_icon_swf_fallback_icon_ids(
+            icon_ids,
+            config=_effect_icon_source_config(),
+            fetch_package_manifest=lambda base_url, package_name: (
+                BUILD_HTTP.fetch_package_manifest(
+                    base_url,
+                    package_name,
+                    parse_manifest=parse_package_manifest,
+                )
+            ),
+            logger=logger,
+        )
     )
 
 
-def _export_effect_icon_cache(icon_ids: list[int] | tuple[int, ...], output_dir: Path) -> int:
+def _export_effect_icon_cache(icon_ids: Sequence[int], output_dir: Path) -> int:
     return export_effect_icon_png_cache_shard(
         icon_ids,
         output_dir,
@@ -598,7 +601,7 @@ def _export_effect_icon_cache(icon_ids: list[int] | tuple[int, ...], output_dir:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    logging.basicConfig(level=logging.INFO, format='%(message)s')
     arguments = _parse_cli_args()
     if arguments.seed_effect_icon_cache is not None:
         seed_effect_icon_png_cache_from_database(
@@ -660,7 +663,7 @@ def main() -> None:
             logger=logger,
         )
         logger.info(
-            "Rendered effect icon cache shard: %s icons, %s available",
+            'Rendered effect icon cache shard: %s icons, %s available',
             icon_count,
             available_count,
         )
@@ -668,11 +671,11 @@ def main() -> None:
     OUTPUT_DB.parent.mkdir(parents=True, exist_ok=True)
     if UPSTREAM_SEERAPI_PATH:
         logger.info(
-            "Using verified upstream SeerAPI database: %s",
+            'Using verified upstream SeerAPI database: %s',
             UPSTREAM_SEERAPI_PATH,
         )
     else:
-        logger.info("Downloading upstream SeerAPI database: %s", UPSTREAM_SEERAPI_URL)
+        logger.info('Downloading upstream SeerAPI database: %s', UPSTREAM_SEERAPI_URL)
     BUILD_HTTP.copy_or_download_upstream_database(
         OUTPUT_DB,
         upstream_path=UPSTREAM_SEERAPI_PATH,
@@ -681,12 +684,12 @@ def main() -> None:
     _quick_check(OUTPUT_DB)
 
     sources = _release_source_loader()
-    logger.info("Loading official ConfigPackage: %s", CONFIG_PACKAGE_BASE_URL)
+    logger.info('Loading official ConfigPackage: %s', CONFIG_PACKAGE_BASE_URL)
     config_data = sources.fetch_config_package_data()
     if not config_data.mintmark_quality:
-        raise ValueError("mintmark Quality map is empty")
+        raise ValueError('mintmark Quality map is empty')
     logger.info(
-        "Loading autocard JSON data: %s",
+        'Loading autocard JSON data: %s',
         AUTOCARD_JSON_DIR or AUTOCARD_JSON_BASE_URL,
     )
     autocard_data = load_autocard_data(
@@ -696,22 +699,22 @@ def main() -> None:
         role_file=AUTOCARD_ROLE_FILE,
         buff_file=AUTOCARD_BUFF_FILE,
     )
-    logger.info("Loading official item exchange prices")
+    logger.info('Loading official item exchange prices')
     item_exchange_prices = sources.load_item_exchange_prices()
-    logger.info("Loading official named effect descriptions")
+    logger.info('Loading official named effect descriptions')
     effect_descriptions = sources.load_effect_descriptions()
-    logger.info("Loading official special effect statuses")
+    logger.info('Loading official special effect statuses')
     special_effect_statuses = sources.load_special_effect_statuses()
-    logger.info("Loading official contract-partner data")
+    logger.info('Loading official contract-partner data')
     pet_partner_data = sources.load_pet_partner_data()
-    logger.info("Resolving classic skin image resources")
+    logger.info('Resolving classic skin image resources')
     skin_image_resolutions = build_classic_skin_image_resolutions(
         OUTPUT_DB,
         classic_skin_category_id=CLASSIC_SKIN_CATEGORY_ID,
         asset_probe=SKIN_IMAGE_ASSET_PROBE,
         logger=logger,
     )
-    logger.info("Probing weekly preview image: %s", WEEKLY_PREVIEW_IMAGE_URL)
+    logger.info('Probing weekly preview image: %s', WEEKLY_PREVIEW_IMAGE_URL)
     weekly_preview_probe = BUILD_HTTP.probe_image(WEEKLY_PREVIEW_IMAGE_URL)
 
     publish_release_tables(
@@ -732,11 +735,11 @@ def main() -> None:
     size_mb = OUTPUT_DB.stat().st_size / 1024 / 1024
     logger.info(
         (
-            "Built %s (%.2f MB), mintmark_quality rows: %s, "
-            "skin shop rows: %s, exchange price rows: %s, effect descriptions: %s, "
-            "special effect statuses: %s, "
-            "soulmark icons: %s, classic skin image rows: %s, "
-            "contract partners: %s, autocard cards: %s"
+            'Built %s (%.2f MB), mintmark_quality rows: %s, '
+            'skin shop rows: %s, exchange price rows: %s, effect descriptions: %s, '
+            'special effect statuses: %s, '
+            'soulmark icons: %s, classic skin image rows: %s, '
+            'contract partners: %s, autocard cards: %s'
         ),
         OUTPUT_DB,
         size_mb,
@@ -752,5 +755,5 @@ def main() -> None:
     )
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
