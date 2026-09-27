@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+import json
 import sqlite3
 from typing import Any
 
@@ -28,6 +29,7 @@ class ReleaseMetadataContext:
     special_effect_status_url: str
     partner_contracts_url: str
     weekly_preview_image_url: str
+    weekly_preview_image_urls: tuple[str, ...]
     weekly_preview_source_url: str
 
 
@@ -53,98 +55,100 @@ def build_release_metadata(
 ) -> dict[str, str]:
     """Build the stable public metadata contract from completed release facts."""
     return {
-        "built_at": str(int(built_at)),
-        "upstream_seerapi_url": context.upstream_seerapi_url,
-        "config_package_base_url": context.config_package_base_url,
-        "config_package_version": config_data.version,
-        "config_bundle_url": config_data.bundle_url,
-        "effect_icon_asset_base_url": context.effect_icon_asset_base_url,
-        "effect_icon_asset_suffix": context.effect_icon_asset_suffix,
-        "effect_icon_prefer_flash": str(int(context.effect_icon_prefer_flash)),
-        "effect_icon_primary_source": effect_icon_resolution.preferred_source,
-        "effect_icon_unity_png_enabled": str(
+        'built_at': str(int(built_at)),
+        'upstream_seerapi_url': context.upstream_seerapi_url,
+        'config_package_base_url': context.config_package_base_url,
+        'config_package_version': config_data.version,
+        'config_bundle_url': config_data.bundle_url,
+        'effect_icon_asset_base_url': context.effect_icon_asset_base_url,
+        'effect_icon_asset_suffix': context.effect_icon_asset_suffix,
+        'effect_icon_prefer_flash': str(int(context.effect_icon_prefer_flash)),
+        'effect_icon_primary_source': effect_icon_resolution.preferred_source,
+        'effect_icon_unity_png_enabled': str(
             int(context.effect_icon_unity_png_enabled)
         ),
-        "effect_icon_unity_package_base_url": context.default_package_base_url,
-        "effect_icon_unity_package_version": effect_icon_resolution.unity_package_version,
-        "effect_icon_unity_manifest_icon_count": str(
+        'effect_icon_unity_package_base_url': context.default_package_base_url,
+        'effect_icon_unity_package_version': effect_icon_resolution.unity_package_version,
+        'effect_icon_unity_manifest_icon_count': str(
             effect_icon_resolution.unity_manifest_icon_count
         ),
-        "effect_icon_unity_png_available_count": str(
+        'effect_icon_unity_png_available_count': str(
             effect_icon_resolution.unity_png_available_count
         ),
-        "effect_icon_unity_png_missing_count": str(
+        'effect_icon_unity_png_missing_count': str(
             len(effect_icon_resolution.unity_missing_icon_ids)
         ),
-        "effect_icon_unity_png_missing_ids": ",".join(
+        'effect_icon_unity_png_missing_ids': ','.join(
             str(icon_id) for icon_id in effect_icon_resolution.unity_missing_icon_ids
         ),
-        "effect_icon_flash_png_available_count": str(
+        'effect_icon_flash_png_available_count': str(
             effect_icon_resolution.flash_png_available_count
         ),
-        "effect_icon_flash_png_missing_count": str(
+        'effect_icon_flash_png_missing_count': str(
             len(effect_icon_resolution.flash_missing_icon_ids)
         ),
-        "effect_icon_flash_png_missing_ids": ",".join(
+        'effect_icon_flash_png_missing_ids': ','.join(
             str(icon_id) for icon_id in effect_icon_resolution.flash_missing_icon_ids
         ),
-        "effect_icon_unity_fallback_icon_count": str(
+        'effect_icon_unity_fallback_icon_count': str(
             effect_icon_resolution.unity_fallback_icon_count
         ),
-        "effect_icon_swf_fallback_icon_count": str(
+        'effect_icon_swf_fallback_icon_count': str(
             effect_icon_resolution.swf_fallback_icon_count
         ),
-        "effect_icon_swf_fallback_icon_ids": ",".join(
+        'effect_icon_swf_fallback_icon_ids': ','.join(
             str(icon_id) for icon_id in effect_icon_resolution.unity_missing_icon_ids
         ),
-        "effect_icon_asset_checked_count": str(len(effect_icon_asset_checks)),
-        "effect_icon_asset_available_count": str(
+        'effect_icon_asset_checked_count': str(len(effect_icon_asset_checks)),
+        'effect_icon_asset_available_count': str(
             sum(1 for check in effect_icon_asset_checks.values() if check.available)
         ),
-        "effect_icon_asset_missing_count": str(
+        'effect_icon_asset_missing_count': str(
             sum(1 for check in effect_icon_asset_checks.values() if not check.available)
         ),
-        "effect_icon_png_render_enabled": str(
+        'effect_icon_png_render_enabled': str(
             int(context.effect_icon_png_render_enabled)
         ),
-        "effect_icon_png_renderer": "ffdec-swf+unity-defaultpackage-png",
-        "effect_icon_png_resolution_order": (
-            "ffdec-swf,unity-defaultpackage-png"
+        'effect_icon_png_renderer': 'ffdec-swf+unity-defaultpackage-png',
+        'effect_icon_png_resolution_order': (
+            'ffdec-swf,unity-defaultpackage-png'
             if context.effect_icon_prefer_flash
-            else "unity-defaultpackage-png,ffdec-swf"
+            else 'unity-defaultpackage-png,ffdec-swf'
         ),
-        "effect_icon_png_render_java_command": context.effect_icon_png_java_command,
-        "effect_icon_png_render_ffdec_jar": context.effect_icon_png_ffdec_jar,
-        "effect_icon_png_cache_version": context.effect_icon_png_cache_version,
-        "effect_icon_png_render_zoom": str(context.effect_icon_png_render_zoom),
-        "effect_icon_png_render_checked_count": str(len(effect_icon_png_renders)),
-        "effect_icon_png_render_available_count": str(
+        'effect_icon_png_render_java_command': context.effect_icon_png_java_command,
+        'effect_icon_png_render_ffdec_jar': context.effect_icon_png_ffdec_jar,
+        'effect_icon_png_cache_version': context.effect_icon_png_cache_version,
+        'effect_icon_png_render_zoom': str(context.effect_icon_png_render_zoom),
+        'effect_icon_png_render_checked_count': str(len(effect_icon_png_renders)),
+        'effect_icon_png_render_available_count': str(
             sum(1 for render in effect_icon_png_renders.values() if render.available)
         ),
-        "effect_icon_png_render_missing_count": str(
-            sum(1 for render in effect_icon_png_renders.values() if not render.available)
-        ),
-        "effect_icon_png_render_issue_row_count": str(effect_icon_render_issue_count),
-        **render_manifest_metadata,
-        "mintmark_quality_count": str(len(config_data.mintmark_quality)),
-        "skin_store_price_count": str(len(config_data.skin_store_prices)),
-        "skin_shop_price_count": str(len(config_data.skin_shop_prices)),
-        "skin_item_tip_count": str(len(config_data.skin_item_tips)),
-        "skin_image_resolution_count": str(len(skin_image_resolutions)),
-        "skin_image_resolution_fallback_count": str(
+        'effect_icon_png_render_missing_count': str(
             sum(
-                1
-                for resolution in skin_image_resolutions
-                if resolution.head_resolution != "direct_skin"
-                or resolution.body_resolution != "direct_skin"
+                1 for render in effect_icon_png_renders.values() if not render.available
             )
         ),
-        "skin_image_resolution_unresolved_count": str(
+        'effect_icon_png_render_issue_row_count': str(effect_icon_render_issue_count),
+        **render_manifest_metadata,
+        'mintmark_quality_count': str(len(config_data.mintmark_quality)),
+        'skin_store_price_count': str(len(config_data.skin_store_prices)),
+        'skin_shop_price_count': str(len(config_data.skin_shop_prices)),
+        'skin_item_tip_count': str(len(config_data.skin_item_tips)),
+        'skin_image_resolution_count': str(len(skin_image_resolutions)),
+        'skin_image_resolution_fallback_count': str(
             sum(
                 1
                 for resolution in skin_image_resolutions
-                if resolution.head_resolution in {"unresolved", "unverified"}
-                or resolution.body_resolution in {"unresolved", "unverified"}
+                if resolution.head_resolution != 'direct_skin'
+                or resolution.body_resolution != 'direct_skin'
+            )
+        ),
+        'skin_image_resolution_unresolved_count': str(
+            sum(
+                1
+                for resolution in skin_image_resolutions
+                if resolution.head_resolution in {'unresolved', 'unverified'}
+                or resolution.body_resolution in {'unresolved', 'unverified'}
             )
         ),
         "item_exchange_price_count": str(len(item_exchange_prices)),
@@ -168,6 +172,11 @@ def build_release_metadata(
         "autocard_season_effect_count": str(len(config_data.autocard_season_effects)),
         "autocard_source": autocard_data.source,
         "weekly_preview_image_url": context.weekly_preview_image_url,
+        'weekly_preview_image_urls': json.dumps(
+            context.weekly_preview_image_urls,
+            ensure_ascii=True,
+            separators=(',', ':'),
+        ),
         "weekly_preview_source_url": context.weekly_preview_source_url,
         **weekly_preview_probe,
     }
