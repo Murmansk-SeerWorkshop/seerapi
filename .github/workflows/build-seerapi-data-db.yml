@@ -20,6 +20,7 @@ on:
       - "scripts/maintenance_*.py"
       - "scripts/preview_window_dll.py"
       - "scripts/release_*.py"
+      - "scripts/check_api_data_publication.py"
       - "scripts/push_build_state.py"
       - "scripts/effect_icon_*.py"
       - "scripts/render_flash_mount_images.py"
@@ -53,6 +54,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       skip: ${{ steps.source_check.outputs.skip }}
+      blocked: ${{ steps.source_check.outputs.blocked }}
+      config_source: ${{ steps.source_check.outputs.config_source }}
+      published_source: ${{ steps.source_check.outputs.published_source }}
       defer: "false"
       preview_cycle_start: ${{ steps.preview_cycle.outputs.preview_cycle_start }}
       preview_cycle_end: ${{ steps.preview_cycle.outputs.preview_cycle_end }}
@@ -100,6 +104,11 @@ jobs:
           FLASH_MOUNT_ASSET_BASE_URL: https://seer.61.com/resource/item/cloth/swf
         run: |
           set -euo pipefail
+          python scripts/check_api_data_publication.py
+          if grep -q '^blocked=true$' "$GITHUB_OUTPUT"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           curl_retry=(
             curl -fsSL
             --connect-timeout 15
@@ -398,6 +407,8 @@ jobs:
           if-no-files-found: error
 
   build:
+    outputs:
+      published: ${{ steps.verify_release.outcome == 'success' }}
     needs: [plan, render-effect-icon-cache]
     if: ${{ needs.plan.outputs.skip != 'true' && needs.plan.outputs.defer != 'true' }}
     runs-on: ubuntu-latest
@@ -857,6 +868,7 @@ jobs:
         run: sha256sum seerapi-data.sqlite > seerapi-data.sqlite.sha256
 
       - name: Upload to Release
+        id: upload_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: seerapi-data-latest
@@ -881,6 +893,20 @@ jobs:
             seerapi-data.sqlite
             seerapi-data.sqlite.sha256
             effect-icon-render-report.md
+
+      - name: Verify actual published database
+        id: verify_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          directory="${RUNNER_TEMP}/verify-published-release"
+          mkdir -p "$directory"
+          gh release download seerapi-data-latest --repo "$GITHUB_REPOSITORY" \
+            --pattern 'seerapi-data.sqlite*' --dir "$directory" --clobber
+          cmp seerapi-data.sqlite.sha256 "$directory/seerapi-data.sqlite.sha256"
+          (cd "$directory" && sha256sum --check seerapi-data.sqlite.sha256)
+          python scripts/release_contract.py --database "$directory/seerapi-data.sqlite"
 
       - name: Record data source checksums
         run: |
@@ -914,3 +940,30 @@ jobs:
             git commit -m "Record SeerAPI data source checksums"
             python scripts/push_build_state.py
           fi
+
+  report:
+    if: ${{ always() }}
+    needs: [plan, render-effect-icon-cache, build]
+    runs-on: ubuntu-latest
+    outputs:
+      label: ${{ steps.report.outputs.label }}
+      failed: ${{ steps.report.outputs.failed }}
+    steps:
+      - id: report
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/report-update@dadd404c9c0119e0326e1e4fb8fcdf3ef6330dab
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          jobs: ${{ toJSON(needs) }}
+          release-tag: seerapi-data-latest
+          evidence: '{"published":"${{ needs.build.outputs.published }}","blocked":${{ needs.plan.result == ''skipped'' || needs.plan.outputs.blocked == ''true'' }},"source":"${{ needs.plan.outputs.remote_sha }}","config_source":"${{ needs.plan.outputs.config_source }}","published_source":"${{ needs.plan.outputs.published_source }}","config_version":"${{ needs.plan.outputs.remote_config_package_version }}","build_commit":"${{ needs.plan.outputs.build_sha }}","skip":"${{ needs.plan.outputs.skip }}"}'
+  result:
+    if: ${{ always() }}
+    needs: report
+    name: ${{ needs.report.outputs.label || '失败 · 状态报告未完成' }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          FAILED: ${{ needs.report.outputs.failed }}
+          REPORT_RESULT: ${{ needs.report.result }}
+        run: test "$FAILED" != true && test "$REPORT_RESULT" = success
