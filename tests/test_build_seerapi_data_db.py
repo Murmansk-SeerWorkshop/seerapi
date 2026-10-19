@@ -138,6 +138,9 @@ def test_release_config_table_writer_replaces_all_config_package_tables() -> Non
     )
 
     with sqlite3.connect(':memory:') as connection:
+        connection.execute(
+            'CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT, desc TEXT)'
+        )
         release_config_tables.replace_config_package_tables(
             connection,
             config_data,
@@ -3379,6 +3382,7 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
             );
             INSERT INTO soulmark VALUES (1, 0, 0, NULL, 'base', NULL, NULL);
             INSERT INTO petsoulmarklink VALUES (1000, 1);
+            CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT, desc TEXT);
             """
         )
     price = item_exchange_sources.ItemExchangePrice(
