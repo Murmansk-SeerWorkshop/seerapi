@@ -8,8 +8,11 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
+from datetime import timezone, timedelta
 
-from sqlmodel import SQLModel
+from sqlmodel import SQLModel, Session, create_engine
+from seerapi_models.activity import ActivityORM
+from seerapi_models.skill import SkillORM
 
 import seerapi_models  # noqa: F401
 
@@ -135,7 +138,25 @@ def main() -> None:
     args = parser.parse_args()
     tables = finalize_release_contract(args.database)
     with sqlite3.connect(args.database) as connection:
+        violations = connection.execute('PRAGMA foreign_key_check').fetchmany(20)
+        if violations:
+            raise ValueError(f'Release foreign key violations: {violations!r}')
+        if connection.execute('SELECT COUNT(*) FROM factor').fetchone()[0] == 0:
+            raise ValueError('Current release must contain official factor records')
         fingerprint = schema_fingerprint(connection, tables)
+    with Session(create_engine(f'sqlite:///{args.database.as_posix()}')) as session:
+        for skill_id, effect_id in ((29481, 1866), (38595, 495)):
+            skill = session.get(SkillORM, skill_id)
+            if skill is None or not any(
+                row.effect_id == effect_id and row.args == [] and '{0}' in row.info
+                for row in skill.skill_effect
+            ):
+                raise ValueError(f'Official empty-argument skill {skill_id} was not preserved')
+        activity = session.get(ActivityORM, 592)
+        if activity is None or activity.end_time is None or activity.end_time.astimezone(
+            timezone(timedelta(hours=8))
+        ).isoformat() != '2026-11-06T00:00:00+08:00':
+            raise ValueError('Activity 592 midnight boundary regression')
     print(  # noqa: T201 - CLI validation result
         f'Final release contract validated: {len(tables)} tables, {fingerprint=}'
     )
