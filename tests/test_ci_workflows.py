@@ -15,7 +15,7 @@ def test_release_is_verified_before_state_advances_and_outcome_is_explicit() -> 
     )
     assert 'cmp seerapi-data.sqlite.sha256' in workflow
     assert 'release_contract.py --database "$directory/seerapi-data.sqlite"' in workflow
-    assert 'report-update@dadd404c9c0119e0326e1e4fb8fcdf3ef6330dab' in workflow
+    assert 'report-update@1fc783cec97c4d049f528f354067b5a36deceb51' in workflow
     assert 'needs.report.outputs.label' in workflow
     assert 'CONFIG_SOURCE_COMMIT: ${{ needs.plan.outputs.config_source }}' in workflow
     assert '${CONFIG_SOURCE_COMMIT}/unity/${filename}' in workflow
