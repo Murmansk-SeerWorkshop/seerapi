@@ -987,7 +987,7 @@ jobs:
       failed: ${{ steps.report.outputs.failed }}
     steps:
       - id: report
-        uses: Murmansk-SeerWorkshop/.github/.github/actions/report-update@dadd404c9c0119e0326e1e4fb8fcdf3ef6330dab
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/report-update@1fc783cec97c4d049f528f354067b5a36deceb51
         env:
           GH_TOKEN: ${{ github.token }}
         with:
