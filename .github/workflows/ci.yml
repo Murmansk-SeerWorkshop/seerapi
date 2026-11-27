@@ -79,6 +79,7 @@ jobs:
           tests/test_maintenance_regressions.py
           tests/test_network_read_retry.py
           tests/test_release_api_data_source.py
+          tests/test_source_download_recovery.py
           tests/test_factor_merge_contract.py
           tests/test_skin_ticket_rules.py -v
           tests/test_pet_form_sources.py
