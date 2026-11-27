@@ -6,12 +6,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import partial
+import hashlib
 import json
 import logging
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
+
+from solaris.parse.parsers.effect_des import EffectDesParser
+from solaris.parse.parsers.sign_icon_fight import SignIconFightParser
 
 if __package__:
     from .autocard_sources import (
@@ -137,6 +141,8 @@ class ReleaseSourceLoader:
         self._logger = logger
         self._autocard_assets: dict[str, bytes] | None = None
         self._autocard_source = ''
+        self._effect_descriptions: list[EffectDescription] | None = None
+        self._special_effect_statuses: list[SpecialEffectStatus] | None = None
 
     def fetch_config_package_data(self) -> ConfigPackageData:
         base_url = self._config.config_package_base_url.rstrip('/') + '/'
@@ -158,14 +164,33 @@ class ReleaseSourceLoader:
                 raise ValueError('ConfigPackage bundle not found')
             bundle = manifest.bundles[0]
         bundle_url = urljoin(base_url, bundle.file_hash)
+        bundle_data = self._http.download_bytes(bundle_url)
+        if (
+            len(bundle_data) != bundle.file_size
+            or hashlib.md5(bundle_data).hexdigest() != bundle.file_hash
+        ):
+            raise ValueError('Official ConfigPackage bundle digest/size mismatch')
         assets = extract_text_assets(
-            self._http.download_bytes(bundle_url),
+            bundle_data,
             self._config.config_text_assets
             | {'Activity_TimeUpdateConfig.bytes', 'pvpCostMode_cost.bytes'}
             | AUTOCARD_TEXT_ASSETS
-            | {'pet_skin_poly.bytes', 'petCompositio.bytes'},
+            | {'pet_skin_poly.bytes', 'petCompositio.bytes'}
+            | {'effectDes.bytes', 'signIcon_fight.bytes'},
         )
         self._autocard_assets = assets
+        descriptions = EffectDesParser().parse(assets['effectDes.bytes'])
+        statuses = SignIconFightParser().parse(assets['signIcon_fight.bytes'])
+        for rows in (descriptions['root']['item'], statuses['config']['item']):
+            ids = [row['id'] for row in rows]
+            if len(ids) != len(set(ids)):
+                raise ValueError('Duplicate effect configuration ID')
+        self._effect_descriptions = parse_effect_descriptions(
+            json.dumps(descriptions, ensure_ascii=False).encode()
+        )
+        self._special_effect_statuses = parse_special_effect_statuses(
+            json.dumps(statuses, ensure_ascii=False).encode()
+        )
         self._autocard_source = f'{bundle_url}?config_version={version}'
         return ConfigPackageData(
             version=version,
@@ -240,6 +265,8 @@ class ReleaseSourceLoader:
         return prices
 
     def load_effect_descriptions(self) -> list[EffectDescription]:
+        if self._effect_descriptions is not None:
+            return self._effect_descriptions
         return self._load_optional(
             'Effect description source',
             self._config.effect_description_url,
@@ -247,6 +274,8 @@ class ReleaseSourceLoader:
         )
 
     def load_special_effect_statuses(self) -> list[SpecialEffectStatus]:
+        if self._special_effect_statuses is not None:
+            return self._special_effect_statuses
         return self._load_optional(
             'Special effect status source',
             self._config.special_effect_status_url,
