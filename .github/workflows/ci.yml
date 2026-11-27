@@ -82,6 +82,7 @@ jobs:
           tests/test_source_download_recovery.py
           tests/test_preview_cycle_phase.py
           tests/test_factor_merge_contract.py
+          tests/test_pet_soulmark_display_facts.py
           tests/test_skin_ticket_rules.py -v
           tests/test_pet_form_sources.py
 
