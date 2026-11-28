@@ -6,7 +6,7 @@ from solaris.analyze.output.pet_soulmark_display_facts import (
 
 
 def test_partner_upgrade_does_not_require_special_effect_facts():
-    with sqlite3.connect(":memory:") as connection:
+    with sqlite3.connect(':memory:') as connection:
         connection.executescript(
             """
             CREATE TABLE soulmark (
@@ -31,6 +31,6 @@ def test_partner_upgrade_does_not_require_special_effect_facts():
         replace_pet_soulmark_display_facts(connection, now=1.0)
 
         assert connection.execute(
-            "SELECT soulmark_id, display_kind FROM pet_soulmark_display "
-            "WHERE pet_id = 7000 ORDER BY display_order"
-        ).fetchall() == [(10, "base"), (20, "partner_upgrade")]
+            'SELECT soulmark_id, display_kind FROM pet_soulmark_display '
+            'WHERE pet_id = 7000 ORDER BY display_order'
+        ).fetchall() == [(10, 'base'), (20, 'partner_upgrade')]
