@@ -3367,7 +3367,7 @@ def test_replace_autocard_roles_rejects_legacy_schema() -> None:
 
 
 def test_merge_writes_item_exchange_prices(tmp_path) -> None:
-    database = tmp_path / "seerapi-data.sqlite"
+    database = tmp_path / 'seerapi-data.sqlite'
     with sqlite3.connect(database) as connection:
         connection.executescript(
             """
@@ -3382,6 +3382,9 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
             );
             INSERT INTO soulmark VALUES (1, 0, 0, NULL, 'base', NULL, NULL);
             INSERT INTO petsoulmarklink VALUES (1000, 1);
+            INSERT INTO soulmark VALUES (10, 0, 0, NULL, '强化前魂印', NULL, NULL),
+                (20, 0, 0, NULL, '强化后魂印', NULL, NULL);
+            INSERT INTO petsoulmarklink VALUES (4329, 10), (4329, 20);
             CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT, desc TEXT);
             """
         )
@@ -3502,12 +3505,22 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
 
     with sqlite3.connect(database) as connection:
         display = connection.execute(
-            "SELECT pet_id, soulmark_id FROM pet_soulmark_display"
+            'SELECT pet_id, soulmark_id FROM pet_soulmark_display'
         ).fetchall()
-        assert display == [(1000, 1)]
+        assert sorted(display) == [(1000, 1), (4329, 10), (4329, 20)]
         assert connection.execute(
-            "SELECT name FROM sqlite_master WHERE name = 'pet_special_effect'"
-        ).fetchone() is None
+            'SELECT soulmark_id,display_kind FROM pet_soulmark_display WHERE pet_id=4329 ORDER BY display_order'
+        ).fetchall() == [(10, 'base'), (20, 'partner_upgrade')]
+        metadata = dict(connection.execute('SELECT key,value FROM seerapi_metadata'))
+        assert 'pet_effect_association_contract' not in metadata
+        assert metadata['pet_soulmark_display_count'] == '3'
+        assert metadata['pet_soulmark_display_addition_count'] == '1'
+        assert (
+            connection.execute(
+                "SELECT name FROM sqlite_master WHERE name = 'pet_special_effect'"
+            ).fetchone()
+            is None
+        )
         row = connection.execute(
             """
             SELECT
