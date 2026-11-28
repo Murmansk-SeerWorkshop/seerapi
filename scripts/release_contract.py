@@ -125,6 +125,22 @@ def finalize_release_contract(database: Path) -> tuple[str, ...]:
             raise ValueError(
                 f'release is missing required tables: {", ".join(missing)}'
             )
+        forbidden = sorted(
+            table
+            for table in tables
+            if table.startswith('pet_special_effect')
+            or table
+            in {
+                'pet_effect_panel',
+                'special_effect_glossary_icon',
+                'special_effect_status_display_rule',
+                'special_effect_status_config',
+            }
+        )
+        if forbidden:
+            raise ValueError(
+                f'release contains structured pet effect tables: {forbidden}'
+            )
         fingerprint = schema_fingerprint(connection, tables)
         metadata = (
             (SCHEMA_TABLES_KEY, json.dumps(tables, separators=(',', ':'))),
@@ -264,7 +280,7 @@ def main() -> None:
         validate_regression_source(session, args.official_source_dir)
     with sqlite3.connect(args.database) as connection:
         release_summary(connection, summary=args.summary, output=args.github_output)
-    print(
+    print(  # noqa: T201 - CLI output
         f'Final release contract validated: {len(tables)} tables, {fingerprint=}, {preserved=}'
     )
 

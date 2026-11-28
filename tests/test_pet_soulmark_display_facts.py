@@ -6,7 +6,7 @@ from solaris.analyze.output.pet_soulmark_display_facts import (
 
 
 def test_partner_upgrade_requires_explicit_same_pet_links() -> None:
-    with sqlite3.connect(":memory:") as connection:
+    with sqlite3.connect(':memory:') as connection:
         connection.executescript(
             """
             CREATE TABLE soulmark (
@@ -31,9 +31,9 @@ def test_partner_upgrade_requires_explicit_same_pet_links() -> None:
         replace_pet_soulmark_display_facts(connection, now=1.0)
 
         assert connection.execute(
-            "SELECT soulmark_id, display_kind FROM pet_soulmark_display "
-            "WHERE pet_id = 7000 ORDER BY display_order"
-        ).fetchall() == [(10, "base"), (20, "base")]
+            'SELECT soulmark_id, display_kind FROM pet_soulmark_display '
+            'WHERE pet_id = 7000 ORDER BY display_order'
+        ).fetchall() == [(10, 'base'), (20, 'base')]
 
         connection.executescript(
             """
@@ -48,14 +48,14 @@ def test_partner_upgrade_requires_explicit_same_pet_links() -> None:
         )
         replace_pet_soulmark_display_facts(connection, now=2.0)
         assert connection.execute(
-            "SELECT pet_id, soulmark_id, root_soulmark_id, display_kind "
-            "FROM pet_soulmark_display ORDER BY pet_id, display_order"
+            'SELECT pet_id, soulmark_id, root_soulmark_id, display_kind '
+            'FROM pet_soulmark_display ORDER BY pet_id, display_order'
         ).fetchall() == [
-            (7000, 20, 20, "base"),
-            (7000, 10, 20, "partner_upgrade"),
-            (7000, 30, 30, "base"),
-            (7000, 40, 30, "partner_upgrade"),
-            (7001, 10, 20, "base"),
-            (7001, 20, 20, "base"),
-            (7002, 10, 10, "base"),
+            (7000, 20, 20, 'base'),
+            (7000, 10, 20, 'partner_upgrade'),
+            (7000, 30, 30, 'base'),
+            (7000, 40, 30, 'partner_upgrade'),
+            (7001, 10, 20, 'base'),
+            (7001, 20, 20, 'base'),
+            (7002, 10, 10, 'base'),
         ]
