@@ -384,7 +384,7 @@ jobs:
           UnityPy Pillow pytest
 
       - name: Verify effect artwork references before building the release
-        run: python -m pytest -q tests/test_pet_effect_reference_artwork.py
+        run: python -m pytest -q tests/test_pet_effect_reference_artwork.py tests/test_pet_effect_branch_artwork.py
 
       - name: Download official ConfigPackage cache
         uses: actions/download-artifact@v4
