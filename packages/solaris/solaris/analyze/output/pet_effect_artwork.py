@@ -5,6 +5,7 @@ from collections.abc import Iterable
 import sqlite3
 
 from .pet_effect_icon_candidates import candidate_icon_rows
+from .pet_effect_icon_identity import direct_icon_matches
 from .pet_effect_visibility import assign_pet_info_visibility
 from .pet_special_effect_types import (
     ArtworkMatch,
@@ -60,6 +61,7 @@ def resolve_effect_artwork(
     facts: SpecialEffectFactAccumulator,
     issues: list[EffectResolutionIssue],
 ) -> None:
+    accept_artwork(direct_icon_matches(connection, facts, issues), issues)
     # Named branches justify hiding an otherwise empty parent. Finalize this
     # before borrowing an illustration or calculating visible status siblings.
     assign_pet_info_visibility(connection, facts, issues)
