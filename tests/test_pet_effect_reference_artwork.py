@@ -11,6 +11,9 @@ from solaris.analyze.output.pet_effect_glossary_artwork import (
     reference_artwork_matches,
 )
 from solaris.analyze.output.pet_effect_panels import PetEffectPanel
+from solaris.analyze.output.pet_effect_related_artwork import (
+    related_glossary_exact_artwork,
+)
 from solaris.analyze.output.pet_special_effect_facts import (
     replace_pet_special_effect_facts,
 )
@@ -19,6 +22,72 @@ from solaris.analyze.output.pet_special_effect_types import (
     EffectSource,
     SpecialEffectFactAccumulator,
 )
+
+
+@pytest.mark.parametrize(
+    'scenario',
+    [
+        'exact',
+        'name',
+        'mechanism',
+        'ambiguous',
+        'restricted',
+        'branch',
+        'missing',
+        'official',
+        'owned',
+        'unknown_config',
+    ],
+)
+def test_related_glossary_fallback_is_exact_and_display_only(scenario):
+    db = _connection()
+    db.execute('CREATE TABLE render_asset_manifest(asset_kind,asset_key,available)')
+    db.execute(
+        "INSERT INTO render_asset_manifest VALUES ('sign_buff','186',?)",
+        (scenario != 'missing',),
+    )
+    db.execute('CREATE TABLE special_effect_status_config(status_id,config_json)')
+    cfg = {
+        'dec': '血月' if scenario != 'name' else '血月改',
+        'des': '完整机制' if scenario != 'mechanism' else '不同机制',
+        'class_name': '*',
+        'frame': [],
+        'show_monster': [],
+        'sp_icon': [],
+        'sp_tips': [],
+        'sp_des': [],
+    }
+    if scenario == 'restricted':
+        cfg['show_monster'] = ['1_3432_0_1']
+    if scenario == 'branch':
+        cfg['sp_icon'] = ['1_2']
+    if scenario == 'unknown_config':
+        del cfg['show_monster']
+    db.execute(
+        'INSERT INTO special_effect_status_config VALUES (?,?)', (186, json.dumps(cfg))
+    )
+    if scenario == 'ambiguous':
+        db.execute(
+            'INSERT INTO special_effect_status_config VALUES (?,?)',
+            (187, json.dumps(cfg)),
+        )
+    facts = SpecialEffectFactAccumulator()
+    fact = facts.add(
+        pet_id=1,
+        glossary_id=2,
+        name='血月',
+        description='完整机制',
+        source=EffectSource('glossary_link', 3, 'profile_glossary_enumeration'),
+    )
+    if scenario == 'official':
+        fact.icons.append(EffectIcon('abnormal', '7'))
+    if scenario == 'owned':
+        fact.sources.add(EffectSource('pet_glossary', 2, 'direct_pet_glossary'))
+    matches = related_glossary_exact_artwork(db, facts.facts)
+    assert [(m.icon.kind, m.icon.key, m.icon.status_id) for m in matches] == (
+        [('sign_buff', '186', None)] if scenario == 'exact' else []
+    )
+    assert fact.status_id is None
 
 
 @pytest.mark.parametrize(
