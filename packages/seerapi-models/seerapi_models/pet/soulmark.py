@@ -11,6 +11,8 @@ from seerapi_models.build_model import (
 from seerapi_models.common import EidEffectInUse, EidEffectInUseORM, ResourceRef
 
 if TYPE_CHECKING:
+    from seerapi_models.items import FactorORM
+
     from .pet import Pet, PetAdvance, PetAdvanceORM, PetORM
 
 
@@ -55,7 +57,9 @@ class SoulmarkBase(BaseResModel):
 class Soulmark(SoulmarkBase, ConvertToORM['SoulmarkORM']):
     __name_fields__: ClassVar[list[str]] = ['effect_alias']
 
-    pet: list[ResourceRef['Pet']] = Field(description='可持有该魂印的精灵ID')
+    pet: list[ResourceRef['Pet']] = Field(
+        description='可持有该魂印且主表存在的精灵ID；官方悬空引用见 unresolved_pet_reference'
+    )
     effect: EidEffectInUse | None = Field(description='魂印效果')
     effect_alias: str | None = Field(
         default=None,
@@ -98,6 +102,7 @@ class Soulmark(SoulmarkBase, ConvertToORM['SoulmarkORM']):
 
 
 class SoulmarkORM(SoulmarkBase, table=True):
+    factor: list['FactorORM'] = Relationship(back_populates='soulmark')
     pet: list['PetORM'] = Relationship(
         back_populates='soulmark', link_model=PetSoulmarkLink
     )

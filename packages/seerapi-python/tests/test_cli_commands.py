@@ -1,6 +1,7 @@
 import json
+from pathlib import Path
 
-from click.testing import CliRunner
+from click.testing import CliRunner, Result
 import httpx
 import pytest
 
@@ -84,7 +85,7 @@ def _invoke(
     runner: CliRunner,
     args: list[str],
     transport: httpx.MockTransport,
-) -> object:
+) -> Result:
     ctx = CliContext(transport=transport)
     return runner.invoke(cli_main, args, obj=ctx)
 
@@ -239,6 +240,24 @@ def test_list_resource(
     assert payload['next'] == {'offset': 20, 'limit': 20, 'expand': True}
 
 
+def test_list_resource_with_name_filter(
+    runner: CliRunner,
+    list_ref_response: dict[str, object],
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith('/error_code/')
+        assert request.url.params['name'] == 'test'
+        return httpx.Response(200, json=list_ref_response)
+
+    result = _invoke(
+        runner,
+        ['list', 'error_code', '--name', 'test'],
+        httpx.MockTransport(handler),
+    )
+    assert result.exit_code == 0
+    assert json.loads(result.output)['results'][0]['name'] == 'test_error'
+
+
 def test_get_by_name(
     runner: CliRunner,
     error_code_item: dict[str, object],
@@ -302,7 +321,7 @@ def test_skill_install_requires_target(runner: CliRunner) -> None:
     assert result.exit_code != 0
 
 
-def test_skill_install(runner: CliRunner, tmp_path) -> None:
+def test_skill_install(runner: CliRunner, tmp_path: Path) -> None:
     target = tmp_path / 'agent-skills'
     result = runner.invoke(
         cli_main,
@@ -315,7 +334,7 @@ def test_skill_install(runner: CliRunner, tmp_path) -> None:
     assert (target / 'seerapi-cli' / 'examples.md').is_file()
 
 
-def test_skill_install_to_final_dir(runner: CliRunner, tmp_path) -> None:
+def test_skill_install_to_final_dir(runner: CliRunner, tmp_path: Path) -> None:
     target = tmp_path / 'agent-skills' / 'seerapi-cli'
     result = runner.invoke(
         cli_main,
