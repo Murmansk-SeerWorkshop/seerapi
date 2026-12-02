@@ -8,9 +8,10 @@ from functools import cache
 import re
 import sqlite3
 
-from .pet_effect_artwork import resolve_effect_artwork
+from .pet_effect_artwork import accept_artwork, resolve_effect_artwork
 from .pet_effect_display_references import add_display_references
 from .pet_effect_glossary_artwork import corroborate_direct_terms
+from .pet_effect_icon_identity import glossary_icon_matches
 from .pet_effect_panels import add_panel_references
 from .pet_special_effect_types import (
     EffectDescriptionCandidate,
@@ -586,6 +587,7 @@ def _add_named_glossary_groups(
         )
     }
     existing = {(fact.pet_id, fact.name): fact for fact in facts.facts}
+    new: list[SpecialEffectFact] = []
     for parent in tuple(facts.facts):
         parent_id = parent.glossary_id
         if (
@@ -631,6 +633,9 @@ def _add_named_glossary_groups(
                 ),
             )
             existing[key] = child
+            new.append(child)
+    if new:
+        accept_artwork(glossary_icon_matches(connection, new), issues)
 
 
 def collect_pet_special_effect_facts(

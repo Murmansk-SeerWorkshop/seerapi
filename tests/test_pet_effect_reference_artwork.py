@@ -7,10 +7,35 @@ from solaris.analyze.output.pet_effect_glossary_artwork import (
     _confirmed_followup_matches,
     _record_predicate_matches,
 )
+from solaris.analyze.output.pet_special_effect_facts import (
+    replace_pet_special_effect_facts,
+)
 from solaris.analyze.output.pet_special_effect_types import (
     EffectSource,
     SpecialEffectFactAccumulator,
 )
+
+
+def test_soulmark_editions_keep_their_own_official_glossary_artwork():
+    db = _connection()
+    db.executescript("""
+        INSERT INTO pet VALUES (3,'reader');
+        INSERT INTO glossary_entry VALUES (14,'印','首次抵挡伤害'),(26,'印','两次抵挡伤害');
+        INSERT INTO effect_description SELECT * FROM glossary_entry;
+        CREATE TABLE special_effect_glossary_icon(glossary_id,icon_id);
+        INSERT INTO special_effect_glossary_icon VALUES (14,93),(26,94);
+        INSERT INTO soulmark VALUES (61,'','获得[color=#f35555]印(14)[/color]','',0,0,62),
+                                    (62,'','获得[color=#f35555]印(26)[/color]','',1,0,NULL);
+        INSERT INTO petsoulmarklink VALUES (3,61),(3,62);
+    """)
+    replace_pet_special_effect_facts(db, now=1)
+    rows = db.execute("""
+        SELECT s.source_id,f.glossary_id,i.icon_kind,i.icon_asset_key,f.status_id
+        FROM pet_special_effect f JOIN pet_special_effect_source s USING(pet_id,effect_key)
+        JOIN pet_special_effect_icon i USING(pet_id,effect_key)
+        WHERE s.source_kind='soulmark' ORDER BY s.source_id
+    """).fetchall()
+    assert rows == [(61, 14, 'abnormal', '93', None), (62, 26, 'abnormal', '94', None)]
 
 
 @pytest.mark.parametrize(

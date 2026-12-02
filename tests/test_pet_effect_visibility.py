@@ -72,6 +72,26 @@ def _fixture(mode='complete'):
     return c
 
 
+@pytest.mark.parametrize('mode', ['complete', 'other_pet', 'frame_complete'])
+def test_complete_applicable_forms_hide_only_the_container(mode):
+    c = _fixture(mode)
+    for now in (1, 2):
+        replace_pet_special_effect_facts(c, now=now)
+        assert c.execute(
+            'SELECT display_in_pet_info FROM pet_special_effect WHERE pet_id=9001 AND status_id=321'
+        ).fetchone() == (0,)
+        assert c.execute(
+            'SELECT name,display_in_pet_info FROM pet_special_effect WHERE pet_id=9001 AND glossary_id IS NOT NULL ORDER BY glossary_id'
+        ).fetchall() == [('first form', 1), ('second form', 1)]
+        assert c.execute(
+            "SELECT source_id FROM pet_special_effect_source WHERE pet_id=9001 AND source_kind='client_status_display'"
+        ).fetchone() == (321,)
+        if mode == 'other_pet':
+            assert c.execute(
+                'SELECT display_in_pet_info FROM pet_special_effect WHERE pet_id=9002 AND status_id=321'
+            ).fetchone() == (1,)
+
+
 @pytest.mark.parametrize(
     'mode',
     ['description', 'glossary', 'panel', 'missing', 'ambiguous', 'no_applicable'],
