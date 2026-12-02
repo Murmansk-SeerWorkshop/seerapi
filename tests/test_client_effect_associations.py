@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import sqlite3
 import struct
 
@@ -11,6 +12,7 @@ from scripts.client_effect_predicates import direct_dispatch_references
 from scripts.client_effect_sources import (
     ClientEffectData,
     replace_client_effect_tables,
+    verified_code_references,
 )
 from scripts.effect_metadata_sources import parse_special_effect_statuses
 from solaris.analyze.output.pet_effect_panels import (
@@ -55,6 +57,38 @@ def test_only_complete_structured_headings(text, expected):
     assert not panel_headings('<indent=16><sprite=3>谧夜之幕：')
 
 
+@pytest.mark.parametrize('ambiguous', [False, True])
+def test_panel_reference_is_unique_and_deterministic(ambiguous):
+    c = _connection()
+    c.execute("INSERT INTO pet VALUES (1,'test')")
+    c.execute("INSERT INTO special_effect_status VALUES (10,'星盘','A',0)")
+    if ambiguous:
+        c.execute("INSERT INTO special_effect_status VALUES (11,'星盘','A',0)")
+    replace_panel_table(
+        c,
+        (
+            PetEffectPanel(
+                20, 1, 30, heading('星盘（下场保留）'), False, '20261127104733'
+            ),
+        ),
+    )
+    for now in (1, 2):
+        replace_pet_special_effect_facts(c, now=now)
+        assert c.execute(
+            'SELECT status_id,icon_kind,icon_asset_key FROM pet_special_effect_icon'
+        ).fetchall() == ([] if ambiguous else [(10, 'sign_buff', '10')])
+        if not ambiguous:
+            source = c.execute(
+                "SELECT source_kind,source_id,source_detail FROM pet_special_effect_source WHERE source_kind='pet_effect_panel'"
+            ).fetchone()
+            assert source[:2] == ('pet_effect_panel', 20)
+            assert json.loads(source[2])['effecticonid'] == 30
+        else:
+            assert c.execute(
+                "SELECT COUNT(*) FROM pet_special_effect_issue WHERE reason='ambiguous_panel_heading'"
+            ).fetchone() == (2,)
+
+
 def test_panel_prefers_literal_client_state_name():
     c = _connection()
     c.execute("INSERT INTO pet VALUES (1,'test')")
@@ -69,6 +103,23 @@ def test_panel_prefers_literal_client_state_name():
     assert c.execute('SELECT status_id FROM pet_special_effect').fetchall() == [(11,)]
     detail = c.execute('SELECT source_detail FROM pet_special_effect_source').fetchone()
     assert json.loads(detail[0])['raw_heading'] == '星盘（上限6方）：'
+
+
+@pytest.mark.parametrize(
+    ('show_icon', 'local_evidence'), [(0, False), (1, False), (0, True)]
+)
+def test_frame_only_rule_needs_an_independent_pet_effect(show_icon, local_evidence):
+    c = _connection()
+    c.execute("INSERT INTO pet VALUES (1,'pet')")
+    cfg = json.dumps({'dec': 'effect', 'show_monster': [f'0_1_{show_icon}_1']})
+    if local_evidence:
+        c.execute("INSERT INTO glossary_entry VALUES (3,'effect','original')")
+        c.execute('INSERT INTO petglossaryentrylink VALUES (1,3)')
+    replace_client_effect_tables(c, ClientEffectData((), (), [], [], 'v', ((2, cfg),)))
+    replace_pet_special_effect_facts(c, now=1)
+    assert c.execute(
+        'SELECT pet_id,status_id FROM pet_special_effect_icon'
+    ).fetchall() == ([(1, 2)] if show_icon or local_evidence else [])
 
 
 @pytest.mark.parametrize(
@@ -132,6 +183,84 @@ def test_predicate_reads_switch_position_and_pet_operand_not_method_suffix():
     )
     names[14] = 'other.get_petID'
     assert not direct_dispatch_references(dispatch, names.__getitem__, lambda _: method)
+
+
+@pytest.mark.parametrize(
+    ('digest', 'class_name', 'rules', 'conflict', 'expected'),
+    [
+        (_VERIFIED_DLL_SHA, 'SignBuffView_4', [], False, [(2987, 4)]),
+        ('0' * 64, 'SignBuffView_4', [], False, []),
+        (_VERIFIED_DLL_SHA, 'DifferentClass', [], False, []),
+        (_VERIFIED_DLL_SHA, 'SignBuffView_4', ['0_999_1_1'], False, [(999, 4)]),
+        (_VERIFIED_DLL_SHA, 'SignBuffView_4', [], True, []),
+    ],
+)
+def test_verified_code_display_requires_matching_dll_and_state(
+    digest, class_name, rules, conflict, expected
+):
+    c = _connection()
+    c.executemany('INSERT INTO pet VALUES (?,?)', [(2987, 'owner'), (999, 'other')])
+    c.execute("INSERT INTO glossary_entry VALUES (415,'神耀能量','original')")
+    c.executemany('INSERT INTO petglossaryentrylink VALUES (?,415)', [(2987,), (999,)])
+    c.execute("INSERT INTO special_effect_status VALUES (4,'神耀能量','state',0)")
+    if conflict:
+        c.execute(
+            "INSERT INTO special_effect_status VALUES (8,'神耀能量','different',2987)"
+        )
+    cfg = json.dumps(
+        {'dec': '神耀能量', 'class_name': class_name, 'show_monster': rules}
+    )
+    proof = json.dumps(
+        {
+            'dll_sha256': _VERIFIED_DLL_SHA,
+            'references': [
+                (
+                    4,
+                    2987,
+                    'SignBuffView_4',
+                    'module.battle.buffview.NewBuffViewManager.CanShowSign4',
+                    '0x06014207',
+                )
+            ],
+        }
+    )
+    if digest != _VERIFIED_DLL_SHA:
+        with pytest.raises(ValueError, match='different official DLL'):
+            verified_code_references(digest, proof)
+        proof = ''
+    replace_client_effect_tables(
+        c,
+        ClientEffectData(
+            (),
+            (),
+            [],
+            [],
+            'v',
+            ((4, cfg),),
+            digest,
+            verified_code_references(digest, proof),
+        ),
+    )
+    replace_pet_special_effect_facts(c, now=1)
+    assert (
+        c.execute(
+            'SELECT pet_id,status_id FROM pet_special_effect_icon WHERE status_id=4'
+        ).fetchall()
+        == expected
+    )
+    if expected == [(2987, 4)]:
+        assert c.execute(
+            'SELECT effect_key,description FROM pet_special_effect WHERE pet_id=2987'
+        ).fetchall() == [('g:415', 'original')]
+        detail = c.execute(
+            "SELECT source_detail FROM pet_special_effect_source WHERE resolution_rule='client_code_display'"
+        ).fetchone()
+        assert json.loads(detail[0])['dll_hash'] == digest
+        replace_client_effect_tables(
+            c, ClientEffectData((), (), [], [], 'new', ((4, cfg),))
+        )
+        replace_pet_special_effect_facts(c, now=2)
+        assert not c.execute('SELECT 1 FROM pet_special_effect_icon').fetchone()
 
 
 def test_existing_different_term_is_not_fuzzy_merged_or_duplicated():
@@ -234,6 +363,95 @@ def test_invalid_icon_mapping_rejects_publication():
         )
 
 
+def test_glossary_icon_does_not_use_status_namespace():
+    c = _connection()
+    c.execute("INSERT INTO pet VALUES (1,'test')")
+    c.execute("INSERT INTO glossary_entry VALUES (12,'寄生','A')")
+    c.execute('INSERT INTO petglossaryentrylink VALUES (1,12)')
+    replace_client_effect_tables(
+        c, ClientEffectData((), ((12, 3),), [], [], '20261127104733')
+    )
+    replace_pet_special_effect_facts(c, now=1)
+    assert c.execute(
+        'SELECT icon_kind,icon_asset_key,status_id FROM pet_special_effect_icon'
+    ).fetchone() == ('abnormal', '3', None)
+
+
+def test_real_client_panel_and_conditional_display_references():
+    fixture = json.loads(
+        (
+            Path(__file__).parent / 'fixtures/client-effect-panels-20261127.json'
+        ).read_text(encoding='utf-8')
+    )
+    c = _connection()
+    c.executemany('INSERT INTO pet VALUES (?,?)', fixture['pets'])
+    c.executemany(
+        'INSERT INTO glossary_entry VALUES (?,?,?)',
+        [(r['id'], r['name'], r['desc']) for r in fixture['glossaries']],
+    )
+    c.executemany('INSERT INTO petglossaryentrylink VALUES (?,?)', fixture['links'])
+    c.executemany(
+        'INSERT INTO effect_description VALUES (?,?,?)', fixture['effect_descriptions']
+    )
+    c.executemany('INSERT INTO soulmark VALUES (?,?,?,?,?,?,?)', fixture['soulmarks'])
+    c.executemany('INSERT INTO petsoulmarklink VALUES (?,?)', fixture['soulmark_links'])
+    statuses = parse_special_effect_statuses(
+        json.dumps({'config': {'item': fixture['statuses']}}).encode()
+    )
+    c.executemany(
+        'INSERT INTO special_effect_status VALUES (?,?,?,?)',
+        [(s.status_id, s.name, s.description, s.show_monster_id) for s in statuses],
+    )
+    data = ClientEffectData(
+        tuple(PetEffectPanel(**p) for p in fixture['panels']),
+        (),
+        [],
+        statuses,
+        fixture['config_provenance']['version'],
+        tuple(
+            (r['id'], json.dumps(r, ensure_ascii=False)) for r in fixture['statuses']
+        ),
+    )
+    replace_client_effect_tables(c, data)
+    replace_pet_special_effect_facts(c, now=1)
+    for pet_id, status_id in (
+        (4035, 16),
+        (4035, 17),
+        (4677, 102),
+        (4765, 119),
+        (4797, 127),
+        (4800, 137),
+        (4364, 161),
+        (4364, 162),
+        (4554, 68),
+        (4554, 69),
+        (4765, 118),
+    ):
+        assert c.execute(
+            'SELECT icon_kind,icon_asset_key FROM pet_special_effect_icon WHERE pet_id=? AND status_id=?',
+            (pet_id, status_id),
+        ).fetchone() == ('sign_buff', str(status_id))
+    assert c.execute(
+        'SELECT status_id FROM pet_special_effect WHERE pet_id=4554 AND glossary_id=234'
+    ).fetchone() == (None,)
+    assert not c.execute(
+        "SELECT 1 FROM pet_special_effect WHERE pet_id=4554 AND name='圣告'"
+    ).fetchone()
+    assert c.execute(
+        "SELECT reason FROM pet_special_effect_issue WHERE pet_id=4511 AND effect_name='不破诛罚'"
+    ).fetchone() == ('unmatched_panel_heading',)
+    before = c.execute(
+        'SELECT pet_id,effect_key,status_id FROM pet_special_effect ORDER BY pet_id,effect_key'
+    ).fetchall()
+    replace_pet_special_effect_facts(c, now=2)
+    assert (
+        before
+        == c.execute(
+            'SELECT pet_id,effect_key,status_id FROM pet_special_effect ORDER BY pet_id,effect_key'
+        ).fetchall()
+    )
+
+
 def test_display_conditions_are_not_unconditional_ownership():
     c = _connection()
     c.execute("INSERT INTO pet VALUES (1,'test')")
@@ -267,6 +485,43 @@ def test_frozen_client_sources_reject_truncation_and_trailing_bytes(parser, pref
         parser().parse(valid + b'garbage')
     with pytest.raises(IndexError, match='exceeds buffer'):
         parser().parse(valid[:-1])
+
+
+@pytest.mark.parametrize('confirmed', [False, True])
+def test_variant_name_is_scoped_to_verified_state_id_for_same_pet(confirmed):
+    c = _connection()
+    c.execute("INSERT INTO pet VALUES (1,'test')")
+    c.execute("INSERT INTO glossary_entry VALUES (10,'分支','description')")
+    c.execute('INSERT INTO petglossaryentrylink VALUES (1,10)')
+    c.execute(
+        "INSERT INTO special_effect_status_variant VALUES (151,2,'分支','','151_2')"
+    )
+    c.execute(
+        "INSERT INTO special_effect_status_variant VALUES (999,2,'分支','','999_2')"
+    )
+    if confirmed:
+        replace_client_effect_tables(
+            c,
+            ClientEffectData(
+                (),
+                (),
+                [],
+                [],
+                '20261127104733',
+                (
+                    (
+                        151,
+                        json.dumps(
+                            {'id': 151, 'dec': '状态', 'show_monster': ['2_1_1_1']}
+                        ),
+                    ),
+                ),
+            ),
+        )
+    replace_pet_special_effect_facts(c, now=1)
+    assert c.execute(
+        "SELECT icon_kind,icon_asset_key FROM pet_special_effect_icon WHERE effect_key='g:10'"
+    ).fetchone() == (('sign_buff', '151_2') if confirmed else None)
 
 
 def test_variant_does_not_ignore_a_different_pet_at_its_display_threshold():

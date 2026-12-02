@@ -144,6 +144,46 @@ def _connection() -> sqlite3.Connection:
     return connection
 
 
+def test_publishes_all_verified_icons_only_in_the_icon_table() -> None:
+    connection = _connection()
+    connection.executescript(
+        """
+        CREATE TABLE special_effect_glossary_icon (glossary_id INTEGER, icon_id INTEGER);
+        INSERT INTO special_effect_glossary_icon VALUES (3, 12);
+        """
+    )
+    facts = SpecialEffectFactAccumulator()
+    facts.add(
+        pet_id=1,
+        name='Verified',
+        description=None,
+        glossary_id=3,
+        status_id=37,
+        source=EffectSource('pet_effect_panel', 5, 'panel_heading_unique_status'),
+    )
+    facts.add(
+        pet_id=1,
+        name='Unresolved',
+        description=None,
+        glossary_id=4,
+        source=EffectSource('pet_glossary', 4, 'direct_pet_glossary'),
+    )
+    issues = []
+    resolve_effect_artwork(connection, facts, issues)
+    _replace_special_effect_tables(connection, facts, issues, now=1.0)
+    assert connection.execute(
+        'SELECT effect_key,icon_kind,icon_asset_key,status_id,variant_value '
+        'FROM pet_special_effect_icon ORDER BY icon_kind'
+    ).fetchall() == [
+        ('g:3', 'abnormal', '12', None, None),
+        ('g:3', 'sign_buff', '37', 37, None),
+    ]
+    columns = {
+        r[1] for r in connection.execute('PRAGMA table_info(pet_special_effect)')
+    }
+    assert not {'icon_kind', 'icon_asset_key', 'icon_key'} & columns
+
+
 def test_publishes_candidates_without_making_a_status_binding() -> None:
     connection = _connection()
     connection.executescript("""
@@ -197,6 +237,69 @@ def test_publishes_candidates_without_making_a_status_binding() -> None:
         ).fetchall()
         == []
     )
+
+
+def test_confirmed_status_adds_only_applicable_sibling_art() -> None:
+    connection = _connection()
+    connection.executescript("""
+        CREATE TABLE special_effect_status_config (status_id INTEGER, config_json TEXT);
+        CREATE TABLE render_asset_manifest (
+            asset_kind TEXT, asset_key TEXT, available INTEGER
+        );
+    """)
+    configs = {
+        20: {'frame': ['0_0'], 'show_monster': ['0_42_0_1']},
+        21: {},
+        22: {'show_monster': ['0_43_0_1']},
+        23: {'sp_icon': ['1_1']},
+        24: {'des': 'Not the same'},
+        25: {},
+        26: {'show_monster': ['0_42_0_1']},
+        27: {'show_monster': ['0_42_0_1', '1_43_0_1']},
+        28: {},
+        29: {'dec': 'Unrelated name'},
+    }
+    connection.executemany(
+        'INSERT INTO special_effect_status_config VALUES (?,?)',
+        [
+            (sid, json.dumps({'dec': 'Test status', 'des': 'Client wording', **fields}))
+            for sid, fields in configs.items()
+        ],
+    )
+    connection.executemany(
+        "INSERT INTO render_asset_manifest VALUES ('sign_buff', ?, 1)",
+        [(str(sid),) for sid in configs if sid != 25],
+    )
+    facts = SpecialEffectFactAccumulator()
+    reference = EffectSource('client_status_display', 20, 'client_conditional_display')
+    facts.add(
+        pet_id=42,
+        name='Displayed effect',
+        description='Client wording plus a limit',
+        glossary_id=7,
+        status_id=20,
+        source=reference,
+    )
+    other = facts.add(
+        pet_id=42,
+        name='Other bound effect',
+        description=None,
+        status_id=28,
+        source=EffectSource('pet_effect_panel', 99, 'panel_heading_unique_status'),
+    )
+    other.display_in_pet_info = False
+    resolve_effect_artwork(connection, facts, [])
+    _replace_special_effect_tables(connection, facts, [], now=1.0)
+    assert connection.execute(
+        'SELECT effect_key,status_id,icon_asset_key FROM pet_special_effect_icon_candidate '
+        'ORDER BY status_id'
+    ).fetchall() == [('g:7', 21, '21'), ('g:7', 26, '26')]
+    assert connection.execute(
+        "SELECT status_id,description FROM pet_special_effect WHERE effect_key='g:7'"
+    ).fetchone() == (20, 'Client wording plus a limit')
+    assert connection.execute(
+        "SELECT status_id,icon_asset_key FROM pet_special_effect_icon WHERE effect_key='g:7'"
+    ).fetchall() == [(20, '20')]
 
 
 def test_display_text_references_require_an_explicit_whole_effect() -> None:
@@ -287,6 +390,58 @@ def test_link_sources_preserve_shared_child_and_direct_evidence() -> None:
             ('glossary_link', 20),
             ('pet_glossary', 30),
         ]
+
+
+@pytest.mark.parametrize('declared', [False, True])
+def test_profile_enumeration_adds_only_unambiguous_one_level_references(
+    declared: bool,
+) -> None:
+    connection = _connection()
+    connection.execute("INSERT INTO pet VALUES (9000, 'Test pet')")
+    connection.executemany(
+        'INSERT INTO glossary_entry VALUES (?, ?, ?)',
+        [
+            (10, '总项', '甲项、乙项、丙项等的总称；甲项触发后获得丙项'),
+            (11, '甲项', '不同分支、末尾分支的总称'),
+            (12, '乙项', '已经存在'),
+            (13, '丙项', '完整说明'),
+            (14, '不同分支', '不递归添加'),
+            (15, '末尾分支', '不递归添加'),
+            (20, '歧义项', '歧义子项、唯一子项的总称'),
+            (21, '歧义子项', '解释一'),
+            (22, '歧义子项', '解释二'),
+            (23, '唯一子项', '不猜测剩余项'),
+            (30, '普通正文', '消除甲项、乙项等的总称不是一个独立定义'),
+        ],
+    )
+    connection.executemany(
+        'INSERT INTO petglossaryentrylink VALUES (9000, ?)',
+        [(10,), (12,), (20,), (30,)],
+    )
+    if declared:
+        connection.execute('INSERT INTO glossaryentrylink VALUES (10,12)')
+    connection.execute(
+        'CREATE TABLE special_effect_glossary_icon (glossary_id INT, icon_id INT)'
+    )
+    connection.execute('INSERT INTO special_effect_glossary_icon VALUES (13,9)')
+    replace_pet_special_effect_facts(connection, now=1.0)
+    assert connection.execute(
+        'SELECT effect_key,status_id FROM pet_special_effect ORDER BY effect_key'
+    ).fetchall() == [
+        (f'g:{key}', None)
+        for key in ([10, 12, 20, 30] if declared else [10, 11, 12, 13, 20, 30])
+    ]
+    assert connection.execute(
+        'SELECT effect_key,source_kind,source_id FROM pet_special_effect_source '
+        "WHERE resolution_rule = 'profile_glossary_enumeration' ORDER BY effect_key"
+    ).fetchall() == (
+        []
+        if declared
+        else [('g:11', 'glossary_link', 10), ('g:13', 'glossary_link', 10)]
+    )
+    assert connection.execute(
+        'SELECT effect_key,icon_kind,icon_asset_key,status_id FROM pet_special_effect_icon'
+    ).fetchall() == ([] if declared else [('g:13', 'abnormal', '9', None)])
 
 
 @pytest.mark.parametrize('linked', [False, True])
