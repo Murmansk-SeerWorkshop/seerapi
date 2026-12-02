@@ -1,0 +1,544 @@
+{
+  "schema": 1,
+  "pet_id": 4543,
+  "name": "九青",
+  "provenance": {
+    "snapshot_repository": "https://github.com/Nattsu39/seer_data",
+    "snapshot_commit": "6b739dd661f68807cc3710159ba510c5ff1cfd2f",
+    "snapshot_committed_at": "2023-09-04T04:18:39Z",
+    "source_kind": "third_party_archive_of_official_h5_configuration",
+    "files": {
+      "monsters.json": {
+        "url": "https://raw.githubusercontent.com/Nattsu39/seer_data/6b739dd661f68807cc3710159ba510c5ff1cfd2f/resource/config/xml/monsters.json",
+        "sha256": "48f44b6ca057540730ac8e407630a0ab7b9d32efd38ff90aa1247176fa901107"
+      },
+      "moves.json": {
+        "url": "https://raw.githubusercontent.com/Nattsu39/seer_data/6b739dd661f68807cc3710159ba510c5ff1cfd2f/resource/config/xml/moves.json",
+        "sha256": "bee61c6769627f0a693bba2daf953110aabee452296ddb54f960d0362fe9b0e7"
+      },
+      "petbook.json": {
+        "url": "https://raw.githubusercontent.com/Nattsu39/seer_data/6b739dd661f68807cc3710159ba510c5ff1cfd2f/resource/config/xml/petbook.json",
+        "sha256": "2152553069c9f4d9b4e2d54ef6944e60a572789d1fa164dcb560c2ddf7008f10"
+      },
+      "effectIcon.json": {
+        "url": "https://raw.githubusercontent.com/Nattsu39/seer_data/6b739dd661f68807cc3710159ba510c5ff1cfd2f/resource/config/xml/effectIcon.json",
+        "sha256": "3fbcf71caaee9197228abf0bf7d6c6fdd5e4c73938152f955074ded6796d69d3"
+      },
+      "effectInfo.json": {
+        "url": "https://raw.githubusercontent.com/Nattsu39/seer_data/6b739dd661f68807cc3710159ba510c5ff1cfd2f/resource/config/xml/effectInfo.json",
+        "sha256": "4f5df23476d169534896c71c098100a524c5fe9f09c94f1f6950de4000aec501"
+      }
+    },
+    "official_panel": {
+      "url": "https://seer.61.com/resource/pet/petInfo/4543.swf",
+      "sha256": "67134f0b709d3b163cc9d6d3574be97c7643d7fc292d8379345da6917569c274",
+      "visible_base_stats": {
+        "hp": 165,
+        "atk": 140,
+        "def": 110,
+        "sp_atk": 70,
+        "sp_def": 110,
+        "spd": 130
+      }
+    }
+  },
+  "monster": {
+    "LearnableMoves": {
+      "Move": [
+        {
+          "ID": 10047,
+          "LearningLv": 1
+        },
+        {
+          "ID": 22660,
+          "LearningLv": 5
+        },
+        {
+          "ID": 14897,
+          "LearningLv": 9
+        },
+        {
+          "ID": 10313,
+          "LearningLv": 13
+        },
+        {
+          "ID": 14935,
+          "LearningLv": 17
+        },
+        {
+          "ID": 36798,
+          "LearningLv": 21,
+          "Rec": 1,
+          "Tag": 1
+        },
+        {
+          "ID": 22662,
+          "LearningLv": 25
+        },
+        {
+          "ID": 14898,
+          "LearningLv": 29
+        },
+        {
+          "ID": 22637,
+          "LearningLv": 33
+        },
+        {
+          "ID": 22053,
+          "LearningLv": 37
+        },
+        {
+          "ID": 24558,
+          "LearningLv": 41
+        },
+        {
+          "ID": 36799,
+          "LearningLv": 45
+        },
+        {
+          "ID": 28411,
+          "LearningLv": 49,
+          "Rec": 1,
+          "Tag": 2
+        },
+        {
+          "ID": 36800,
+          "LearningLv": 53
+        },
+        {
+          "ID": 28412,
+          "LearningLv": 57,
+          "Rec": 1,
+          "Tag": 3
+        },
+        {
+          "ID": 36801,
+          "LearningLv": 61,
+          "Rec": 1,
+          "Tag": 4
+        }
+      ]
+    },
+    "ExtraMoves": {
+      "Move": {
+        "ID": 36802,
+        "LearningLv": 76
+      }
+    },
+    "ID": 4543,
+    "DefName": "九青",
+    "Type": 100,
+    "GrowthType": 4,
+    "HP": 165,
+    "Atk": 140,
+    "Def": 110,
+    "SpAtk": 70,
+    "SpDef": 110,
+    "Spd": 130,
+    "YieldingExp": 140,
+    "CatchRate": 0,
+    "YieldingEV": "0 0 0 0 0 0",
+    "FreeForbidden": 1,
+    "FuseMaster": 0,
+    "FuseSub": 0,
+    "Gender": 2,
+    "PetClass": 3205,
+    "FormParam": 0,
+    "CharacterAttrParam": 0,
+    "GradeParam": 3,
+    "AddSeParam": 1,
+    "Resist": 1
+  },
+  "book": {
+    "ID": 4543,
+    "DefName": "九青",
+    "Type": "圣灵 地面",
+    "Height": 162,
+    "Weight": 56,
+    "Features": "2023年9月巅峰圣战精灵……“有些约定，就是一开始便知道结局，也还是会义无反顾嘛……”九青看着手中的信封，呆呆的注视着望不到边际的北方。",
+    "Redirect": "map|module",
+    "Go": "1095;app/PeakJihadRewardChange2016RevisionPanel"
+  },
+  "moves": [
+    {
+      "ID": 10047,
+      "Name": "重击",
+      "Category": 1,
+      "Type": 8,
+      "Power": 50,
+      "MaxPP": 35,
+      "Accuracy": 100,
+      "Url": "normal_1",
+      "CD": 791
+    },
+    {
+      "ID": 22660,
+      "Name": "变幻",
+      "Category": 4,
+      "Type": 8,
+      "MaxPP": 20,
+      "Accuracy": 100,
+      "MustHit": 1,
+      "SideEffect": 426,
+      "SideEffectArg": "3 40",
+      "Url": "pro_3",
+      "AtkType": 3,
+      "info": "变得虚幻无常"
+    },
+    {
+      "ID": 14897,
+      "Name": "惩戒",
+      "Category": 1,
+      "Type": 16,
+      "Power": 60,
+      "MaxPP": 30,
+      "Accuracy": 100,
+      "SideEffect": 29,
+      "SideEffectArg": 50,
+      "Url": "spirit_2"
+    },
+    {
+      "ID": 10313,
+      "Name": "追风沙尘",
+      "Category": 2,
+      "Type": 7,
+      "Power": 60,
+      "MaxPP": 25,
+      "Accuracy": 100,
+      "SideEffect": 2,
+      "Url": "ground_2",
+      "CD": 166
+    },
+    {
+      "ID": 14935,
+      "Name": "灵光闪",
+      "Category": 1,
+      "Type": 16,
+      "Power": 70,
+      "MaxPP": 25,
+      "Accuracy": 100,
+      "Priority": 1,
+      "Url": "spirit_1"
+    },
+    {
+      "ID": 36798,
+      "Name": "生尘眷盼",
+      "Category": 2,
+      "Type": 100,
+      "Power": 90,
+      "MaxPP": 10,
+      "Accuracy": 99,
+      "Priority": 3,
+      "SideEffect": "1897 842",
+      "SideEffectArg": "2 250 2 100 50",
+      "Url": "saint_ground_1"
+    },
+    {
+      "ID": 22662,
+      "Name": "圣灵觉醒",
+      "Category": 4,
+      "Type": 8,
+      "MaxPP": 15,
+      "Accuracy": 100,
+      "MustHit": 1,
+      "SideEffect": 58,
+      "SideEffectArg": 2,
+      "Url": "pro_3",
+      "AtkType": 3,
+      "info": "觉醒了"
+    },
+    {
+      "ID": 14898,
+      "Name": "五行之光",
+      "Category": 2,
+      "Type": 16,
+      "Power": 100,
+      "MaxPP": 20,
+      "Accuracy": 95,
+      "SideEffect": "10 12 14",
+      "SideEffectArg": "25 25 25",
+      "Url": "spirit_2"
+    },
+    {
+      "ID": 22637,
+      "Name": "禁忌魔光",
+      "Category": 4,
+      "Type": 8,
+      "MaxPP": 5,
+      "Accuracy": 100,
+      "MustHit": 1,
+      "SideEffect": 406,
+      "SideEffectArg": "5 100 150",
+      "Url": "pro_3",
+      "AtkType": 3,
+      "info": "受到了创世之神的庇护"
+    },
+    {
+      "ID": 22053,
+      "Name": "安魂曲",
+      "Category": 4,
+      "Type": 8,
+      "MaxPP": 10,
+      "Accuracy": 90,
+      "SideEffect": 16,
+      "SideEffectArg": 100,
+      "Url": "pro_2",
+      "AtkType": 2
+    },
+    {
+      "ID": 24558,
+      "Name": "诛神巨阙",
+      "Category": 4,
+      "Type": 8,
+      "MaxPP": 5,
+      "Accuracy": 100,
+      "MustHit": 1,
+      "SideEffect": 60,
+      "SideEffectArg": "2 150",
+      "Url": "pro_3",
+      "AtkType": 3,
+      "info": "攻击变得更加暴戾"
+    },
+    {
+      "ID": 36799,
+      "Name": "永世相约",
+      "Category": 2,
+      "Type": 100,
+      "Power": 9,
+      "MaxPP": 9,
+      "Accuracy": 99,
+      "SideEffect": 1454,
+      "SideEffectArg": "7 25 5 20",
+      "Url": "saint_ground_1"
+    },
+    {
+      "ID": 28411,
+      "Name": "如日方升",
+      "Category": 4,
+      "Type": 8,
+      "Power": 0,
+      "MaxPP": 5,
+      "Accuracy": 95,
+      "MustHit": 1,
+      "SideEffect": "191 2060 854 843",
+      "SideEffectArg": "4 3 100 7 3 100 2 2",
+      "Url": "Pro_3",
+      "AtkType": 3,
+      "info": "开始免疫并反弹异常状态了；一定回合内若对手使用属性技能则进入疲惫状态；令对手下次威力较高的攻击技能无效；出手变得更快了"
+    },
+    {
+      "ID": 36800,
+      "Name": "圣钧无双陨",
+      "Category": 1,
+      "Type": 100,
+      "Power": 140,
+      "MaxPP": 5,
+      "Accuracy": 95,
+      "MustHit": 1,
+      "SideEffect": "426 2061",
+      "SideEffectArg": "2 100 2",
+      "Url": "saint_ground_2"
+    },
+    {
+      "ID": 28412,
+      "Name": "遂心快意",
+      "Category": 4,
+      "Type": 8,
+      "Power": 0,
+      "MaxPP": 5,
+      "Accuracy": 95,
+      "MustHit": 1,
+      "SideEffect": "521 1020 597 693",
+      "SideEffectArg": "1 4 3 2 100",
+      "Url": "Pro_3",
+      "AtkType": 3,
+      "info": "反转了自身的能力下降状态；全属性都提升了；开始慢慢吸取对手体力了；自身造成的攻击伤害提升了"
+    },
+    {
+      "ID": 36801,
+      "Name": "苍灵衔乐",
+      "Category": 2,
+      "Type": 100,
+      "Power": 150,
+      "MaxPP": 5,
+      "Accuracy": 99,
+      "SideEffect": "699 1568 852",
+      "SideEffectArg": "30 3",
+      "Url": "saint_ground_2"
+    },
+    {
+      "ID": 36802,
+      "Name": "清璨星辰落",
+      "Category": 1,
+      "Type": 100,
+      "Power": 160,
+      "MaxPP": 5,
+      "Accuracy": 95,
+      "MustHit": 1,
+      "SideEffect": "1843 933 1827 853",
+      "SideEffectArg": "300 100 9 1 1 25 10 45",
+      "Url": "saint_ground_3"
+    }
+  ],
+  "soulmarks": [
+    {
+      "Id": 1753,
+      "petId": 4543,
+      "iconId": 1730,
+      "effectId": 2145,
+      "args": "3 1 1",
+      "kind": "8 5 7",
+      "tips": "在战斗中自身在场期间攻击、特攻值等于其中较高的一项；|自身攻击技能命中前消除对手回合类效果，对手攻击技能命中前{吸取}对手最大{体力}的1/3；|回合结束时若当回合对手先出手则直至下回合结束后自身免疫异常状态，若当回合自身先出手则直至下回合结束后自身免疫能力下降状态，若当回合双方均未出手则令自身双攻、速度+1|（boss无效）"
+    }
+  ],
+  "effect_templates": [
+    {
+      "id": 2,
+      "argsNum": 0,
+      "info": "对方体力小于1/2时威力加倍"
+    },
+    {
+      "id": 10,
+      "argsNum": 1,
+      "info": "命中后{0}%令对方麻痹"
+    },
+    {
+      "id": 12,
+      "argsNum": 1,
+      "info": "命中后{0}%令对方烧伤"
+    },
+    {
+      "id": 14,
+      "argsNum": 1,
+      "info": "命中后{0}%令对方冻伤"
+    },
+    {
+      "id": 16,
+      "argsNum": 1,
+      "info": "命中后{0}%令对手睡眠"
+    },
+    {
+      "id": 29,
+      "argsNum": 1,
+      "info": "额外增加{0}点固定伤害"
+    },
+    {
+      "id": 58,
+      "argsNum": 1,
+      "info": "下{0}回合自身攻击技能必定打出致命一击"
+    },
+    {
+      "id": 60,
+      "argsNum": 2,
+      "info": "{0}回合内，每回合都能附加{1}点固定伤害"
+    },
+    {
+      "id": 191,
+      "argsNum": 1,
+      "info": "{0}回合内免疫并反弹所有受到的异常状态"
+    },
+    {
+      "id": 406,
+      "argsNum": 3,
+      "info": "{0}回合内受到攻击{1}%几率回复{2}点体力"
+    },
+    {
+      "id": 426,
+      "argsNum": 2,
+      "info": "{0}回合内每回合{1}%闪避对手攻击"
+    },
+    {
+      "id": 521,
+      "argsNum": 0,
+      "info": "反转自身能力下降状态"
+    },
+    {
+      "id": 597,
+      "argsNum": 2,
+      "info": "{0}回合内每回合使用技能吸取对手最大体力的1/{1}"
+    },
+    {
+      "id": 693,
+      "argsNum": 2,
+      "info": "下{0}回合令自身造成的攻击伤害额外提升{1}%"
+    },
+    {
+      "id": 699,
+      "argsNum": 0,
+      "info": "无视对手攻击免疫效果"
+    },
+    {
+      "id": 842,
+      "argsNum": 1,
+      "info": "若自身处于能力提升状态则造成的攻击伤害额外提升{0}%"
+    },
+    {
+      "id": 843,
+      "argsNum": 2,
+      "info": "下{0}回合令自身所有技能先制+{1}"
+    },
+    {
+      "id": 852,
+      "argsNum": 2,
+      "info": "附加自身最大体力{0}%的百分比伤害并恢复等量体力，恢复体力时若自身体力低于最大体力的1/{1}则恢复效果和百分比伤害翻倍"
+    },
+    {
+      "id": 853,
+      "argsNum": 3,
+      "info": "附加自身最大体力值与速度值总和{0}%的百分比伤害，每次使用增加{1}%，最高{2}%"
+    },
+    {
+      "id": 854,
+      "argsNum": 1,
+      "info": "令对手下1次使用的威力高于{0}的攻击技能无效"
+    },
+    {
+      "id": 933,
+      "argsNum": 1,
+      "info": "未击败对手则己方下{0}次攻击技能必定打出致命一击"
+    },
+    {
+      "id": 1020,
+      "argsNum": 1,
+      "info": "全属性+{0}，对手不处于能力提升状态时强化效果翻倍"
+    },
+    {
+      "id": 1454,
+      "argsNum": 4,
+      "info": "1回合做{0}-{1}次攻击，每次攻击有{2}%的概率附加{3}点固定伤害"
+    },
+    {
+      "id": 1568,
+      "argsNum": 0,
+      "info": "无视对手护盾效果"
+    },
+    {
+      "id": 1827,
+      "argsNum": 1,
+      "info": "击败对手则令对手下{0}次使用的属性技能无效"
+    },
+    {
+      "id": 1843,
+      "argsNum": 3,
+      "info": "造成的攻击伤害若高于{0}则{1}%令对手{2}",
+      "param": "1,2,2"
+    },
+    {
+      "id": 1897,
+      "argsNum": 4,
+      "info": "消除对手能力提升状态，消除成功则{0}回合内对手造成的攻击伤害不超过{1}点，若对手不处于能力提升状态则{2}回合内对手所有体力恢复效果减少{3}%"
+    },
+    {
+      "id": 2060,
+      "argsNum": 4,
+      "info": "{0}回合内若对手使用属性技能则命中前{1}%令对手{2}，未触发则恢复自身最大体力的1/{3}并造成等量百分比伤害",
+      "param": "1,2,2"
+    },
+    {
+      "id": 2061,
+      "argsNum": 1,
+      "info": "令对手随机进入{0}种弱化类异常状态"
+    }
+  ],
+  "records_sha256": "8ca763331ed5392a49cbcf202c4a0b75107f5961821248361f305110066da36c"
+}
