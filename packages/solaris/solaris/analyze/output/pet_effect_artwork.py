@@ -8,6 +8,7 @@ import json
 import sqlite3
 
 from .pet_effect_branch_artwork import branch_group_matches
+from .pet_effect_glossary_artwork import reference_artwork_matches
 from .pet_effect_icon_candidates import candidate_icon_rows
 from .pet_effect_icon_identity import direct_icon_matches
 from .pet_effect_level_panel_artwork import level_panel_artwork_matches
@@ -94,7 +95,8 @@ def resolve_effect_artwork(
                 continue
             fact.icon_evidence['sign_buff', key] = {'matching_status_definition'}
         fact.icon_candidates[sid] = key
-    supplemental = panel_artwork_matches(connection, facts.facts, issues)
+    supplemental = reference_artwork_matches(connection, facts.facts)
+    supplemental.extend(panel_artwork_matches(connection, facts.facts, issues))
     supplemental.extend(level_panel_artwork_matches(connection, facts.facts, issues))
     supplemental.extend(reactive_panel_artwork_matches(connection, facts.facts, issues))
     supplemental.extend(

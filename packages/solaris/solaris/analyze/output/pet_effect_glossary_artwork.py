@@ -8,7 +8,10 @@ import json
 import re
 import sqlite3
 
+from .pet_effect_profile_definitions import profile_wording_difference
 from .pet_special_effect_types import (
+    ArtworkMatch,
+    EffectIcon,
     EffectSource,
     SpecialEffectFact,
     SpecialEffectFactAccumulator,
@@ -488,6 +491,105 @@ def _component_count_matches(
     return any(source != counter for source in summons for counter in counters)
 
 
+def _marked_definition_matches(
+    connection: sqlite3.Connection,
+    facts: list[SpecialEffectFact],
+    configs: dict[int, dict],
+    available: set[str],
+    candidates: set[tuple[int, str]],
+) -> list[ArtworkMatch]:
+    unique_glossaries = {
+        name: (gid, description)
+        for name, gid, description in connection.execute(
+            'SELECT name,MIN(id),MIN(desc) FROM glossary_entry GROUP BY name HAVING COUNT(*)=1'
+        )
+    }
+    by_name: dict[str, list[int]] = defaultdict(list)
+    for sid, cfg in configs.items():
+        if isinstance(cfg.get('dec'), str):
+            by_name[cfg['dec']].append(sid)
+    # Snapshot stronger evidence before adding any presentation-only artwork.
+    mapped = {
+        f.glossary_id
+        for f in facts
+        if f.status_id is not None or f.icons or (f.pet_id, f.effect_key) in candidates
+    }
+    result = []
+    for f in facts:
+        if (
+            not f.display_in_pet_info
+            or f.glossary_id is None
+            or unique_glossaries.get(f.name) != (f.glossary_id, f.description)
+            or f.glossary_id in mapped
+            or not f.description
+            or not _marked(f)
+        ):
+            continue
+        ids = by_name.get(f.name, ())
+        if len(ids) != 1 or str(ids[0]) not in available:
+            continue
+        sid = ids[0]
+        cfg = configs[sid]
+        if (
+            cfg.get('class_name') not in ('', '*')
+            or not isinstance(cfg.get('des'), str)
+            or not _stable_base_art(cfg)
+            or any(cfg.get(key) != [] for key in ('frame', 'sp_tips'))
+        ):
+            continue
+        if (
+            _direct(f)
+            and cfg['des'] == ''
+            and cfg.get('tips') == f.name
+            and _matches_record_masks(f.description, cfg.get('sp_des'))
+        ):
+            rule = 'marked_glossary_cumulative_record_masks'
+        elif cfg.get('sp_des') != []:
+            continue
+        elif (
+            f.description == cfg['des'] and _split_footnotes(f.description) is not None
+        ):
+            rule = 'marked_glossary_exact_definition'
+        elif differs_only_by_footnotes(f.description, cfg['des']):
+            rule = 'marked_glossary_one_sided_footnote'
+        elif _definition_with_separate_turn_counter(f.description, cfg['des'], cfg):
+            rule = 'profile_glossary_separate_turn_counter'
+        elif _same_profile_definition_with_round_wording(f.description, cfg['des']):
+            rule = 'profile_glossary_round_wording'
+        elif cfg.get('is_show_num') == 1 and _attachment_grant_matches(
+            connection, f, cfg['des'], cfg.get('num_des')
+        ):
+            rule = 'marked_glossary_explicit_attachment_grant'
+        elif _summon_alias_matches(connection, f, cfg['des']):
+            rule = 'marked_glossary_summon_move_alias'
+        elif cfg.get('is_show_num') == 1 and _partner_pp_effect_matches(
+            connection, f, cfg['des'], cfg.get('num_des')
+        ):
+            rule = 'marked_glossary_verified_partner_definition'
+        elif cfg.get('is_show_num') == 1 and _confirmed_followup_matches(
+            connection, f, cfg['des'], cfg.get('num_des')
+        ):
+            rule = 'marked_glossary_confirmed_followup'
+        elif (
+            cfg.get('is_show_num') == 0
+            and cfg.get('num_des') == ''
+            and _record_predicate_matches(connection, f, cfg['des'])
+        ):
+            rule = 'marked_glossary_verified_record_ellipsis'
+        elif _component_count_matches(connection, f, cfg['des']):
+            rule = 'marked_glossary_verified_component_count'
+        elif cfg.get('is_show_num') == 1 and (
+            profile_rule := profile_wording_difference(
+                f.name, f.description, cfg['des'], cfg.get('num_des')
+            )
+        ):
+            rule = profile_rule
+        else:
+            continue
+        result.append(ArtworkMatch(f, EffectIcon('sign_buff', str(sid)), rule))
+    return result
+
+
 def _status_configs(connection: sqlite3.Connection) -> dict[int, dict]:
     if not connection.execute(
         "SELECT 1 FROM sqlite_master WHERE name='special_effect_status_config'"
@@ -550,3 +652,136 @@ def corroborate_direct_terms(
             status_id=sid,
             source=EffectSource('pet_glossary_status', sid, 'corroborated_direct_term'),
         )
+
+
+def _stable_base_art(cfg: dict) -> bool:
+    # The battle HUD can hide the icon or show a frame without changing the
+    # PNG. It is not a visibility rule for a documented skill reference.
+    if cfg.get('sp_icon') != []:
+        return False
+    rules = cfg.get('show_monster', [])
+    return isinstance(rules, list) and all(
+        isinstance(rule, str) and re.fullmatch(r'[0-9]+_[0-9]+_[01]_[01]', rule)
+        for rule in rules
+    )
+
+
+def _explicit_profile_base(cfg: dict) -> bool:
+    # Require an explicit base mapping, not the renderer's fallback for unknown
+    # values. The reader gets the glossary illustration, not the donor's value.
+    rows = cfg.get('sp_icon')
+    if (
+        not isinstance(rows, list)
+        or not rows
+        or cfg.get('sp_tips') != []
+        or not _stable_base_art({**cfg, 'sp_icon': []})
+    ):
+        return False
+    by_value = {}
+    for row in rows:
+        pair = (
+            re.fullmatch(r'(0|[1-9][0-9]{0,9})_(0|[1-9][0-9]{0,9})', row)
+            if isinstance(row, str)
+            else None
+        )
+        if not pair or pair[1] in by_value:
+            return False
+        by_value[pair[1]] = pair[2]
+    return by_value.get('0') == '0'
+
+
+def _independent_binding(f: SpecialEffectFact) -> bool:
+    # The glossary ID can also come from a marked skill or soulmark. The
+    # status on that same fact must have a separately corroborated source.
+    return (_marked(f) or _direct(f)) and any(
+        s.rule
+        in {
+            'panel_heading_unique_status',
+            'client_code_display',
+            'client_conditional_display',
+            'direct_status_show_monster',
+            'corroborated_direct_term',
+        }
+        for s in f.sources
+    )
+
+
+def reference_artwork_matches(
+    connection: sqlite3.Connection, facts: list[SpecialEffectFact]
+) -> list[ArtworkMatch]:
+    if not connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE name='render_asset_manifest'"
+    ).fetchone():
+        return []
+    available = {
+        key
+        for (key,) in connection.execute(
+            "SELECT asset_key FROM render_asset_manifest WHERE asset_kind='sign_buff' AND available=1"
+        )
+    }
+    configs = _status_configs(connection)
+    candidates = {(f.pet_id, f.effect_key) for f in facts if f.icon_candidates}
+    owners: dict[int, list[SpecialEffectFact]] = defaultdict(list)
+    bindings: dict[int, set[int]] = defaultdict(set)
+    result = []
+    for f in facts:
+        if f.glossary_id is not None and f.status_id is not None:
+            bindings[f.glossary_id].add(f.status_id)
+            owners[f.glossary_id].append(f)
+    for f in facts:
+        if (
+            f.glossary_id is None
+            or not f.display_in_pet_info
+            or f.status_id is not None
+            or any(icon.kind == 'sign_buff' for icon in f.icons)
+            or (f.pet_id, f.effect_key) in candidates
+            or not (_marked(f) or _direct(f))
+        ):
+            continue
+        ids = bindings.get(f.glossary_id, set())
+        if len(ids) != 1:
+            continue
+        sid = next(iter(ids))
+        icon = EffectIcon('sign_buff', str(sid), sid)
+        cfg = configs.get(sid)
+        if cfg is None or icon.key not in available:
+            continue
+        explicit_base = _marked(f) and _explicit_profile_base(cfg)
+        if not explicit_base and not _stable_base_art(cfg):
+            continue
+        donors = owners[f.glossary_id]
+        if not all(
+            owner.display_in_pet_info
+            and _independent_binding(owner)
+            and (owner.pet_id, owner.effect_key) not in candidates
+            and [i for i in owner.icons if i.kind == 'sign_buff'] == [icon]
+            for owner in donors
+        ):
+            continue
+        pet_ids = sorted(owner.pet_id for owner in donors)
+        # Never attach the donor's status to the referring pet, even as icon metadata.
+        source = EffectSource(
+            'glossary_artwork',
+            f.glossary_id,
+            'referenced_glossary_artwork',
+            json.dumps(
+                {
+                    **(
+                        {'pet_id': pet_ids[0]}
+                        if len(pet_ids) == 1
+                        else {'pet_ids': pet_ids}
+                    ),
+                    'status_id': sid,
+                    'icon_kind': icon.kind,
+                    'icon_key': icon.key,
+                    **({'base_mapping': '0_0'} if explicit_base else {}),
+                },
+                sort_keys=True,
+            ),
+        )
+        result.append(
+            ArtworkMatch(f, EffectIcon(icon.kind, icon.key), source.rule, source)
+        )
+    return result + _marked_definition_matches(
+        connection, facts, configs, available, candidates
+    )
