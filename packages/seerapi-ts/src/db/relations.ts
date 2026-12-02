@@ -22,6 +22,10 @@ export const relations = defineRelations(schema, (r) => ({
 		petDiyStatsRanges: r.many.petDiyStatsRange({
 			alias: "petDiyStatsRange_id_pet_id"
 		}),
+		peakCostPool: r.one.peakCostPool({
+			from: r.pet.peakCostPoolId,
+			to: r.peakCostPool.id
+		}),
 		peakPoolVote: r.one.peakPoolVote({
 			from: r.pet.peakPoolVoteId,
 			to: r.peakPoolVote.id
@@ -69,9 +73,17 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.pet.typeId,
 			to: r.elementTypeCombination.id
 		}),
-		glossaryEntries: r.many.glossaryEntry(),
+		glossaryEntriesViaPetglossaryentrylink: r.many.glossaryEntry({
+			alias: "glossaryEntry_id_pet_id_via_petglossaryentrylink"
+		}),
 		petEncyclopediaEntries: r.many.petEncyclopediaEntry(),
 		petArchiveStoryBooks: r.many.petArchiveStoryBook(),
+		glossaryEntriesViaPetSpecialEffect: r.many.glossaryEntry({
+			alias: "glossaryEntry_id_pet_id_via_petSpecialEffect"
+		}),
+		petSpecialEffectSources: r.many.petSpecialEffectSource(),
+		petSpecialEffectIssues: r.many.petSpecialEffectIssue(),
+		petSoulmarkDisplayAdditions: r.many.petSoulmarkDisplayAddition(),
 		petSkins: r.many.petSkin(),
 		mintmarks: r.many.mintmark(),
 		suitBonuses: r.many.suitBonus(),
@@ -81,7 +93,24 @@ export const relations = defineRelations(schema, (r) => ({
 		soulmarksViaPetsoulmarklink: r.many.soulmark({
 			alias: "soulmark_id_pet_id_via_petsoulmarklink"
 		}),
+		petSoulmarkDisplays: r.many.petSoulmarkDisplay(),
+		factorsPetId: r.many.factor({
+			alias: "factor_petId_pet_id"
+		}),
+		factorsNeedPetId: r.many.factor({
+			alias: "factor_needPetId_pet_id"
+		}),
 		skillinpetorms: r.many.skillinpetorm(),
+		factorDesignDifficultiesViaFactorDesignTask: r.many.factorDesignDifficulty({
+			from: r.pet.id.through(r.factorDesignTask.bossPetId),
+			to: r.factorDesignDifficulty.id.through(r.factorDesignTask.difficultyId),
+			alias: "pet_id_factorDesignDifficulty_id_via_factorDesignTask"
+		}),
+		factorDesignDifficultiesViaFactordesigndifficultybannedpetlink: r.many.factorDesignDifficulty({
+			from: r.pet.id.through(r.factordesigndifficultybannedpetlink.petId),
+			to: r.factorDesignDifficulty.id.through(r.factordesigndifficultybannedpetlink.difficultyId),
+			alias: "pet_id_factorDesignDifficulty_id_via_factordesigndifficultybannedpetlink"
+		}),
 	},
 	petYieldingEv: {
 		pet: r.one.pet({
@@ -102,6 +131,9 @@ export const relations = defineRelations(schema, (r) => ({
 		pets: r.many.pet({
 			alias: "pet_diyStatsId_petDiyStatsRange_id"
 		}),
+	},
+	peakCostPool: {
+		pets: r.many.pet(),
 	},
 	peakPoolVote: {
 		pets: r.many.pet(),
@@ -200,6 +232,46 @@ export const relations = defineRelations(schema, (r) => ({
 	activityType: {
 		activities: r.many.activity(),
 	},
+	autocard: {
+		autocard: r.one.autocard({
+			from: r.autocard.awakenCardId,
+			to: r.autocard.id,
+			alias: "autocard_awakenCardId_autocard_id"
+		}),
+		autocards: r.many.autocard({
+			alias: "autocard_awakenCardId_autocard_id"
+		}),
+		autocardElementType: r.one.autocardElementType({
+			from: r.autocard.elementTypeId,
+			to: r.autocardElementType.id
+		}),
+		autocardCardtype: r.one.autocardCardtype({
+			from: r.autocard.typeId,
+			to: r.autocardCardtype.id
+		}),
+	},
+	autocardElementType: {
+		autocards: r.many.autocard(),
+		autocardRoles: r.many.autocardRole(),
+	},
+	autocardCardtype: {
+		autocards: r.many.autocard(),
+	},
+	autocardFieldBuff: {
+		autocardField: r.one.autocardField({
+			from: r.autocardFieldBuff.fieldId,
+			to: r.autocardField.id
+		}),
+	},
+	autocardField: {
+		autocardFieldBuffs: r.many.autocardFieldBuff(),
+	},
+	autocardRole: {
+		autocardElementType: r.one.autocardElementType({
+			from: r.autocardRole.elementTypeId,
+			to: r.autocardElementType.id
+		}),
+	},
 	battleEffect: {
 		resistanceCategory: r.one.resistanceCategory({
 			from: r.battleEffect.resistanceId,
@@ -210,10 +282,34 @@ export const relations = defineRelations(schema, (r) => ({
 	resistanceCategory: {
 		battleEffects: r.many.battleEffect(),
 	},
+	buff: {
+		buffType: r.one.buffType({
+			from: r.buff.typeId,
+			to: r.buffType.id
+		}),
+	},
+	buffType: {
+		buffs: r.many.buff(),
+	},
+	fieldEffect: {
+		fieldEffectType: r.one.fieldEffectType({
+			from: r.fieldEffect.typeId,
+			to: r.fieldEffectType.id
+		}),
+	},
+	fieldEffectType: {
+		fieldEffects: r.many.fieldEffect(),
+	},
 	glossaryEntry: {
-		pets: r.many.pet({
+		petsViaPetglossaryentrylink: r.many.pet({
 			from: r.glossaryEntry.id.through(r.petglossaryentrylink.glossaryEntryId),
-			to: r.pet.id.through(r.petglossaryentrylink.petId)
+			to: r.pet.id.through(r.petglossaryentrylink.petId),
+			alias: "glossaryEntry_id_pet_id_via_petglossaryentrylink"
+		}),
+		petsViaPetSpecialEffect: r.many.pet({
+			from: r.glossaryEntry.id.through(r.petSpecialEffect.glossaryId),
+			to: r.pet.id.through(r.petSpecialEffect.petId),
+			alias: "glossaryEntry_id_pet_id_via_petSpecialEffect"
 		}),
 	},
 	item: {
@@ -229,6 +325,7 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.item.id.through(r.skillStone.itemId),
 			to: r.skillStoneCategory.id.through(r.skillStone.categoryId)
 		}),
+		factors: r.many.factor(),
 	},
 	itemCategory: {
 		items: r.many.item(),
@@ -265,6 +362,24 @@ export const relations = defineRelations(schema, (r) => ({
 		pets: r.many.pet({
 			from: r.petArchiveStoryBook.id.through(r.petArchiveStoryEntry.bookId),
 			to: r.pet.id.through(r.petArchiveStoryEntry.petId)
+		}),
+	},
+	petSpecialEffectSource: {
+		pet: r.one.pet({
+			from: r.petSpecialEffectSource.petId,
+			to: r.pet.id
+		}),
+	},
+	petSpecialEffectIssue: {
+		pet: r.one.pet({
+			from: r.petSpecialEffectIssue.petId,
+			to: r.pet.id
+		}),
+	},
+	petSoulmarkDisplayAddition: {
+		pet: r.one.pet({
+			from: r.petSoulmarkDisplayAddition.petId,
+			to: r.pet.id
 		}),
 	},
 	skillEffectTypeTag: {
@@ -304,6 +419,15 @@ export const relations = defineRelations(schema, (r) => ({
 	nature: {
 		natureAttrs: r.many.natureAttr(),
 	},
+	signSubitem: {
+		sign: r.one.sign({
+			from: r.signSubitem.signId,
+			to: r.sign.id
+		}),
+	},
+	sign: {
+		signSubitems: r.many.signSubitem(),
+	},
 	achievement: {
 		achievement: r.one.achievement({
 			from: r.achievement.nextLevelAchievementId,
@@ -322,6 +446,7 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.achievementType.id
 		}),
 		titleParts: r.many.titlePart(),
+		factorDesigns: r.many.factorDesign(),
 	},
 	battleEffectType: {
 		battleEffects: r.many.battleEffect({
@@ -441,6 +566,13 @@ export const relations = defineRelations(schema, (r) => ({
 			alias: "soulmark_id_pet_id_via_petsoulmarklink"
 		}),
 		soulmarkTags: r.many.soulmarkTag(),
+		petSoulmarkDisplaysRootSoulmarkId: r.many.petSoulmarkDisplay({
+			alias: "petSoulmarkDisplay_rootSoulmarkId_soulmark_id"
+		}),
+		petSoulmarkDisplaysSoulmarkId: r.many.petSoulmarkDisplay({
+			alias: "petSoulmarkDisplay_soulmarkId_soulmark_id"
+		}),
+		factors: r.many.factor(),
 	},
 	skillActivationItem: {
 		item: r.one.item({
@@ -473,6 +605,7 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.mintmark.id.through(r.skillmintmarklink.mintmarkId),
 			to: r.skill.id.through(r.skillmintmarklink.skillId)
 		}),
+		factorDesigns: r.many.factorDesign(),
 	},
 	mintmarkMaxAttr: {
 		mintmarks: r.many.mintmark({
@@ -589,6 +722,22 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.soulmark.id.through(r.soulmarktaglink.soulmarkId)
 		}),
 	},
+	petSoulmarkDisplay: {
+		soulmarkRootSoulmarkId: r.one.soulmark({
+			from: r.petSoulmarkDisplay.rootSoulmarkId,
+			to: r.soulmark.id,
+			alias: "petSoulmarkDisplay_rootSoulmarkId_soulmark_id"
+		}),
+		soulmarkSoulmarkId: r.one.soulmark({
+			from: r.petSoulmarkDisplay.soulmarkId,
+			to: r.soulmark.id,
+			alias: "petSoulmarkDisplay_soulmarkId_soulmark_id"
+		}),
+		pet: r.one.pet({
+			from: r.petSoulmarkDisplay.petId,
+			to: r.pet.id
+		}),
+	},
 	titleAttrBonus: {
 		titlePart: r.one.titlePart({
 			from: r.titleAttrBonus.id,
@@ -622,6 +771,7 @@ export const relations = defineRelations(schema, (r) => ({
 			from: r.skill.categoryId,
 			to: r.skillCategory.id
 		}),
+		factors: r.many.factor(),
 		skillinpetorms: r.many.skillinpetorm(),
 		skillEffectInUsesViaSkilleffectlink: r.many.skillEffectInUse({
 			alias: "skillEffectInUse_id_skill_id_via_skilleffectlink"
@@ -647,6 +797,31 @@ export const relations = defineRelations(schema, (r) => ({
 	skillStone: {
 		skillStoneEffects: r.many.skillStoneEffect(),
 	},
+	factor: {
+		soulmark: r.one.soulmark({
+			from: r.factor.soulmarkId,
+			to: r.soulmark.id
+		}),
+		skill: r.one.skill({
+			from: r.factor.skillId,
+			to: r.skill.id
+		}),
+		petPetId: r.one.pet({
+			from: r.factor.petId,
+			to: r.pet.id,
+			alias: "factor_petId_pet_id"
+		}),
+		petNeedPetId: r.one.pet({
+			from: r.factor.needPetId,
+			to: r.pet.id,
+			alias: "factor_needPetId_pet_id"
+		}),
+		item: r.one.item({
+			from: r.factor.id,
+			to: r.item.id
+		}),
+		factorDesigns: r.many.factorDesign(),
+	},
 	skillinpetorm: {
 		skillActivationItem: r.one.skillActivationItem({
 			from: r.skillinpetorm.skillActivationItemId,
@@ -659,6 +834,45 @@ export const relations = defineRelations(schema, (r) => ({
 		skill: r.one.skill({
 			from: r.skillinpetorm.skillId,
 			to: r.skill.id
+		}),
+	},
+	factorDesign: {
+		mintmark: r.one.mintmark({
+			from: r.factorDesign.mintmarkRewardId,
+			to: r.mintmark.id
+		}),
+		factor: r.one.factor({
+			from: r.factorDesign.rewardId,
+			to: r.factor.id
+		}),
+		achievement: r.one.achievement({
+			from: r.factorDesign.achievementId,
+			to: r.achievement.id
+		}),
+		factorDesignDifficulties: r.many.factorDesignDifficulty(),
+		factorDesignRules: r.many.factorDesignRule(),
+	},
+	factorDesignDifficulty: {
+		factorDesign: r.one.factorDesign({
+			from: r.factorDesignDifficulty.designId,
+			to: r.factorDesign.id
+		}),
+		petsViaFactorDesignTask: r.many.pet({
+			alias: "pet_id_factorDesignDifficulty_id_via_factorDesignTask"
+		}),
+		factorDesignRules: r.many.factorDesignRule(),
+		petsViaFactordesigndifficultybannedpetlink: r.many.pet({
+			alias: "pet_id_factorDesignDifficulty_id_via_factordesigndifficultybannedpetlink"
+		}),
+	},
+	factorDesignRule: {
+		factorDesign: r.one.factorDesign({
+			from: r.factorDesignRule.designId,
+			to: r.factorDesign.id
+		}),
+		factorDesignDifficulties: r.many.factorDesignDifficulty({
+			from: r.factorDesignRule.id.through(r.factordesigndifficultyrulelink.ruleId),
+			to: r.factorDesignDifficulty.id.through(r.factordesigndifficultyrulelink.difficultyId)
 		}),
 	},
 }))

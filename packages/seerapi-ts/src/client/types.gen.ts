@@ -310,6 +310,15 @@ export type Achievement = HashPartial & {
 };
 
 /**
+ * 名称映射成就资源
+ */
+export type AchievementNamedData = HashPartial & {
+    data: {
+        [key: string]: Achievement;
+    };
+};
+
+/**
  * 成就资源列表
  */
 export type AchievementList = CommonApiResourceList;
@@ -381,6 +390,15 @@ export type AchievementBranch = HashPartial & {
      */
     achievement?: Array<CommonResourceRef>;
     type: CommonResourceRef;
+};
+
+/**
+ * 名称映射成就分支资源
+ */
+export type AchievementBranchNamedData = HashPartial & {
+    data: {
+        [key: string]: AchievementBranch;
+    };
 };
 
 /**
@@ -457,6 +475,15 @@ export type AchievementType = HashPartial & {
 };
 
 /**
+ * 名称映射成就类型资源
+ */
+export type AchievementTypeNamedData = HashPartial & {
+    data: {
+        [key: string]: AchievementType;
+    };
+};
+
+/**
  * 成就类型资源列表
  */
 export type AchievementTypeList = CommonApiResourceList;
@@ -513,6 +540,15 @@ export type AchievementCategory = HashPartial & {
      * 该分类下的成就
      */
     achievement?: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射成就分类资源
+ */
+export type AchievementCategoryNamedData = HashPartial & {
+    data: {
+        [key: string]: AchievementCategory;
+    };
 };
 
 /**
@@ -631,6 +667,15 @@ export type Title = HashPartial & {
 };
 
 /**
+ * 名称映射成就称号资源
+ */
+export type TitleNamedData = HashPartial & {
+    data: {
+        [key: string]: Title;
+    };
+};
+
+/**
  * 成就称号资源列表
  */
 export type TitleList = CommonApiResourceList;
@@ -708,6 +753,15 @@ export type Activity = HashPartial & {
      */
     sort_order: number;
     type: CommonResourceRef;
+};
+
+/**
+ * 名称映射活动资源
+ */
+export type ActivityNamedData = HashPartial & {
+    data: {
+        [key: string]: Activity;
+    };
 };
 
 /**
@@ -803,7 +857,673 @@ export type ActivityTypeListExpanded = {
 };
 
 /**
- * 状态资源
+ * 群星牌卡牌资源
+ */
+export type Autocard = HashPartial & {
+    type: CommonResourceRef;
+    element_type: CommonResourceRef;
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 卡牌名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 卡牌描述
+     */
+    description: string;
+    /**
+     * Level
+     *
+     * 卡牌等级
+     */
+    level: number;
+    /**
+     * Cost
+     *
+     * 卡牌费用
+     */
+    cost: number;
+    /**
+     * Is Token
+     *
+     * 该卡牌是否是衍生卡
+     */
+    is_token: boolean;
+    /**
+     * Attack
+     *
+     * 卡牌攻击力，仅当该卡牌为精灵卡时有效
+     */
+    attack?: number | null;
+    /**
+     * Health
+     *
+     * 卡牌生命值，仅当该卡牌为精灵卡时有效
+     */
+    health?: number | null;
+    /**
+     * Is Awakened
+     *
+     * 该卡牌是否是觉醒后的卡牌，仅当该卡牌为精灵卡时有效
+     */
+    is_awakened?: boolean;
+    /**
+     * 该卡牌的觉醒版本，仅当该卡牌为精灵卡时有效
+     */
+    awaken_card?: CommonResourceRef | null;
+    /**
+     * 该卡牌的非觉醒版本，仅当该卡牌为觉醒后的精灵卡时有效
+     */
+    non_awaken_card?: CommonResourceRef | null;
+};
+
+/**
+ * 名称映射群星牌卡牌资源
+ */
+export type AutocardNamedData = HashPartial & {
+    data: {
+        [key: string]: Autocard;
+    };
+};
+
+/**
+ * 群星牌卡牌资源列表
+ */
+export type AutocardList = CommonApiResourceList;
+
+/**
+ * 群星牌卡牌资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type AutocardListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<Autocard>;
+};
+
+/**
+ * 群星牌精灵卡资源
+ */
+export type AutocardPetcard = HashPartial & {
+    type: CommonResourceRef;
+    element_type: CommonResourceRef;
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 卡牌名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 卡牌描述
+     */
+    description: string;
+    /**
+     * Level
+     *
+     * 卡牌等级
+     */
+    level: number;
+    /**
+     * Cost
+     *
+     * 卡牌费用
+     */
+    cost: number;
+    /**
+     * Is Token
+     *
+     * 该卡牌是否是衍生卡
+     */
+    is_token: boolean;
+    /**
+     * Attack
+     *
+     * 卡牌攻击力
+     */
+    attack: number;
+    /**
+     * Health
+     *
+     * 卡牌生命值
+     */
+    health: number;
+    /**
+     * Is Awakened
+     *
+     * 该卡牌是否是觉醒后的卡牌
+     */
+    is_awakened: boolean;
+    /**
+     * 该卡牌的觉醒版本，当卡牌不能觉醒时为null
+     */
+    awaken_card?: CommonResourceRef | null;
+    /**
+     * 该卡牌的非觉醒版本，仅当该卡牌为觉醒后的精灵卡时有效
+     */
+    non_awaken_card?: CommonResourceRef | null;
+};
+
+/**
+ * 名称映射群星牌精灵卡资源
+ */
+export type AutocardPetcardNamedData = HashPartial & {
+    data: {
+        [key: string]: AutocardPetcard;
+    };
+};
+
+/**
+ * 群星牌精灵卡资源列表
+ */
+export type AutocardPetcardList = CommonApiResourceList;
+
+/**
+ * 群星牌精灵卡资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type AutocardPetcardListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<AutocardPetcard>;
+};
+
+/**
+ * 群星牌魔法卡资源
+ */
+export type AutocardSpellcard = HashPartial & {
+    type: CommonResourceRef;
+    element_type: CommonResourceRef;
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 卡牌名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 卡牌描述
+     */
+    description: string;
+    /**
+     * Level
+     *
+     * 卡牌等级
+     */
+    level: number;
+    /**
+     * Cost
+     *
+     * 卡牌费用
+     */
+    cost: number;
+    /**
+     * Is Token
+     *
+     * 该卡牌是否是衍生卡
+     */
+    is_token: boolean;
+};
+
+/**
+ * 名称映射群星牌魔法卡资源
+ */
+export type AutocardSpellcardNamedData = HashPartial & {
+    data: {
+        [key: string]: AutocardSpellcard;
+    };
+};
+
+/**
+ * 群星牌魔法卡资源列表
+ */
+export type AutocardSpellcardList = CommonApiResourceList;
+
+/**
+ * 群星牌魔法卡资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type AutocardSpellcardListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<AutocardSpellcard>;
+};
+
+/**
+ * 群星牌卡牌类型资源
+ */
+export type AutocardCardtype = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 类型名称
+     */
+    name: string;
+    /**
+     * Autocard
+     *
+     * 卡牌列表
+     */
+    autocard: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射群星牌卡牌类型资源
+ */
+export type AutocardCardtypeNamedData = HashPartial & {
+    data: {
+        [key: string]: AutocardCardtype;
+    };
+};
+
+/**
+ * 群星牌卡牌类型资源列表
+ */
+export type AutocardCardtypeList = CommonApiResourceList;
+
+/**
+ * 群星牌卡牌类型资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type AutocardCardtypeListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<AutocardCardtype>;
+};
+
+/**
+ * 卡牌元素类型资源
+ */
+export type AutocardElementType = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 类型名称
+     */
+    name: string;
+    /**
+     * Autocard
+     *
+     * 卡牌列表
+     */
+    autocard: Array<CommonResourceRef>;
+    /**
+     * Role
+     *
+     * 角色列表
+     */
+    role: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射卡牌元素类型资源
+ */
+export type AutocardElementTypeNamedData = HashPartial & {
+    data: {
+        [key: string]: AutocardElementType;
+    };
+};
+
+/**
+ * 卡牌元素类型资源列表
+ */
+export type AutocardElementTypeList = CommonApiResourceList;
+
+/**
+ * 卡牌元素类型资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type AutocardElementTypeListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<AutocardElementType>;
+};
+
+/**
+ * 群星牌角色资源
+ */
+export type AutocardRole = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 角色名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 角色描述
+     */
+    description: string;
+    /**
+     * Health
+     *
+     * 角色初始生命值
+     */
+    health: number;
+    /**
+     * Skill Desc
+     *
+     * 角色技能描述
+     */
+    skill_desc: string;
+    /**
+     * Is Passive Skill
+     *
+     * 角色技能是否为被动技能
+     */
+    is_passive_skill: boolean;
+    /**
+     * Skill Cost
+     *
+     * 使用技能消耗的金币数量，None表示该技能为被动技能，此字段无效
+     */
+    skill_cost?: number | null;
+    /**
+     * Skill Game Limit
+     *
+     * 技能在游戏中的使用次数限制，0表示无限制，None表示该技能为被动技能，此字段无效
+     */
+    skill_game_limit?: number | null;
+    /**
+     * Skill Round Limit
+     *
+     * 技能在回合中的使用次数限制，0表示无限制，None表示该技能为被动技能，此字段无效
+     */
+    skill_round_limit?: number | null;
+    element_type: CommonResourceRef;
+};
+
+/**
+ * 名称映射群星牌角色资源
+ */
+export type AutocardRoleNamedData = HashPartial & {
+    data: {
+        [key: string]: AutocardRole;
+    };
+};
+
+/**
+ * 群星牌角色资源列表
+ */
+export type AutocardRoleList = CommonApiResourceList;
+
+/**
+ * 群星牌角色资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type AutocardRoleListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<AutocardRole>;
+};
+
+/**
+ * 群星牌场地资源
+ */
+export type AutocardField = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 圣域名称
+     */
+    name: string;
+    /**
+     * Buff Stage
+     *
+     * Buff阶段，包含每个阶段的所有可选项
+     */
+    buff_stage: {
+        [key: string]: Array<{
+            /**
+             * Name
+             *
+             * Buff名称
+             */
+            name: string;
+            /**
+             * Description
+             *
+             * Buff描述
+             */
+            description: string;
+            /**
+             * Open Turn
+             *
+             * 该Buff可被选择的最早回合（即从第几回合起可开放选择）
+             */
+            open_turn: number;
+        }>;
+    };
+};
+
+/**
+ * 名称映射群星牌场地资源
+ */
+export type AutocardFieldNamedData = HashPartial & {
+    data: {
+        [key: string]: AutocardField;
+    };
+};
+
+/**
+ * 群星牌场地资源列表
+ */
+export type AutocardFieldList = CommonApiResourceList;
+
+/**
+ * 群星牌场地资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type AutocardFieldListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<AutocardField>;
+};
+
+/**
+ * 异常状态资源
  */
 export type BattleEffect = HashPartial & {
     /**
@@ -837,12 +1557,21 @@ export type BattleEffect = HashPartial & {
 };
 
 /**
- * 状态资源列表
+ * 名称映射异常状态资源
+ */
+export type BattleEffectNamedData = HashPartial & {
+    data: {
+        [key: string]: BattleEffect;
+    };
+};
+
+/**
+ * 异常状态资源列表
  */
 export type BattleEffectList = CommonApiResourceList;
 
 /**
- * 状态资源列表（expand=true）
+ * 异常状态资源列表（expand=true）
  *
  * expand=true 时返回完整资源对象列表
  */
@@ -874,7 +1603,7 @@ export type BattleEffectListExpanded = {
 };
 
 /**
- * 状态类型资源
+ * 异常状态类型资源
  */
 export type BattleEffectType = HashPartial & {
     /**
@@ -898,12 +1627,21 @@ export type BattleEffectType = HashPartial & {
 };
 
 /**
- * 状态类型资源列表
+ * 名称映射异常状态类型资源
+ */
+export type BattleEffectTypeNamedData = HashPartial & {
+    data: {
+        [key: string]: BattleEffectType;
+    };
+};
+
+/**
+ * 异常状态类型资源列表
  */
 export type BattleEffectTypeList = CommonApiResourceList;
 
 /**
- * 状态类型资源列表（expand=true）
+ * 异常状态类型资源列表（expand=true）
  *
  * expand=true 时返回完整资源对象列表
  */
@@ -959,6 +1697,15 @@ export type ResistanceCategory = HashPartial & {
 };
 
 /**
+ * 名称映射抗性类型资源
+ */
+export type ResistanceCategoryNamedData = HashPartial & {
+    data: {
+        [key: string]: ResistanceCategory;
+    };
+};
+
+/**
  * 抗性类型资源列表
  */
 export type ResistanceCategoryList = CommonApiResourceList;
@@ -996,6 +1743,135 @@ export type ResistanceCategoryListExpanded = {
 };
 
 /**
+ * Buff资源
+ */
+export type Buff = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Desc
+     *
+     * 效果描述
+     */
+    desc: string;
+    /**
+     * Tag
+     *
+     * 效果标签
+     */
+    tag: string;
+    /**
+     * Desc Tag
+     *
+     * 效果描述中的标签，用于格式化效果描述
+     */
+    desc_tag?: string | null;
+    /**
+     * Icon
+     *
+     * 图标 ID 列表
+     */
+    icon?: Array<number>;
+    type: CommonResourceRef;
+};
+
+/**
+ * Buff资源列表
+ */
+export type BuffList = CommonApiResourceList;
+
+/**
+ * Buff资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type BuffListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<Buff>;
+};
+
+/**
+ * Buff 图标类型资源
+ */
+export type BuffType = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Buff
+     *
+     * Buff 列表
+     */
+    buff?: Array<CommonResourceRef>;
+};
+
+/**
+ * Buff 图标类型资源列表
+ */
+export type BuffTypeList = CommonApiResourceList;
+
+/**
+ * Buff 图标类型资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type BuffTypeListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<BuffType>;
+};
+
+/**
  * 头像资源
  */
 export type AvatarHead = HashPartial & {
@@ -1023,6 +1899,15 @@ export type AvatarHead = HashPartial & {
      * 资源ID（对应profilephoto配置中的icon字段）
      */
     icon_id: number;
+};
+
+/**
+ * 名称映射头像资源
+ */
+export type AvatarHeadNamedData = HashPartial & {
+    data: {
+        [key: string]: AvatarHead;
+    };
 };
 
 /**
@@ -1093,6 +1978,15 @@ export type AvatarFrame = HashPartial & {
 };
 
 /**
+ * 名称映射头像框资源
+ */
+export type AvatarFrameNamedData = HashPartial & {
+    data: {
+        [key: string]: AvatarFrame;
+    };
+};
+
+/**
  * 头像框资源列表
  */
 export type AvatarFrameList = CommonApiResourceList;
@@ -1157,6 +2051,15 @@ export type NamecardBackground = HashPartial & {
      * 资源ID（对应profilephoto配置中的icon字段）
      */
     icon_id: number;
+};
+
+/**
+ * 名称映射名片背景资源
+ */
+export type NamecardBackgroundNamedData = HashPartial & {
+    data: {
+        [key: string]: NamecardBackground;
+    };
 };
 
 /**
@@ -1227,6 +2130,15 @@ export type NicknameBackground = HashPartial & {
 };
 
 /**
+ * 名称映射昵称背景资源
+ */
+export type NicknameBackgroundNamedData = HashPartial & {
+    data: {
+        [key: string]: NicknameBackground;
+    };
+};
+
+/**
  * 昵称背景资源列表
  */
 export type NicknameBackgroundList = CommonApiResourceList;
@@ -1294,6 +2206,15 @@ export type HomepageBackground = HashPartial & {
 };
 
 /**
+ * 名称映射主页背景资源
+ */
+export type HomepageBackgroundNamedData = HashPartial & {
+    data: {
+        [key: string]: HomepageBackground;
+    };
+};
+
+/**
  * 主页背景资源列表
  */
 export type HomepageBackgroundList = CommonApiResourceList;
@@ -1328,6 +2249,82 @@ export type HomepageBackgroundListExpanded = {
      * 资源列表
      */
     results: Array<HomepageBackground>;
+};
+
+/**
+ * 表情资源
+ */
+export type Emoji = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 资源名称
+     */
+    name: string;
+    /**
+     * Desc
+     *
+     * 资源描述
+     */
+    desc: string;
+    /**
+     * Icon Id
+     *
+     * 资源ID（对应profilephoto配置中的icon字段）
+     */
+    icon_id: number;
+};
+
+/**
+ * 名称映射表情资源
+ */
+export type EmojiNamedData = HashPartial & {
+    data: {
+        [key: string]: Emoji;
+    };
+};
+
+/**
+ * 表情资源列表
+ */
+export type EmojiList = CommonApiResourceList;
+
+/**
+ * 表情资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type EmojiListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<Emoji>;
 };
 
 /**
@@ -1366,6 +2363,15 @@ export type PetEffect = HashPartial & {
      */
     star_level: number;
     effect_group: CommonResourceRef;
+};
+
+/**
+ * 名称映射特性资源
+ */
+export type PetEffectNamedData = HashPartial & {
+    data: {
+        [key: string]: PetEffect;
+    };
 };
 
 /**
@@ -1427,6 +2433,15 @@ export type PetEffectGroup = HashPartial & {
      * 特性列表
      */
     effect?: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射特性组资源
+ */
+export type PetEffectGroupNamedData = HashPartial & {
+    data: {
+        [key: string]: PetEffectGroup;
+    };
 };
 
 /**
@@ -1495,6 +2510,15 @@ export type PetVariation = HashPartial & {
      * 效果别名，命名规则为：[效果名称]_[参数1]_[参数2]_…
      */
     effect_alias: string;
+};
+
+/**
+ * 名称映射特质效果资源
+ */
+export type PetVariationNamedData = HashPartial & {
+    data: {
+        [key: string]: PetVariation;
+    };
 };
 
 /**
@@ -1632,6 +2656,15 @@ export type EnergyBead = HashPartial & {
 };
 
 /**
+ * 名称映射能量珠资源
+ */
+export type EnergyBeadNamedData = HashPartial & {
+    data: {
+        [key: string]: EnergyBead;
+    };
+};
+
+/**
  * 能量珠资源列表
  */
 export type EnergyBeadList = CommonApiResourceList;
@@ -1690,6 +2723,18 @@ export type Equip = HashPartial & {
      * 部件速度移动加成，一般只有脚部部件提供
      */
     speed?: number | null;
+    /**
+     * X Position
+     *
+     * 部件在UI中的X坐标偏移
+     */
+    x_position?: number;
+    /**
+     * Y Position
+     *
+     * 部件在UI中的Y坐标偏移
+     */
+    y_position?: number;
     item: CommonResourceRef;
     /**
      * 部件效果，仅当该部件为能力加成部件时有效
@@ -1775,6 +2820,15 @@ export type Equip = HashPartial & {
          */
         pk_fire_range: number;
     } | null;
+};
+
+/**
+ * 名称映射部件资源
+ */
+export type EquipNamedData = HashPartial & {
+    data: {
+        [key: string]: Equip;
+    };
 };
 
 /**
@@ -1894,6 +2948,15 @@ export type Suit = HashPartial & {
 };
 
 /**
+ * 名称映射套装资源
+ */
+export type SuitNamedData = HashPartial & {
+    data: {
+        [key: string]: Suit;
+    };
+};
+
+/**
  * 套装资源列表
  */
 export type SuitList = CommonApiResourceList;
@@ -1952,6 +3015,15 @@ export type EquipType = HashPartial & {
      * 部件列表
      */
     equip?: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射部件类型资源
+ */
+export type EquipTypeNamedData = HashPartial & {
+    data: {
+        [key: string]: EquipType;
+    };
 };
 
 /**
@@ -2101,7 +3173,7 @@ export type Soulmark = HashPartial & {
     /**
      * Pet
      *
-     * 可持有该魂印的精灵ID
+     * 可持有该魂印且主表存在的精灵ID；官方悬空引用见 unresolved_pet_reference
      */
     pet: Array<CommonResourceRef>;
     /**
@@ -2132,6 +3204,15 @@ export type Soulmark = HashPartial & {
      * 觉醒后的魂印资源，该字段仅在该魂印是神谕觉醒魂印时有效
      */
     advance?: CommonResourceRef | null;
+};
+
+/**
+ * 名称映射魂印资源
+ */
+export type SoulmarkNamedData = HashPartial & {
+    data: {
+        [key: string]: Soulmark;
+    };
 };
 
 /**
@@ -2193,6 +3274,15 @@ export type SoulmarkTag = HashPartial & {
      * 魂印列表
      */
     soulmark?: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射魂印标签资源
+ */
+export type SoulmarkTagNamedData = HashPartial & {
+    data: {
+        [key: string]: SoulmarkTag;
+    };
 };
 
 /**
@@ -2275,6 +3365,15 @@ export type ElementType = HashPartial & {
 };
 
 /**
+ * 名称映射属性资源
+ */
+export type ElementTypeNamedData = HashPartial & {
+    data: {
+        [key: string]: ElementType;
+    };
+};
+
+/**
  * 属性资源列表
  */
 export type ElementTypeList = CommonApiResourceList;
@@ -2341,6 +3440,15 @@ export type ElementTypeCombination = HashPartial & {
 };
 
 /**
+ * 名称映射属性组合资源
+ */
+export type ElementTypeCombinationNamedData = HashPartial & {
+    data: {
+        [key: string]: ElementTypeCombination;
+    };
+};
+
+/**
  * 属性组合资源列表
  */
 export type ElementTypeCombinationList = CommonApiResourceList;
@@ -2402,6 +3510,15 @@ export type ErrorCode = HashPartial & {
 };
 
 /**
+ * 名称映射错误码资源
+ */
+export type ErrorCodeNamedData = HashPartial & {
+    data: {
+        [key: string]: ErrorCode;
+    };
+};
+
+/**
  * 错误码资源列表
  */
 export type ErrorCodeList = CommonApiResourceList;
@@ -2436,6 +3553,296 @@ export type ErrorCodeListExpanded = {
      * 资源列表
      */
     results: Array<ErrorCode>;
+};
+
+/**
+ * 因子关卡资源
+ */
+export type FactorDesign = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Time Value
+     *
+     * 该ID用于查询当前剩余挑战次数
+     */
+    time_value?: number | null;
+    /**
+     * Progress Value
+     *
+     * 该ID用于查询当前轮挑战进度
+     */
+    progress_value?: number | null;
+    /**
+     * Fail Times
+     *
+     * 该ID用于查询本轮战败次数
+     */
+    fail_times?: number | null;
+    /**
+     * 可通过该因子关卡获得的成就
+     */
+    achievement?: CommonResourceRef | null;
+    /**
+     * Difficulties
+     *
+     * 难度列表
+     */
+    difficulties: Array<{
+        /**
+         * Id
+         */
+        id?: number | null;
+        /**
+         * FactorDesignLevel
+         */
+        level: 'easy' | 'normal' | 'hard';
+        /**
+         * Reward Count
+         *
+         * 通关全部关卡后奖励的道具数量
+         */
+        reward_count: number;
+        /**
+         * Tasks
+         *
+         * BOSS列表
+         */
+        tasks: Array<{
+            /**
+             * Id
+             */
+            id?: number | null;
+            /**
+             * Desc
+             *
+             * BOSS描述
+             */
+            desc: string;
+            /**
+             * Is Single Pet
+             *
+             * 该BOSS是否为单精灵对战
+             */
+            is_single_pet: boolean;
+            boss_pet: CommonResourceRef;
+        }>;
+        /**
+         * Banned Pets
+         *
+         * 该难度禁用的精灵
+         */
+        banned_pets: Array<CommonResourceRef>;
+        /**
+         * Rules
+         *
+         * 当前难度使用的规则
+         */
+        rules: Array<{
+            /**
+             * Tips
+             *
+             * 规则提示
+             */
+            tips: string;
+            /**
+             * Fail Tips
+             *
+             * 规则验证失败时的提示
+             */
+            fail_tips: string;
+            /**
+             * Args
+             *
+             * 规则参数
+             */
+            args: Array<number>;
+            /**
+             * User Info
+             *
+             * 玩家状态查询参数
+             */
+            user_info: Array<number>;
+            /**
+             * Id
+             *
+             * 关卡内的规则ID
+             */
+            id: number;
+        }>;
+    }>;
+    reward: CommonResourceRef;
+    /**
+     * 可在该关卡页面兑换的刻印，当该关卡不支持兑换刻印时为 null
+     */
+    mintmark_reward?: CommonResourceRef | null;
+};
+
+/**
+ * 因子关卡资源列表
+ */
+export type FactorDesignList = CommonApiResourceList;
+
+/**
+ * 因子关卡资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type FactorDesignListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<FactorDesign>;
+};
+
+/**
+ * 场地效果资源
+ */
+export type FieldEffect = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 效果名称
+     */
+    name: string;
+    /**
+     * Desc
+     *
+     * 效果描述
+     */
+    desc: string;
+    type: CommonResourceRef;
+};
+
+/**
+ * 名称映射场地效果资源
+ */
+export type FieldEffectNamedData = HashPartial & {
+    data: {
+        [key: string]: FieldEffect;
+    };
+};
+
+/**
+ * 场地效果资源列表
+ */
+export type FieldEffectList = CommonApiResourceList;
+
+/**
+ * 场地效果资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type FieldEffectListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<FieldEffect>;
+};
+
+/**
+ * 场地效果类型资源
+ */
+export type FieldEffectType = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Effect
+     *
+     * 效果列表
+     */
+    effect: Array<CommonResourceRef>;
+};
+
+/**
+ * 场地效果类型资源列表
+ */
+export type FieldEffectTypeList = CommonApiResourceList;
+
+/**
+ * 场地效果类型资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type FieldEffectTypeListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<FieldEffectType>;
 };
 
 /**
@@ -2475,9 +3882,18 @@ export type GlossaryEntry = HashPartial & {
     /**
      * Pet
      *
-     * 用于指示该术语是否是特定精灵专属的
+     * 该术语关联的有效精灵；官方悬空引用见 unresolved_pet_reference
      */
     pet?: Array<CommonResourceRef> | null;
+};
+
+/**
+ * 名称映射术语条目资源
+ */
+export type GlossaryEntryNamedData = HashPartial & {
+    data: {
+        [key: string]: GlossaryEntry;
+    };
 };
 
 /**
@@ -2549,6 +3965,15 @@ export type Item = HashPartial & {
 };
 
 /**
+ * 名称映射道具资源
+ */
+export type ItemNamedData = HashPartial & {
+    data: {
+        [key: string]: Item;
+    };
+};
+
+/**
  * 道具资源列表
  */
 export type ItemList = CommonApiResourceList;
@@ -2616,6 +4041,15 @@ export type ItemCategory = HashPartial & {
 };
 
 /**
+ * 名称映射道具分类资源
+ */
+export type ItemCategoryNamedData = HashPartial & {
+    data: {
+        [key: string]: ItemCategory;
+    };
+};
+
+/**
  * 道具分类资源列表
  */
 export type ItemCategoryList = CommonApiResourceList;
@@ -2650,6 +4084,112 @@ export type ItemCategoryListExpanded = {
      * 资源列表
      */
     results: Array<ItemCategory>;
+};
+
+/**
+ * 因子道具资源
+ */
+export type Factor = HashPartial & {
+    /**
+     * Id
+     *
+     * 因子道具ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 因子道具名称
+     */
+    name: string;
+    /**
+     * Pet Limit
+     *
+     * 该因子兑换的精灵是否具有唯一性
+     */
+    pet_limit: boolean;
+    /**
+     * Pet Consume
+     *
+     * 兑换精灵所需因子数量
+     */
+    pet_consume: number;
+    /**
+     * Skill Consume
+     *
+     * 兑换技能所需因子数量，当因子不可兑换技能时为null
+     */
+    skill_consume?: number | null;
+    /**
+     * Soulmark Consume
+     *
+     * 兑换魂印所需因子数量，当因子不可兑换魂印时为null
+     */
+    soulmark_consume?: number | null;
+    item: CommonResourceRef;
+    /**
+     * 因子关卡设计资源引用
+     */
+    design?: CommonResourceRef | null;
+    /**
+     * 兑换该精灵所需的前置精灵，当不需要前置时为 null
+     */
+    need_pet?: CommonResourceRef | null;
+    pet?: CommonResourceRef;
+    /**
+     * 因子可兑换的技能资源引用，当因子不可兑换技能时为null
+     */
+    skill?: CommonResourceRef | null;
+    /**
+     * 因子可兑换的魂印资源引用，当因子不可兑换魂印时为null
+     */
+    soulmark?: CommonResourceRef | null;
+};
+
+/**
+ * 名称映射因子道具资源
+ */
+export type FactorNamedData = HashPartial & {
+    data: {
+        [key: string]: Factor;
+    };
+};
+
+/**
+ * 因子道具资源列表
+ */
+export type FactorList = CommonApiResourceList;
+
+/**
+ * 因子道具资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type FactorListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<Factor>;
 };
 
 /**
@@ -2726,6 +4266,15 @@ export type Gem = HashPartial & {
 };
 
 /**
+ * 名称映射宝石资源
+ */
+export type GemNamedData = HashPartial & {
+    data: {
+        [key: string]: Gem;
+    };
+};
+
+/**
  * 宝石资源列表
  */
 export type GemList = CommonApiResourceList;
@@ -2790,6 +4339,15 @@ export type GemCategory = HashPartial & {
      * 宝石列表
      */
     gem?: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射宝石类别资源
+ */
+export type GemCategoryNamedData = HashPartial & {
+    data: {
+        [key: string]: GemCategory;
+    };
 };
 
 /**
@@ -2952,6 +4510,15 @@ export type GemGen1 = HashPartial & {
 };
 
 /**
+ * 名称映射一代刻印宝石资源
+ */
+export type GemGen1NamedData = HashPartial & {
+    data: {
+        [key: string]: GemGen1;
+    };
+};
+
+/**
  * 一代刻印宝石资源列表
  */
 export type GemGen1List = CommonApiResourceList;
@@ -3041,6 +4608,15 @@ export type GemGen2 = HashPartial & {
 };
 
 /**
+ * 名称映射二代刻印宝石资源
+ */
+export type GemGen2NamedData = HashPartial & {
+    data: {
+        [key: string]: GemGen2;
+    };
+};
+
+/**
  * 二代刻印宝石资源列表
  */
 export type GemGen2List = CommonApiResourceList;
@@ -3105,6 +4681,15 @@ export type SkillActivationItem = HashPartial & {
 };
 
 /**
+ * 名称映射精灵技能激活道具资源
+ */
+export type SkillActivationItemNamedData = HashPartial & {
+    data: {
+        [key: string]: SkillActivationItem;
+    };
+};
+
+/**
  * 精灵技能激活道具资源列表
  */
 export type SkillActivationItemList = CommonApiResourceList;
@@ -3158,6 +4743,12 @@ export type SkillStone = HashPartial & {
      */
     name: string;
     /**
+     * Move Name
+     *
+     * 当前Unity技能配置中的招式名称，例如“电石之力-S”
+     */
+    move_name?: string | null;
+    /**
      * Rank
      *
      * 技能石等级，1到5分别对应D, C, B, A, S
@@ -3202,9 +4793,9 @@ export type SkillStone = HashPartial & {
         /**
          * Prob
          *
-         * 技能石效果激活概率，0到1之间
+         * 技能石效果激活概率，0到1之间；官方旧版配置缺失时为null
          */
-        prob: number;
+        prob?: number | null;
         /**
          * Effect
          *
@@ -3212,6 +4803,15 @@ export type SkillStone = HashPartial & {
          */
         effect: Array<CommonSkillEffectInUse>;
     }>;
+};
+
+/**
+ * 名称映射技能石资源
+ */
+export type SkillStoneNamedData = HashPartial & {
+    data: {
+        [key: string]: SkillStone;
+    };
 };
 
 /**
@@ -3274,6 +4874,15 @@ export type SkillStoneCategory = HashPartial & {
      */
     skill_stone?: Array<CommonResourceRef>;
     type: CommonResourceRef;
+};
+
+/**
+ * 名称映射技能石分类资源
+ */
+export type SkillStoneCategoryNamedData = HashPartial & {
+    data: {
+        [key: string]: SkillStoneCategory;
+    };
 };
 
 /**
@@ -3395,6 +5004,15 @@ export type Mintmark = HashPartial & {
 };
 
 /**
+ * 名称映射刻印资源
+ */
+export type MintmarkNamedData = HashPartial & {
+    data: {
+        [key: string]: Mintmark;
+    };
+};
+
+/**
  * 刻印资源列表
  */
 export type MintmarkList = CommonApiResourceList;
@@ -3462,6 +5080,15 @@ export type AbilityMintmark = HashPartial & {
      */
     desc: string;
     max_attr_value: CommonSixAttributes;
+};
+
+/**
+ * 名称映射能力刻印资源
+ */
+export type AbilityMintmarkNamedData = HashPartial & {
+    data: {
+        [key: string]: AbilityMintmark;
+    };
 };
 
 /**
@@ -3557,6 +5184,15 @@ export type SkillMintmark = HashPartial & {
 };
 
 /**
+ * 名称映射技能刻印资源
+ */
+export type SkillMintmarkNamedData = HashPartial & {
+    data: {
+        [key: string]: SkillMintmark;
+    };
+};
+
+/**
  * 技能刻印资源列表
  */
 export type SkillMintmarkList = CommonApiResourceList;
@@ -3646,6 +5282,15 @@ export type UniversalMintmark = HashPartial & {
 };
 
 /**
+ * 名称映射全能刻印资源
+ */
+export type UniversalMintmarkNamedData = HashPartial & {
+    data: {
+        [key: string]: UniversalMintmark;
+    };
+};
+
+/**
  * 全能刻印资源列表
  */
 export type UniversalMintmarkList = CommonApiResourceList;
@@ -3707,6 +5352,15 @@ export type MintmarkClass = HashPartial & {
 };
 
 /**
+ * 名称映射刻印系列分类资源
+ */
+export type MintmarkClassNamedData = HashPartial & {
+    data: {
+        [key: string]: MintmarkClass;
+    };
+};
+
+/**
  * 刻印系列分类资源列表
  */
 export type MintmarkClassList = CommonApiResourceList;
@@ -3765,6 +5419,15 @@ export type MintmarkType = HashPartial & {
      * 刻印列表
      */
     mintmark?: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射刻印类型分类资源
+ */
+export type MintmarkTypeNamedData = HashPartial & {
+    data: {
+        [key: string]: MintmarkType;
+    };
 };
 
 /**
@@ -3891,6 +5554,15 @@ export type Nature = HashPartial & {
 };
 
 /**
+ * 名称映射性格资源
+ */
+export type NatureNamedData = HashPartial & {
+    data: {
+        [key: string]: Nature;
+    };
+};
+
+/**
  * 性格资源列表
  */
 export type NatureList = CommonApiResourceList;
@@ -3986,6 +5658,94 @@ export type PeakSeasonListExpanded = {
      * 资源列表
      */
     results: Array<PeakSeason>;
+};
+
+/**
+ * 巅峰大师模式cost池资源
+ */
+export type PeakCostPool = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Cost
+     *
+     * 该池的消耗
+     */
+    cost: number;
+    /**
+     * Name
+     *
+     * 该池的名称
+     */
+    name: string;
+    /**
+     * Start Time
+     *
+     * 该池的开始时间
+     */
+    start_time: Date;
+    /**
+     * End Time
+     *
+     * 该池的结束时间
+     */
+    end_time: Date;
+    /**
+     * Pet
+     *
+     * 该池内的精灵
+     */
+    pet?: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射巅峰大师模式cost池资源
+ */
+export type PeakCostPoolNamedData = HashPartial & {
+    data: {
+        [key: string]: PeakCostPool;
+    };
+};
+
+/**
+ * 巅峰大师模式cost池资源列表
+ */
+export type PeakCostPoolList = CommonApiResourceList;
+
+/**
+ * 巅峰大师模式cost池资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type PeakCostPoolListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<PeakCostPool>;
 };
 
 /**
@@ -4355,6 +6115,12 @@ export type Pet = HashPartial & {
      */
     soulmark?: Array<CommonResourceRef> | null;
     /**
+     * Factor
+     *
+     * 精灵对应的因子列表
+     */
+    factor?: Array<CommonResourceRef>;
+    /**
      * 精灵图鉴条目
      */
     encyclopedia_entry?: CommonResourceRef | null;
@@ -4377,9 +6143,22 @@ export type Pet = HashPartial & {
      */
     peak_pool_vote_id?: number | null;
     /**
+     * 精灵所属巅峰池票选
+     */
+    peak_cost_pool?: CommonResourceRef | null;
+    /**
      * 精灵觉醒信息
      */
     advance?: CommonResourceRef | null;
+};
+
+/**
+ * 名称映射精灵资源
+ */
+export type PetNamedData = HashPartial & {
+    data: {
+        [key: string]: Pet;
+    };
 };
 
 /**
@@ -4541,6 +6320,15 @@ export type PetGender = HashPartial & {
 };
 
 /**
+ * 名称映射精灵性别分类资源
+ */
+export type PetGenderNamedData = HashPartial & {
+    data: {
+        [key: string]: PetGender;
+    };
+};
+
+/**
  * 精灵性别分类资源列表
  */
 export type PetGenderList = CommonApiResourceList;
@@ -4608,6 +6396,15 @@ export type PetVipbuff = HashPartial & {
 };
 
 /**
+ * 名称映射精灵VIP加成分类资源
+ */
+export type PetVipbuffNamedData = HashPartial & {
+    data: {
+        [key: string]: PetVipbuff;
+    };
+};
+
+/**
  * 精灵VIP加成分类资源列表
  */
 export type PetVipbuffList = CommonApiResourceList;
@@ -4672,6 +6469,15 @@ export type PetMountType = HashPartial & {
      * 描述
      */
     description: string;
+};
+
+/**
+ * 名称映射精灵坐骑类型分类资源
+ */
+export type PetMountTypeNamedData = HashPartial & {
+    data: {
+        [key: string]: PetMountType;
+    };
 };
 
 /**
@@ -4838,6 +6644,15 @@ export type PetSkin = HashPartial & {
 };
 
 /**
+ * 名称映射精灵皮肤资源
+ */
+export type PetSkinNamedData = HashPartial & {
+    data: {
+        [key: string]: PetSkin;
+    };
+};
+
+/**
  * 精灵皮肤资源列表
  */
 export type PetSkinList = CommonApiResourceList;
@@ -4960,6 +6775,15 @@ export type PetSkinSeries = HashPartial & {
 };
 
 /**
+ * 名称映射精灵皮肤系列资源
+ */
+export type PetSkinSeriesNamedData = HashPartial & {
+    data: {
+        [key: string]: PetSkinSeries;
+    };
+};
+
+/**
  * 精灵皮肤系列资源列表
  */
 export type PetSkinSeriesList = CommonApiResourceList;
@@ -5019,6 +6843,15 @@ export type PetSkinSeriesSubType = HashPartial & {
      * 该子类型对应的皮肤列表
      */
     skins?: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射精灵皮肤系列子类型资源
+ */
+export type PetSkinSeriesSubTypeNamedData = HashPartial & {
+    data: {
+        [key: string]: PetSkinSeriesSubType;
+    };
 };
 
 /**
@@ -5140,6 +6973,15 @@ export type PetArchiveStoryBook = HashPartial & {
 };
 
 /**
+ * 名称映射精灵故事系列资源
+ */
+export type PetArchiveStoryBookNamedData = HashPartial & {
+    data: {
+        [key: string]: PetArchiveStoryBook;
+    };
+};
+
+/**
  * 精灵故事系列资源列表
  */
 export type PetArchiveStoryBookList = CommonApiResourceList;
@@ -5232,6 +7074,15 @@ export type PetEncyclopediaEntry = HashPartial & {
 };
 
 /**
+ * 名称映射精灵图鉴条目资源
+ */
+export type PetEncyclopediaEntryNamedData = HashPartial & {
+    data: {
+        [key: string]: PetEncyclopediaEntry;
+    };
+};
+
+/**
  * 精灵图鉴条目资源列表
  */
 export type PetEncyclopediaEntryList = CommonApiResourceList;
@@ -5266,6 +7117,127 @@ export type PetEncyclopediaEntryListExpanded = {
      * 资源列表
      */
     results: Array<PetEncyclopediaEntry>;
+};
+
+/**
+ * 印记资源
+ */
+export type Sign = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * 名称
+     */
+    name: string;
+    /**
+     * Desc
+     *
+     * 描述，当子项描述覆盖主项描述时为null
+     */
+    desc?: string | null;
+    /**
+     * Sort
+     *
+     * 战斗界面印记图标的显示顺序权重，数值越小越靠前。客户端在可见性（isShow）相同时按此字段升序排列；可见图标始终优先于隐藏图标。
+     */
+    sort: number;
+    /**
+     * Is Show Num
+     *
+     * 是否显示剩余计数
+     */
+    is_show_num: boolean;
+    /**
+     * Num Des
+     *
+     * 计数量词，仅在is_show_num为True时有效
+     */
+    num_des?: string | null;
+    /**
+     * Subitem
+     *
+     * 子项，key为子项内部ID，value为子项对象
+     */
+    subitem?: {
+        [key: string]: {
+            /**
+             * Subitem Id
+             *
+             * 子项ID
+             */
+            subitem_id: number;
+            /**
+             * Name
+             *
+             * 名称，为null时使用主项名称
+             */
+            name?: string | null;
+            /**
+             * Desc
+             *
+             * 描述，为null时使用主项描述
+             */
+            desc?: string | null;
+            /**
+             * Icon Subid
+             *
+             * 图标子ID，为null时使用不带子项ID后缀的图标
+             */
+            icon_subid?: number | null;
+        };
+    };
+};
+
+/**
+ * 名称映射印记资源
+ */
+export type SignNamedData = HashPartial & {
+    data: {
+        [key: string]: Sign;
+    };
+};
+
+/**
+ * 印记资源列表
+ */
+export type SignList = CommonApiResourceList;
+
+/**
+ * 印记资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SignListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<Sign>;
 };
 
 /**
@@ -5360,6 +7332,15 @@ export type Skill = HashPartial & {
      * 技能觉醒信息，仅在该技能是通过神谕觉醒开启的技能时生效
      */
     advance?: CommonResourceRef | null;
+};
+
+/**
+ * 名称映射技能资源
+ */
+export type SkillNamedData = HashPartial & {
+    data: {
+        [key: string]: Skill;
+    };
 };
 
 /**
@@ -5594,6 +7575,15 @@ export type SkillHideEffect = HashPartial & {
 };
 
 /**
+ * 名称映射技能隐藏效果资源
+ */
+export type SkillHideEffectNamedData = HashPartial & {
+    data: {
+        [key: string]: SkillHideEffect;
+    };
+};
+
+/**
  * 技能隐藏效果资源列表
  */
 export type SkillHideEffectList = CommonApiResourceList;
@@ -5652,6 +7642,15 @@ export type SkillCategory = HashPartial & {
      * 使用该分类的技能列表
      */
     skill?: Array<CommonResourceRef>;
+};
+
+/**
+ * 名称映射技能分类资源
+ */
+export type SkillCategoryNamedData = HashPartial & {
+    data: {
+        [key: string]: SkillCategory;
+    };
 };
 
 /**
@@ -5716,6 +7715,15 @@ export type SkillEffectTypeTag = HashPartial & {
 };
 
 /**
+ * 名称映射技能效果类型标签资源
+ */
+export type SkillEffectTypeTagNamedData = HashPartial & {
+    data: {
+        [key: string]: SkillEffectTypeTag;
+    };
+};
+
+/**
  * 技能效果类型标签资源列表
  */
 export type SkillEffectTypeTagList = CommonApiResourceList;
@@ -5750,6 +7758,2912 @@ export type SkillEffectTypeTagListExpanded = {
      * 资源列表
      */
     results: Array<SkillEffectTypeTag>;
+};
+
+/**
+ * somua_achievement资源
+ */
+export type SomuaAchievement = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Condition
+     *
+     * Client SomuaAchievementConfig.condition; raw int32
+     */
+    condition: number;
+    /**
+     * Desc
+     *
+     * Client SomuaAchievementConfig.desc; raw string
+     */
+    desc: string;
+    /**
+     * Icon
+     *
+     * Client SomuaAchievementConfig.icon; raw int32
+     */
+    icon: number;
+    /**
+     * Name
+     *
+     * Client SomuaAchievementConfig.name; raw string
+     */
+    name: string;
+    /**
+     * Type
+     *
+     * Client SomuaAchievementConfig.type; raw int32
+     */
+    type: number;
+};
+
+/**
+ * 名称映射somua_achievement资源
+ */
+export type SomuaAchievementNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaAchievement;
+    };
+};
+
+/**
+ * somua_achievement资源列表
+ */
+export type SomuaAchievementList = CommonApiResourceList;
+
+/**
+ * somua_achievement资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaAchievementListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaAchievement>;
+};
+
+/**
+ * somua_basic_attribute资源
+ */
+export type SomuaBasicAttribute = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Attack Ratio
+     *
+     * Client SomuaBasicAttritube.attackRatio; raw int32
+     */
+    attack_ratio: number;
+    /**
+     * Attack Value
+     *
+     * Client SomuaBasicAttritube.attackValue; raw int32
+     */
+    attack_value: number;
+    /**
+     * Body Ratio
+     *
+     * Client SomuaBasicAttritube.bodyRatio; raw int32
+     */
+    body_ratio: number;
+    /**
+     * Critical Chance
+     *
+     * Client SomuaBasicAttritube.criticalChance; raw int32
+     */
+    critical_chance: number;
+    /**
+     * Critical Damage Ratio
+     *
+     * Client SomuaBasicAttritube.criticalDamageRatio; raw int32
+     */
+    critical_damage_ratio: number;
+    /**
+     * Defense Ratio
+     *
+     * Client SomuaBasicAttritube.defenseRatio; raw int32
+     */
+    defense_ratio: number;
+    /**
+     * Health Value
+     *
+     * Client SomuaBasicAttritube.healthValue; raw int32
+     */
+    health_value: number;
+    /**
+     * Knock Ratio
+     *
+     * Client SomuaBasicAttritube.knockRatio; raw int32
+     */
+    knock_ratio: number;
+    /**
+     * Speed Value
+     *
+     * Client SomuaBasicAttritube.speedValue; raw int32
+     */
+    speed_value: number;
+};
+
+/**
+ * somua_basic_attribute资源列表
+ */
+export type SomuaBasicAttributeList = CommonApiResourceList;
+
+/**
+ * somua_basic_attribute资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaBasicAttributeListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaBasicAttribute>;
+};
+
+/**
+ * somua_dispatch资源
+ */
+export type SomuaDispatch = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Award
+     *
+     * Client SomuaDispatchConfig.award; raw string
+     */
+    award: string;
+    /**
+     * Bonus1
+     *
+     * Client SomuaDispatchConfig.bonus1; raw string
+     */
+    bonus1: string;
+    /**
+     * Bonus2
+     *
+     * Client SomuaDispatchConfig.bonus2; raw string
+     */
+    bonus2: string;
+    /**
+     * Bonus3
+     *
+     * Client SomuaDispatchConfig.bonus3; raw string
+     */
+    bonus3: string;
+    /**
+     * Name
+     *
+     * Client SomuaDispatchConfig.name; raw string
+     */
+    name: string;
+    /**
+     * Tasktype
+     *
+     * Client SomuaDispatchConfig.tasktype; raw int32
+     */
+    tasktype: number;
+    /**
+     * Value
+     *
+     * Client SomuaDispatchConfig.value; raw int32
+     */
+    value: number;
+};
+
+/**
+ * 名称映射somua_dispatch资源
+ */
+export type SomuaDispatchNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaDispatch;
+    };
+};
+
+/**
+ * somua_dispatch资源列表
+ */
+export type SomuaDispatchList = CommonApiResourceList;
+
+/**
+ * somua_dispatch资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaDispatchListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaDispatch>;
+};
+
+/**
+ * somua_entry资源
+ */
+export type SomuaEntry = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Desc
+     *
+     * Client SomuaEntryConfig.desc; raw string
+     */
+    desc: string;
+    /**
+     * Name
+     *
+     * Client SomuaEntryConfig.name; raw string
+     */
+    name: string;
+    /**
+     * Rarity
+     *
+     * Client SomuaEntryConfig.rarity; raw int32
+     */
+    rarity: number;
+    /**
+     * Type
+     *
+     * Client SomuaEntryConfig.type; raw int32
+     */
+    type: number;
+    /**
+     * Value1
+     *
+     * Client SomuaEntryConfig.value1; raw int32
+     */
+    value1: number;
+    /**
+     * Value2
+     *
+     * Client SomuaEntryConfig.value2; raw int32
+     */
+    value2: number;
+    /**
+     * Value3
+     *
+     * Client SomuaEntryConfig.value3; raw int32
+     */
+    value3: number;
+    /**
+     * Value4
+     *
+     * Client SomuaEntryConfig.value4; raw int32
+     */
+    value4: number;
+    /**
+     * Value5
+     *
+     * Client SomuaEntryConfig.value5; raw int32
+     */
+    value5: number;
+    /**
+     * Value6
+     *
+     * Client SomuaEntryConfig.value6; raw int32
+     */
+    value6: number;
+};
+
+/**
+ * 名称映射somua_entry资源
+ */
+export type SomuaEntryNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaEntry;
+    };
+};
+
+/**
+ * somua_entry资源列表
+ */
+export type SomuaEntryList = CommonApiResourceList;
+
+/**
+ * somua_entry资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaEntryListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaEntry>;
+};
+
+/**
+ * somua_filter资源
+ */
+export type SomuaFilter = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Category
+     *
+     * Client SomuaFilterConfig.category; raw int32
+     */
+    category: number;
+    /**
+     * Entrys
+     *
+     * Client SomuaFilterConfig.entrys; raw string
+     */
+    entrys: string;
+    /**
+     * Icon
+     *
+     * Client SomuaFilterConfig.icon; raw string
+     */
+    icon: string;
+    /**
+     * Mutual
+     *
+     * Client SomuaFilterConfig.mutual; raw string
+     */
+    mutual: string;
+    /**
+     * Name
+     *
+     * Client SomuaFilterConfig.name; raw string
+     */
+    name: string;
+};
+
+/**
+ * 名称映射somua_filter资源
+ */
+export type SomuaFilterNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaFilter;
+    };
+};
+
+/**
+ * somua_filter资源列表
+ */
+export type SomuaFilterList = CommonApiResourceList;
+
+/**
+ * somua_filter资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaFilterListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaFilter>;
+};
+
+/**
+ * somua_gene资源
+ */
+export type SomuaGene = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Foodid
+     *
+     * Client SomuaGeneConfig.foodid; raw int32
+     */
+    foodid: number;
+    /**
+     * Gene
+     *
+     * Client SomuaGeneConfig.gene; raw string
+     */
+    gene: string;
+    /**
+     * Rarity
+     *
+     * Client SomuaGeneConfig.rarity; raw int32
+     */
+    rarity: number;
+    /**
+     * Shop Id
+     *
+     * Client SomuaGeneConfig.shopID; raw int32
+     */
+    shop_id: number;
+    /**
+     * Skinbaby
+     *
+     * Client SomuaGeneConfig.skinbaby; raw string
+     */
+    skinbaby: string;
+    /**
+     * Skinteen
+     *
+     * Client SomuaGeneConfig.skinteen; raw string
+     */
+    skinteen: string;
+    /**
+     * Sort
+     *
+     * Client SomuaGeneConfig.sort; raw int32
+     */
+    sort: number;
+};
+
+/**
+ * 名称映射somua_gene资源
+ */
+export type SomuaGeneNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaGene;
+    };
+};
+
+/**
+ * somua_gene资源列表
+ */
+export type SomuaGeneList = CommonApiResourceList;
+
+/**
+ * somua_gene资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaGeneListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaGene>;
+};
+
+/**
+ * somua_house资源
+ */
+export type SomuaHouse = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Limit Cost
+     *
+     * Client SomuaHouseConfig.limitCost; raw int32
+     */
+    limit_cost: number;
+    /**
+     * Name
+     *
+     * Client SomuaHouseConfig.name; raw string
+     */
+    name: string;
+    /**
+     * Room Id
+     *
+     * Client SomuaHouseConfig.roomID; raw int32
+     */
+    room_id: number;
+};
+
+/**
+ * 名称映射somua_house资源
+ */
+export type SomuaHouseNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaHouse;
+    };
+};
+
+/**
+ * somua_house资源列表
+ */
+export type SomuaHouseList = CommonApiResourceList;
+
+/**
+ * somua_house资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaHouseListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaHouse>;
+};
+
+/**
+ * somua_keeper资源
+ */
+export type SomuaKeeper = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Benefit1
+     *
+     * Client SomuaKeeperConfig.benefit1; raw int32
+     */
+    benefit1: number;
+    /**
+     * Benefit2
+     *
+     * Client SomuaKeeperConfig.benefit2; raw int32
+     */
+    benefit2: number;
+    /**
+     * Benefit3
+     *
+     * Client SomuaKeeperConfig.benefit3; raw int32
+     */
+    benefit3: number;
+    /**
+     * Benefit4
+     *
+     * Client SomuaKeeperConfig.benefit4; raw int32
+     */
+    benefit4: number;
+    /**
+     * Benefit5
+     *
+     * Client SomuaKeeperConfig.benefit5; raw int32
+     */
+    benefit5: number;
+    /**
+     * Benefit6
+     *
+     * Client SomuaKeeperConfig.benefit6; raw int32
+     */
+    benefit6: number;
+    /**
+     * Benefit7
+     *
+     * Client SomuaKeeperConfig.benefit7; raw int32
+     */
+    benefit7: number;
+    /**
+     * Dango Gold
+     *
+     * Client SomuaKeeperConfig.dangoGold; raw int32
+     */
+    dango_gold: number;
+    /**
+     * Dango Task
+     *
+     * Client SomuaKeeperConfig.dangoTask; raw string
+     */
+    dango_task: string;
+    /**
+     * Describe1
+     *
+     * Client SomuaKeeperConfig.describe1; raw string
+     */
+    describe1: string;
+    /**
+     * Describe2
+     *
+     * Client SomuaKeeperConfig.describe2; raw string
+     */
+    describe2: string;
+    /**
+     * Describe3
+     *
+     * Client SomuaKeeperConfig.describe3; raw string
+     */
+    describe3: string;
+    /**
+     * Minor Num
+     *
+     * Client SomuaKeeperConfig.minorNum; raw int32
+     */
+    minor_num: number;
+    /**
+     * Reward
+     *
+     * Client SomuaKeeperConfig.reward; raw string
+     */
+    reward: string;
+    /**
+     * Store Max
+     *
+     * Client SomuaKeeperConfig.storeMax; raw int32
+     */
+    store_max: number;
+    /**
+     * Task Num
+     *
+     * Client SomuaKeeperConfig.taskNum; raw int32
+     */
+    task_num: number;
+};
+
+/**
+ * somua_keeper资源列表
+ */
+export type SomuaKeeperList = CommonApiResourceList;
+
+/**
+ * somua_keeper资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaKeeperListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaKeeper>;
+};
+
+/**
+ * somua_model资源
+ */
+export type SomuaModel = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Addon Pool
+     *
+     * Client SomuaModelConfig.addonPool; raw string
+     */
+    addon_pool: string;
+    /**
+     * Addon Pool Sp
+     *
+     * Client SomuaModelConfig.addonPoolSP; raw string
+     */
+    addon_pool_sp: string;
+    /**
+     * Attack Mode
+     *
+     * Client SomuaModelConfig.attackMode; raw int32
+     */
+    attack_mode: number;
+    /**
+     * Attack Mode Sp
+     *
+     * Client SomuaModelConfig.attackModeSP; raw int32
+     */
+    attack_mode_sp: number;
+    /**
+     * Describe
+     *
+     * Client SomuaModelConfig.describe; raw string
+     */
+    describe: string;
+    /**
+     * Is Back
+     *
+     * Client SomuaModelConfig.isBack; raw int32
+     */
+    is_back: number;
+    /**
+     * Is Body
+     *
+     * Client SomuaModelConfig.isBody; raw int32
+     */
+    is_body: number;
+    /**
+     * Is Ear
+     *
+     * Client SomuaModelConfig.isEar; raw int32
+     */
+    is_ear: number;
+    /**
+     * Is Expression
+     *
+     * Client SomuaModelConfig.isExpression; raw int32
+     */
+    is_expression: number;
+    /**
+     * Is Hand
+     *
+     * Client SomuaModelConfig.isHand; raw int32
+     */
+    is_hand: number;
+    /**
+     * Is Head
+     *
+     * Client SomuaModelConfig.isHead; raw int32
+     */
+    is_head: number;
+    /**
+     * Is Surrounding
+     *
+     * Client SomuaModelConfig.isSurrounding; raw int32
+     */
+    is_surrounding: number;
+    /**
+     * Is Tail
+     *
+     * Client SomuaModelConfig.isTail; raw int32
+     */
+    is_tail: number;
+    /**
+     * Is Topwear
+     *
+     * Client SomuaModelConfig.isTopwear; raw int32
+     */
+    is_topwear: number;
+    /**
+     * Main Att
+     *
+     * Client SomuaModelConfig.mainATT; raw string
+     */
+    main_att: string;
+    /**
+     * Name
+     *
+     * Client SomuaModelConfig.name; raw string
+     */
+    name: string;
+    /**
+     * Nature Pool
+     *
+     * Client SomuaModelConfig.naturePool; raw string
+     */
+    nature_pool: string;
+    /**
+     * Pet Id
+     *
+     * Client SomuaModelConfig.petID; raw int32
+     */
+    pet_id: number;
+    /**
+     * Season
+     *
+     * Client SomuaModelConfig.season; raw string
+     */
+    season: string;
+};
+
+/**
+ * 名称映射somua_model资源
+ */
+export type SomuaModelNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaModel;
+    };
+};
+
+/**
+ * somua_model资源列表
+ */
+export type SomuaModelList = CommonApiResourceList;
+
+/**
+ * somua_model资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaModelListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaModel>;
+};
+
+/**
+ * somua_ranking资源
+ */
+export type SomuaRanking = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Icon
+     *
+     * Client SomuaRankingConfig.icon; raw int32
+     */
+    icon: number;
+    /**
+     * Is Falling
+     *
+     * Client SomuaRankingConfig.isFalling; raw int32
+     */
+    is_falling: number;
+    /**
+     * Level
+     *
+     * Client SomuaRankingConfig.level; raw string
+     */
+    level: string;
+    /**
+     * Minscore
+     *
+     * Client SomuaRankingConfig.minscore; raw string
+     */
+    minscore: string;
+    /**
+     * Name
+     *
+     * Client SomuaRankingConfig.name; raw string
+     */
+    name: string;
+    /**
+     * Phase
+     *
+     * Client SomuaRankingConfig.phase; raw int32
+     */
+    phase: number;
+};
+
+/**
+ * 名称映射somua_ranking资源
+ */
+export type SomuaRankingNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaRanking;
+    };
+};
+
+/**
+ * somua_ranking资源列表
+ */
+export type SomuaRankingList = CommonApiResourceList;
+
+/**
+ * somua_ranking资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaRankingListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaRanking>;
+};
+
+/**
+ * somua_shop资源
+ */
+export type SomuaShop = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * New Msglog Id
+     *
+     * Client SomuaShopConfig.NewMsglogId; raw int32
+     */
+    new_msglog_id: number;
+    /**
+     * Price
+     *
+     * Client SomuaShopConfig.Price; raw int32
+     */
+    price: number;
+    /**
+     * Describe1
+     *
+     * Client SomuaShopConfig.describe1; raw string
+     */
+    describe1: string;
+    /**
+     * Describe2
+     *
+     * Client SomuaShopConfig.describe2; raw string
+     */
+    describe2: string;
+    /**
+     * Forever
+     *
+     * Client SomuaShopConfig.forever; raw int32
+     */
+    forever: number;
+    /**
+     * Limit
+     *
+     * Client SomuaShopConfig.limit; raw int32
+     */
+    limit: number;
+    /**
+     * Limit Type
+     *
+     * Client SomuaShopConfig.limitType; raw int32
+     */
+    limit_type: number;
+    /**
+     * Quantity
+     *
+     * Client SomuaShopConfig.quantity; raw int32
+     */
+    quantity: number;
+    /**
+     * Rewardinfo
+     *
+     * Client SomuaShopConfig.rewardinfo; raw string
+     */
+    rewardinfo: string;
+    /**
+     * Shop Type1
+     *
+     * Client SomuaShopConfig.shopType1; raw int32
+     */
+    shop_type1: number;
+    /**
+     * Title
+     *
+     * Client SomuaShopConfig.title; raw string
+     */
+    title: string;
+    /**
+     * Userinfo
+     *
+     * Client SomuaShopConfig.userinfo; raw int32
+     */
+    userinfo: number;
+    /**
+     * Value
+     *
+     * Client SomuaShopConfig.value; raw int32
+     */
+    value: number;
+};
+
+/**
+ * 名称映射somua_shop资源
+ */
+export type SomuaShopNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaShop;
+    };
+};
+
+/**
+ * somua_shop资源列表
+ */
+export type SomuaShopList = CommonApiResourceList;
+
+/**
+ * somua_shop资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaShopListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaShop>;
+};
+
+/**
+ * somua_status_effect资源
+ */
+export type SomuaStatusEffect = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Fx On Get
+     *
+     * Client SomuaStatusEffectConfig.fxOnGet; raw string
+     */
+    fx_on_get: string;
+    /**
+     * Fx On Load
+     *
+     * Client SomuaStatusEffectConfig.fxOnLoad; raw string
+     */
+    fx_on_load: string;
+    /**
+     * Fx On Trig
+     *
+     * Client SomuaStatusEffectConfig.fxOnTrig; raw string
+     */
+    fx_on_trig: string;
+    /**
+     * Icon
+     *
+     * Client SomuaStatusEffectConfig.icon; raw int32
+     */
+    icon: number;
+    /**
+     * Max Stack
+     *
+     * Client SomuaStatusEffectConfig.maxStack; raw int32
+     */
+    max_stack: number;
+    /**
+     * Stack Rule
+     *
+     * Client SomuaStatusEffectConfig.stackRule; raw string
+     */
+    stack_rule: string;
+    /**
+     * Status Desc
+     *
+     * Client SomuaStatusEffectConfig.statusDesc; raw string
+     */
+    status_desc: string;
+    /**
+     * Status Name
+     *
+     * Client SomuaStatusEffectConfig.statusName; raw string
+     */
+    status_name: string;
+    /**
+     * Type
+     *
+     * Client SomuaStatusEffectConfig.type; raw int32
+     */
+    type: number;
+    /**
+     * Value Rule
+     *
+     * Client SomuaStatusEffectConfig.valueRule; raw string
+     */
+    value_rule: string;
+};
+
+/**
+ * 名称映射somua_status_effect资源
+ */
+export type SomuaStatusEffectNamedData = HashPartial & {
+    data: {
+        [key: string]: SomuaStatusEffect;
+    };
+};
+
+/**
+ * somua_status_effect资源列表
+ */
+export type SomuaStatusEffectList = CommonApiResourceList;
+
+/**
+ * somua_status_effect资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaStatusEffectListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaStatusEffect>;
+};
+
+/**
+ * somua_task资源
+ */
+export type SomuaTask = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Describe
+     *
+     * Client SomuaTaskConfig.describe; raw string
+     */
+    describe: string;
+    /**
+     * Group
+     *
+     * Client SomuaTaskConfig.group; raw int32
+     */
+    group: number;
+    /**
+     * Period
+     *
+     * Client SomuaTaskConfig.period; raw int32
+     */
+    period: number;
+    /**
+     * Rewardinfo
+     *
+     * Client SomuaTaskConfig.rewardinfo; raw string
+     */
+    rewardinfo: string;
+    /**
+     * Season
+     *
+     * Client SomuaTaskConfig.season; raw int32
+     */
+    season: number;
+    /**
+     * Tasktype
+     *
+     * Client SomuaTaskConfig.tasktype; raw int32
+     */
+    tasktype: number;
+    /**
+     * Value
+     *
+     * Client SomuaTaskConfig.value; raw int32
+     */
+    value: number;
+};
+
+/**
+ * somua_task资源列表
+ */
+export type SomuaTaskList = CommonApiResourceList;
+
+/**
+ * somua_task资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaTaskListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaTask>;
+};
+
+/**
+ * somua_tutorial资源
+ */
+export type SomuaTutorial = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Img
+     *
+     * Client SomuaToturialConfig.img; raw string
+     */
+    img: string;
+    /**
+     * Module
+     *
+     * Client SomuaToturialConfig.module; raw string
+     */
+    module: string;
+    /**
+     * Page
+     *
+     * Client SomuaToturialConfig.page; raw int32
+     */
+    page: number;
+    /**
+     * Txt
+     *
+     * Client SomuaToturialConfig.txt; raw string
+     */
+    txt: string;
+};
+
+/**
+ * somua_tutorial资源列表
+ */
+export type SomuaTutorialList = CommonApiResourceList;
+
+/**
+ * somua_tutorial资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaTutorialListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaTutorial>;
+};
+
+/**
+ * somua_weapon资源
+ */
+export type SomuaWeapon = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Fx On Hit
+     *
+     * Client SomuaWeaponConfig.fxOnHit; raw string
+     */
+    fx_on_hit: string;
+    /**
+     * Prefab
+     *
+     * Client SomuaWeaponConfig.prefab; raw string
+     */
+    prefab: string;
+    /**
+     * Shape
+     *
+     * Client SomuaWeaponConfig.shape; raw int32
+     */
+    shape: number;
+    /**
+     * Type
+     *
+     * Client SomuaWeaponConfig.type; raw int32
+     */
+    type: number;
+};
+
+/**
+ * somua_weapon资源列表
+ */
+export type SomuaWeaponList = CommonApiResourceList;
+
+/**
+ * somua_weapon资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type SomuaWeaponListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<SomuaWeapon>;
+};
+
+/**
+ * dango资源
+ */
+export type Dango = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Describe
+     *
+     * Client dango.describe; raw string
+     */
+    describe: string;
+    /**
+     * Gene
+     *
+     * Client dango.gene; raw string
+     */
+    gene: string;
+    /**
+     * Grade
+     *
+     * Client dango.grade; raw int32
+     */
+    grade: number;
+    /**
+     * Name
+     *
+     * Client dango.name; raw string
+     */
+    name: string;
+    /**
+     * Pet Id
+     *
+     * Client dango.petID; raw int32
+     */
+    pet_id: number;
+    /**
+     * Skin
+     *
+     * Client dango.skin; raw string
+     */
+    skin: string;
+    /**
+     * Value
+     *
+     * Client dango.value; raw int32
+     */
+    value: number;
+};
+
+/**
+ * 名称映射dango资源
+ */
+export type DangoNamedData = HashPartial & {
+    data: {
+        [key: string]: Dango;
+    };
+};
+
+/**
+ * dango资源列表
+ */
+export type DangoList = CommonApiResourceList;
+
+/**
+ * dango资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<Dango>;
+};
+
+/**
+ * dango_action资源
+ */
+export type DangoAction = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Action
+     *
+     * Client dangoAction.action; raw string
+     */
+    action: string;
+    /**
+     * Action Team
+     *
+     * Client dangoAction.actionTeam; raw int32
+     */
+    action_team: number;
+    /**
+     * Dango Id
+     *
+     * Client dangoAction.dangoID; raw int32[]
+     */
+    dango_id: Array<number> | null;
+    /**
+     * Describ
+     *
+     * Client dangoAction.describ; raw string
+     */
+    describ: string;
+    /**
+     * Limit Dango
+     *
+     * Client dangoAction.limitDango; raw int32
+     */
+    limit_dango: number;
+    /**
+     * Limit Type
+     *
+     * Client dangoAction.limitType; raw int32
+     */
+    limit_type: number;
+    /**
+     * Value
+     *
+     * Client dangoAction.value; raw int32
+     */
+    value: number;
+};
+
+/**
+ * dango_action资源列表
+ */
+export type DangoActionList = CommonApiResourceList;
+
+/**
+ * dango_action资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoActionListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoAction>;
+};
+
+/**
+ * dango_gene资源
+ */
+export type DangoGene = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Gene Id
+     *
+     * Client dangoGene.geneID; raw int32
+     */
+    gene_id: number;
+    /**
+     * Name
+     *
+     * Client dangoGene.name; raw string
+     */
+    name: string;
+    /**
+     * Skinbaby
+     *
+     * Client dangoGene.skinbaby; raw string
+     */
+    skinbaby: string;
+    /**
+     * Skinteen
+     *
+     * Client dangoGene.skinteen; raw string
+     */
+    skinteen: string;
+    /**
+     * Value
+     *
+     * Client dangoGene.value; raw int32
+     */
+    value: number;
+};
+
+/**
+ * 名称映射dango_gene资源
+ */
+export type DangoGeneNamedData = HashPartial & {
+    data: {
+        [key: string]: DangoGene;
+    };
+};
+
+/**
+ * dango_gene资源列表
+ */
+export type DangoGeneList = CommonApiResourceList;
+
+/**
+ * dango_gene资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoGeneListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoGene>;
+};
+
+/**
+ * dango_gold资源
+ */
+export type DangoGold = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Dango Gold
+     *
+     * Client dangoGold.dangoGold; raw int32
+     */
+    dango_gold: number;
+    /**
+     * Dango Num Max
+     *
+     * Client dangoGold.dangoNumMax; raw int32
+     */
+    dango_num_max: number;
+    /**
+     * Dango Num Mix
+     *
+     * Client dangoGold.dangoNumMix; raw int32
+     */
+    dango_num_mix: number;
+};
+
+/**
+ * dango_gold资源列表
+ */
+export type DangoGoldList = CommonApiResourceList;
+
+/**
+ * dango_gold资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoGoldListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoGold>;
+};
+
+/**
+ * dango_guide资源
+ */
+export type DangoGuide = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Dango Movie
+     *
+     * Client dangoGuide.dangoMovie; raw string
+     */
+    dango_movie: string;
+    /**
+     * Describe
+     *
+     * Client dangoGuide.describe; raw string
+     */
+    describe: string;
+    /**
+     * Reward
+     *
+     * Client dangoGuide.reward; raw string
+     */
+    reward: string;
+    /**
+     * Titile
+     *
+     * Client dangoGuide.titile; raw string
+     */
+    titile: string;
+    /**
+     * Type
+     *
+     * Client dangoGuide.type; raw int32
+     */
+    type: number;
+};
+
+/**
+ * 名称映射dango_guide资源
+ */
+export type DangoGuideNamedData = HashPartial & {
+    data: {
+        [key: string]: DangoGuide;
+    };
+};
+
+/**
+ * dango_guide资源列表
+ */
+export type DangoGuideList = CommonApiResourceList;
+
+/**
+ * dango_guide资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoGuideListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoGuide>;
+};
+
+/**
+ * dango_house资源
+ */
+export type DangoHouse = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Limit Cost
+     *
+     * Client dangoHouse.limitCost; raw int32
+     */
+    limit_cost: number;
+    /**
+     * Name
+     *
+     * Client dangoHouse.name; raw string
+     */
+    name: string;
+    /**
+     * Room Id
+     *
+     * Client dangoHouse.roomID; raw int32
+     */
+    room_id: number;
+};
+
+/**
+ * 名称映射dango_house资源
+ */
+export type DangoHouseNamedData = HashPartial & {
+    data: {
+        [key: string]: DangoHouse;
+    };
+};
+
+/**
+ * dango_house资源列表
+ */
+export type DangoHouseList = CommonApiResourceList;
+
+/**
+ * dango_house资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoHouseListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoHouse>;
+};
+
+/**
+ * dango_level资源
+ */
+export type DangoLevel = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Benefit1
+     *
+     * Client dangoLv.benefit1; raw int32
+     */
+    benefit1: number;
+    /**
+     * Benefit2
+     *
+     * Client dangoLv.benefit2; raw int32
+     */
+    benefit2: number;
+    /**
+     * Benefit3
+     *
+     * Client dangoLv.benefit3; raw int32
+     */
+    benefit3: number;
+    /**
+     * Dango Task
+     *
+     * Client dangoLv.dangoTask; raw int32[]
+     */
+    dango_task: Array<number> | null;
+    /**
+     * Describe1
+     *
+     * Client dangoLv.describe1; raw string
+     */
+    describe1: string;
+    /**
+     * Describe2
+     *
+     * Client dangoLv.describe2; raw string
+     */
+    describe2: string;
+    /**
+     * Describe3
+     *
+     * Client dangoLv.describe3; raw string
+     */
+    describe3: string;
+    /**
+     * Minor Num
+     *
+     * Client dangoLv.minorNum; raw int32
+     */
+    minor_num: number;
+    /**
+     * Reward
+     *
+     * Client dangoLv.reward; raw int32
+     */
+    reward: number;
+    /**
+     * Task Num
+     *
+     * Client dangoLv.taskNum; raw int32
+     */
+    task_num: number;
+};
+
+/**
+ * dango_level资源列表
+ */
+export type DangoLevelList = CommonApiResourceList;
+
+/**
+ * dango_level资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoLevelListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoLevel>;
+};
+
+/**
+ * dango_shop资源
+ */
+export type DangoShop = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * New Msglog Id
+     *
+     * Client dangoShop.NewMsglogId; raw int32
+     */
+    new_msglog_id: number;
+    /**
+     * Price
+     *
+     * Client dangoShop.Price; raw int32
+     */
+    price: number;
+    /**
+     * Describe1
+     *
+     * Client dangoShop.describe1; raw string
+     */
+    describe1: string;
+    /**
+     * Describe2
+     *
+     * Client dangoShop.describe2; raw string
+     */
+    describe2: string;
+    /**
+     * Forever
+     *
+     * Client dangoShop.forever; raw int32
+     */
+    forever: number;
+    /**
+     * Limit
+     *
+     * Client dangoShop.limit; raw int32
+     */
+    limit: number;
+    /**
+     * Quantity
+     *
+     * Client dangoShop.quantity; raw int32
+     */
+    quantity: number;
+    /**
+     * Rewardinfo
+     *
+     * Client dangoShop.rewardinfo; raw string
+     */
+    rewardinfo: string;
+    /**
+     * Shop Type1
+     *
+     * Client dangoShop.shopType1; raw int32
+     */
+    shop_type1: number;
+    /**
+     * Shop Type2
+     *
+     * Client dangoShop.shopType2; raw int32
+     */
+    shop_type2: number;
+    /**
+     * Title
+     *
+     * Client dangoShop.title; raw string
+     */
+    title: string;
+    /**
+     * Userinfo
+     *
+     * Client dangoShop.userinfo; raw int32
+     */
+    userinfo: number;
+    /**
+     * Value
+     *
+     * Client dangoShop.value; raw int32
+     */
+    value: number;
+};
+
+/**
+ * 名称映射dango_shop资源
+ */
+export type DangoShopNamedData = HashPartial & {
+    data: {
+        [key: string]: DangoShop;
+    };
+};
+
+/**
+ * dango_shop资源列表
+ */
+export type DangoShopList = CommonApiResourceList;
+
+/**
+ * dango_shop资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoShopListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoShop>;
+};
+
+/**
+ * dango_slot资源
+ */
+export type DangoSlot = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Name
+     *
+     * Client dangoSlot.name; raw string
+     */
+    name: string;
+    /**
+     * Pet Id
+     *
+     * Client dangoSlot.petID; raw int32
+     */
+    pet_id: number;
+    /**
+     * Value
+     *
+     * Client dangoSlot.value; raw int32
+     */
+    value: number;
+};
+
+/**
+ * 名称映射dango_slot资源
+ */
+export type DangoSlotNamedData = HashPartial & {
+    data: {
+        [key: string]: DangoSlot;
+    };
+};
+
+/**
+ * dango_slot资源列表
+ */
+export type DangoSlotList = CommonApiResourceList;
+
+/**
+ * dango_slot资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoSlotListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoSlot>;
+};
+
+/**
+ * dango_story资源
+ */
+export type DangoStory = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Dango Id
+     *
+     * Client dangoStory.dangoID; raw int32
+     */
+    dango_id: number;
+    /**
+     * Dango Task
+     *
+     * Client dangoStory.dangoTask; raw int32
+     */
+    dango_task: number;
+    /**
+     * Describe
+     *
+     * Client dangoStory.describe; raw string
+     */
+    describe: string;
+};
+
+/**
+ * dango_story资源列表
+ */
+export type DangoStoryList = CommonApiResourceList;
+
+/**
+ * dango_story资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoStoryListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoStory>;
+};
+
+/**
+ * dango_task资源
+ */
+export type DangoTask = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * New Msglog Id
+     *
+     * Client dangoTask.NewMsglogId; raw int32
+     */
+    new_msglog_id: number;
+    /**
+     * Describe
+     *
+     * Client dangoTask.describe; raw string
+     */
+    describe: string;
+    /**
+     * Limit
+     *
+     * Client dangoTask.limit; raw int32
+     */
+    limit: number;
+    /**
+     * Planet
+     *
+     * Client dangoTask.planet; raw string
+     */
+    planet: string;
+    /**
+     * Rewardinfo
+     *
+     * Client dangoTask.rewardinfo; raw int32
+     */
+    rewardinfo: number;
+    /**
+     * Task Skin
+     *
+     * Client dangoTask.taskSkin; raw string
+     */
+    task_skin: string;
+    /**
+     * Task Team
+     *
+     * Client dangoTask.taskTeam; raw int32
+     */
+    task_team: number;
+    /**
+     * Tasktype
+     *
+     * Client dangoTask.tasktype; raw int32
+     */
+    tasktype: number;
+    /**
+     * Time
+     *
+     * Client dangoTask.time; raw int32
+     */
+    time: number;
+    /**
+     * Title
+     *
+     * Client dangoTask.title; raw string
+     */
+    title: string;
+    /**
+     * Value
+     *
+     * Client dangoTask.value; raw int32
+     */
+    value: number;
+};
+
+/**
+ * 名称映射dango_task资源
+ */
+export type DangoTaskNamedData = HashPartial & {
+    data: {
+        [key: string]: DangoTask;
+    };
+};
+
+/**
+ * dango_task资源列表
+ */
+export type DangoTaskList = CommonApiResourceList;
+
+/**
+ * dango_task资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoTaskListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoTask>;
+};
+
+/**
+ * dango_chess资源
+ */
+export type DangoChess = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Guide Card
+     *
+     * Client dangochess.GuideCard; raw string
+     */
+    guide_card: string;
+    /**
+     * Cardid
+     *
+     * Client dangochess.cardid; raw string
+     */
+    cardid: string;
+    /**
+     * Chapterid
+     *
+     * Client dangochess.chapterid; raw int32
+     */
+    chapterid: number;
+    /**
+     * Dango Id
+     *
+     * Client dangochess.dangoID; raw int32
+     */
+    dango_id: number;
+    /**
+     * Firstreward
+     *
+     * Client dangochess.firstreward; raw string
+     */
+    firstreward: string;
+    /**
+     * Stageid
+     *
+     * Client dangochess.stageid; raw int32
+     */
+    stageid: number;
+    /**
+     * Starttime
+     *
+     * Client dangochess.starttime; raw string
+     */
+    starttime: string;
+};
+
+/**
+ * dango_chess资源列表
+ */
+export type DangoChessList = CommonApiResourceList;
+
+/**
+ * dango_chess资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoChessListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoChess>;
+};
+
+/**
+ * dango_chess_stage资源
+ */
+export type DangoChessStage = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Chapterid
+     *
+     * Client dangochessstage.chapterid; raw int32
+     */
+    chapterid: number;
+    /**
+     * Hangid
+     *
+     * Client dangochessstage.hangid; raw int32
+     */
+    hangid: number;
+    /**
+     * Lieid1
+     *
+     * Client dangochessstage.lieid1; raw int32
+     */
+    lieid1: number;
+    /**
+     * Lieid2
+     *
+     * Client dangochessstage.lieid2; raw int32
+     */
+    lieid2: number;
+    /**
+     * Lieid3
+     *
+     * Client dangochessstage.lieid3; raw int32
+     */
+    lieid3: number;
+    /**
+     * Lieid4
+     *
+     * Client dangochessstage.lieid4; raw int32
+     */
+    lieid4: number;
+    /**
+     * Lieid5
+     *
+     * Client dangochessstage.lieid5; raw int32
+     */
+    lieid5: number;
+    /**
+     * Lieid6
+     *
+     * Client dangochessstage.lieid6; raw int32
+     */
+    lieid6: number;
+    /**
+     * Lieid7
+     *
+     * Client dangochessstage.lieid7; raw int32
+     */
+    lieid7: number;
+    /**
+     * Lieid8
+     *
+     * Client dangochessstage.lieid8; raw int32
+     */
+    lieid8: number;
+    /**
+     * Lieid9
+     *
+     * Client dangochessstage.lieid9; raw int32
+     */
+    lieid9: number;
+    /**
+     * Stageid
+     *
+     * Client dangochessstage.stageid; raw int32
+     */
+    stageid: number;
+};
+
+/**
+ * dango_chess_stage资源列表
+ */
+export type DangoChessStageList = CommonApiResourceList;
+
+/**
+ * dango_chess_stage资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type DangoChessStageListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<DangoChessStage>;
+};
+
+/**
+ * 官方悬空精灵引用原始记录资源
+ */
+export type UnresolvedPetReference = HashPartial & {
+    /**
+     * Id
+     *
+     * 资源ID
+     */
+    id: number;
+    /**
+     * Owner Resource
+     *
+     * 原始引用所属资源类型
+     */
+    owner_resource: string;
+    /**
+     * Owner Id
+     *
+     * 原始引用所属条目ID
+     */
+    owner_id: number;
+    /**
+     * Target Pet Id
+     *
+     * 官方原始目标ID，不代表有效精灵外键
+     */
+    target_pet_id: number;
+    /**
+     * Source File
+     *
+     * Unity配置文件名
+     */
+    source_file: string;
+    /**
+     * Source Field
+     *
+     * 原始引用字段
+     */
+    source_field: string;
+    /**
+     * Source Json
+     *
+     * 完整原始条目JSON，保留空值和全部引用
+     */
+    source_json: string;
+    /**
+     * Source Sha256
+     *
+     * source_json的UTF-8 SHA256
+     */
+    source_sha256: string;
+    /**
+     * Reason
+     *
+     * 未能建立有效关联的原因
+     */
+    reason?: string;
+};
+
+/**
+ * 官方悬空精灵引用原始记录资源列表
+ */
+export type UnresolvedPetReferenceList = CommonApiResourceList;
+
+/**
+ * 官方悬空精灵引用原始记录资源列表（expand=true）
+ *
+ * expand=true 时返回完整资源对象列表
+ */
+export type UnresolvedPetReferenceListExpanded = {
+    /**
+     * 资源数量
+     */
+    count: number;
+    /**
+     * 下一页URL
+     */
+    next?: string | null;
+    /**
+     * 上一页URL
+     */
+    previous?: string | null;
+    /**
+     * 第一页URL
+     */
+    first?: string | null;
+    /**
+     * 最后一页URL
+     */
+    last?: string | null;
+    /**
+     * 资源列表
+     */
+    results: Array<UnresolvedPetReference>;
 };
 
 export type ApiMetadata = HashPartial & {
@@ -5839,6 +10753,34 @@ export type RootIndex = HashPartial & {
      */
     activity_type: string;
     /**
+     * autocard Path
+     */
+    autocard: string;
+    /**
+     * autocard_petcard Path
+     */
+    autocard_petcard: string;
+    /**
+     * autocard_spellcard Path
+     */
+    autocard_spellcard: string;
+    /**
+     * autocard_cardtype Path
+     */
+    autocard_cardtype: string;
+    /**
+     * autocard_element_type Path
+     */
+    autocard_element_type: string;
+    /**
+     * autocard_role Path
+     */
+    autocard_role: string;
+    /**
+     * autocard_field Path
+     */
+    autocard_field: string;
+    /**
      * battle_effect Path
      */
     battle_effect: string;
@@ -5850,6 +10792,14 @@ export type RootIndex = HashPartial & {
      * resistance_category Path
      */
     resistance_category: string;
+    /**
+     * buff Path
+     */
+    buff: string;
+    /**
+     * buff_type Path
+     */
+    buff_type: string;
     /**
      * avatar_head Path
      */
@@ -5870,6 +10820,10 @@ export type RootIndex = HashPartial & {
      * homepage_background Path
      */
     homepage_background: string;
+    /**
+     * emoji Path
+     */
+    emoji: string;
     /**
      * pet_effect Path
      */
@@ -5927,6 +10881,18 @@ export type RootIndex = HashPartial & {
      */
     error_code: string;
     /**
+     * factor_design Path
+     */
+    factor_design: string;
+    /**
+     * field_effect Path
+     */
+    field_effect: string;
+    /**
+     * field_effect_type Path
+     */
+    field_effect_type: string;
+    /**
      * glossary_entry Path
      */
     glossary_entry: string;
@@ -5938,6 +10904,10 @@ export type RootIndex = HashPartial & {
      * item_category Path
      */
     item_category: string;
+    /**
+     * factor Path
+     */
+    factor: string;
     /**
      * gem Path
      */
@@ -6007,6 +10977,10 @@ export type RootIndex = HashPartial & {
      */
     peak_season: string;
     /**
+     * peak_cost_pool Path
+     */
+    peak_cost_pool: string;
+    /**
      * peak_pool Path
      */
     peak_pool: string;
@@ -6071,6 +11045,10 @@ export type RootIndex = HashPartial & {
      */
     pet_encyclopedia_entry: string;
     /**
+     * sign Path
+     */
+    sign: string;
+    /**
      * skill Path
      */
     skill: string;
@@ -6094,6 +11072,122 @@ export type RootIndex = HashPartial & {
      * skill_effect_type_tag Path
      */
     skill_effect_type_tag: string;
+    /**
+     * somua_achievement Path
+     */
+    somua_achievement: string;
+    /**
+     * somua_basic_attribute Path
+     */
+    somua_basic_attribute: string;
+    /**
+     * somua_dispatch Path
+     */
+    somua_dispatch: string;
+    /**
+     * somua_entry Path
+     */
+    somua_entry: string;
+    /**
+     * somua_filter Path
+     */
+    somua_filter: string;
+    /**
+     * somua_gene Path
+     */
+    somua_gene: string;
+    /**
+     * somua_house Path
+     */
+    somua_house: string;
+    /**
+     * somua_keeper Path
+     */
+    somua_keeper: string;
+    /**
+     * somua_model Path
+     */
+    somua_model: string;
+    /**
+     * somua_ranking Path
+     */
+    somua_ranking: string;
+    /**
+     * somua_shop Path
+     */
+    somua_shop: string;
+    /**
+     * somua_status_effect Path
+     */
+    somua_status_effect: string;
+    /**
+     * somua_task Path
+     */
+    somua_task: string;
+    /**
+     * somua_tutorial Path
+     */
+    somua_tutorial: string;
+    /**
+     * somua_weapon Path
+     */
+    somua_weapon: string;
+    /**
+     * dango Path
+     */
+    dango: string;
+    /**
+     * dango_action Path
+     */
+    dango_action: string;
+    /**
+     * dango_gene Path
+     */
+    dango_gene: string;
+    /**
+     * dango_gold Path
+     */
+    dango_gold: string;
+    /**
+     * dango_guide Path
+     */
+    dango_guide: string;
+    /**
+     * dango_house Path
+     */
+    dango_house: string;
+    /**
+     * dango_level Path
+     */
+    dango_level: string;
+    /**
+     * dango_shop Path
+     */
+    dango_shop: string;
+    /**
+     * dango_slot Path
+     */
+    dango_slot: string;
+    /**
+     * dango_story Path
+     */
+    dango_story: string;
+    /**
+     * dango_task Path
+     */
+    dango_task: string;
+    /**
+     * dango_chess Path
+     */
+    dango_chess: string;
+    /**
+     * dango_chess_stage Path
+     */
+    dango_chess_stage: string;
+    /**
+     * unresolved_pet_reference Path
+     */
+    unresolved_pet_reference: string;
 };
 
 /**
@@ -6105,6 +11199,11 @@ export type Id = number;
  * 资源名称
  */
 export type Name = string;
+
+/**
+ * 用于筛选资源的名称
+ */
+export type NameQuery = string;
 
 /**
  * 每页返回的最大结果数
@@ -6144,6 +11243,27 @@ export type GetAchievementByIdResponses = {
 
 export type GetAchievementByIdResponse = GetAchievementByIdResponses[keyof GetAchievementByIdResponses];
 
+export type GetAchievementByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/achievement/{name}';
+};
+
+export type GetAchievementByNameResponses = {
+    /**
+     * OK
+     */
+    200: AchievementNamedData;
+};
+
+export type GetAchievementByNameResponse = GetAchievementByNameResponses[keyof GetAchievementByNameResponses];
+
 export type GetAchievementListData = {
     body?: never;
     path?: never;
@@ -6162,6 +11282,10 @@ export type GetAchievementListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/achievement/';
 };
@@ -6196,6 +11320,27 @@ export type GetAchievementBranchByIdResponses = {
 
 export type GetAchievementBranchByIdResponse = GetAchievementBranchByIdResponses[keyof GetAchievementBranchByIdResponses];
 
+export type GetAchievementBranchByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/achievement_branch/{name}';
+};
+
+export type GetAchievementBranchByNameResponses = {
+    /**
+     * OK
+     */
+    200: AchievementBranchNamedData;
+};
+
+export type GetAchievementBranchByNameResponse = GetAchievementBranchByNameResponses[keyof GetAchievementBranchByNameResponses];
+
 export type GetAchievementBranchListData = {
     body?: never;
     path?: never;
@@ -6214,6 +11359,10 @@ export type GetAchievementBranchListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/achievement_branch/';
 };
@@ -6248,6 +11397,27 @@ export type GetAchievementTypeByIdResponses = {
 
 export type GetAchievementTypeByIdResponse = GetAchievementTypeByIdResponses[keyof GetAchievementTypeByIdResponses];
 
+export type GetAchievementTypeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/achievement_type/{name}';
+};
+
+export type GetAchievementTypeByNameResponses = {
+    /**
+     * OK
+     */
+    200: AchievementTypeNamedData;
+};
+
+export type GetAchievementTypeByNameResponse = GetAchievementTypeByNameResponses[keyof GetAchievementTypeByNameResponses];
+
 export type GetAchievementTypeListData = {
     body?: never;
     path?: never;
@@ -6266,6 +11436,10 @@ export type GetAchievementTypeListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/achievement_type/';
 };
@@ -6300,6 +11474,27 @@ export type GetAchievementCategoryByIdResponses = {
 
 export type GetAchievementCategoryByIdResponse = GetAchievementCategoryByIdResponses[keyof GetAchievementCategoryByIdResponses];
 
+export type GetAchievementCategoryByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/achievement_category/{name}';
+};
+
+export type GetAchievementCategoryByNameResponses = {
+    /**
+     * OK
+     */
+    200: AchievementCategoryNamedData;
+};
+
+export type GetAchievementCategoryByNameResponse = GetAchievementCategoryByNameResponses[keyof GetAchievementCategoryByNameResponses];
+
 export type GetAchievementCategoryListData = {
     body?: never;
     path?: never;
@@ -6318,6 +11513,10 @@ export type GetAchievementCategoryListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/achievement_category/';
 };
@@ -6352,6 +11551,27 @@ export type GetTitleByIdResponses = {
 
 export type GetTitleByIdResponse = GetTitleByIdResponses[keyof GetTitleByIdResponses];
 
+export type GetTitleByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/title/{name}';
+};
+
+export type GetTitleByNameResponses = {
+    /**
+     * OK
+     */
+    200: TitleNamedData;
+};
+
+export type GetTitleByNameResponse = GetTitleByNameResponses[keyof GetTitleByNameResponses];
+
 export type GetTitleListData = {
     body?: never;
     path?: never;
@@ -6370,6 +11590,10 @@ export type GetTitleListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/title/';
 };
@@ -6404,6 +11628,27 @@ export type GetActivityByIdResponses = {
 
 export type GetActivityByIdResponse = GetActivityByIdResponses[keyof GetActivityByIdResponses];
 
+export type GetActivityByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/activity/{name}';
+};
+
+export type GetActivityByNameResponses = {
+    /**
+     * OK
+     */
+    200: ActivityNamedData;
+};
+
+export type GetActivityByNameResponse = GetActivityByNameResponses[keyof GetActivityByNameResponses];
+
 export type GetActivityListData = {
     body?: never;
     path?: never;
@@ -6422,6 +11667,10 @@ export type GetActivityListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/activity/';
 };
@@ -6487,6 +11736,545 @@ export type GetActivityTypeListResponses = {
 
 export type GetActivityTypeListResponse = GetActivityTypeListResponses[keyof GetActivityTypeListResponses];
 
+export type GetAutocardByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/autocard/{id}';
+};
+
+export type GetAutocardByIdResponses = {
+    /**
+     * OK
+     */
+    200: Autocard;
+};
+
+export type GetAutocardByIdResponse = GetAutocardByIdResponses[keyof GetAutocardByIdResponses];
+
+export type GetAutocardByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/autocard/{name}';
+};
+
+export type GetAutocardByNameResponses = {
+    /**
+     * OK
+     */
+    200: AutocardNamedData;
+};
+
+export type GetAutocardByNameResponse = GetAutocardByNameResponses[keyof GetAutocardByNameResponses];
+
+export type GetAutocardListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/autocard/';
+};
+
+export type GetAutocardListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: AutocardList | AutocardListExpanded;
+};
+
+export type GetAutocardListResponse = GetAutocardListResponses[keyof GetAutocardListResponses];
+
+export type GetAutocardPetcardByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/autocard_petcard/{id}';
+};
+
+export type GetAutocardPetcardByIdResponses = {
+    /**
+     * OK
+     */
+    200: AutocardPetcard;
+};
+
+export type GetAutocardPetcardByIdResponse = GetAutocardPetcardByIdResponses[keyof GetAutocardPetcardByIdResponses];
+
+export type GetAutocardPetcardByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/autocard_petcard/{name}';
+};
+
+export type GetAutocardPetcardByNameResponses = {
+    /**
+     * OK
+     */
+    200: AutocardPetcardNamedData;
+};
+
+export type GetAutocardPetcardByNameResponse = GetAutocardPetcardByNameResponses[keyof GetAutocardPetcardByNameResponses];
+
+export type GetAutocardPetcardListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/autocard_petcard/';
+};
+
+export type GetAutocardPetcardListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: AutocardPetcardList | AutocardPetcardListExpanded;
+};
+
+export type GetAutocardPetcardListResponse = GetAutocardPetcardListResponses[keyof GetAutocardPetcardListResponses];
+
+export type GetAutocardSpellcardByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/autocard_spellcard/{id}';
+};
+
+export type GetAutocardSpellcardByIdResponses = {
+    /**
+     * OK
+     */
+    200: AutocardSpellcard;
+};
+
+export type GetAutocardSpellcardByIdResponse = GetAutocardSpellcardByIdResponses[keyof GetAutocardSpellcardByIdResponses];
+
+export type GetAutocardSpellcardByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/autocard_spellcard/{name}';
+};
+
+export type GetAutocardSpellcardByNameResponses = {
+    /**
+     * OK
+     */
+    200: AutocardSpellcardNamedData;
+};
+
+export type GetAutocardSpellcardByNameResponse = GetAutocardSpellcardByNameResponses[keyof GetAutocardSpellcardByNameResponses];
+
+export type GetAutocardSpellcardListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/autocard_spellcard/';
+};
+
+export type GetAutocardSpellcardListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: AutocardSpellcardList | AutocardSpellcardListExpanded;
+};
+
+export type GetAutocardSpellcardListResponse = GetAutocardSpellcardListResponses[keyof GetAutocardSpellcardListResponses];
+
+export type GetAutocardCardtypeByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/autocard_cardtype/{id}';
+};
+
+export type GetAutocardCardtypeByIdResponses = {
+    /**
+     * OK
+     */
+    200: AutocardCardtype;
+};
+
+export type GetAutocardCardtypeByIdResponse = GetAutocardCardtypeByIdResponses[keyof GetAutocardCardtypeByIdResponses];
+
+export type GetAutocardCardtypeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/autocard_cardtype/{name}';
+};
+
+export type GetAutocardCardtypeByNameResponses = {
+    /**
+     * OK
+     */
+    200: AutocardCardtypeNamedData;
+};
+
+export type GetAutocardCardtypeByNameResponse = GetAutocardCardtypeByNameResponses[keyof GetAutocardCardtypeByNameResponses];
+
+export type GetAutocardCardtypeListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/autocard_cardtype/';
+};
+
+export type GetAutocardCardtypeListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: AutocardCardtypeList | AutocardCardtypeListExpanded;
+};
+
+export type GetAutocardCardtypeListResponse = GetAutocardCardtypeListResponses[keyof GetAutocardCardtypeListResponses];
+
+export type GetAutocardElementTypeByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/autocard_element_type/{id}';
+};
+
+export type GetAutocardElementTypeByIdResponses = {
+    /**
+     * OK
+     */
+    200: AutocardElementType;
+};
+
+export type GetAutocardElementTypeByIdResponse = GetAutocardElementTypeByIdResponses[keyof GetAutocardElementTypeByIdResponses];
+
+export type GetAutocardElementTypeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/autocard_element_type/{name}';
+};
+
+export type GetAutocardElementTypeByNameResponses = {
+    /**
+     * OK
+     */
+    200: AutocardElementTypeNamedData;
+};
+
+export type GetAutocardElementTypeByNameResponse = GetAutocardElementTypeByNameResponses[keyof GetAutocardElementTypeByNameResponses];
+
+export type GetAutocardElementTypeListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/autocard_element_type/';
+};
+
+export type GetAutocardElementTypeListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: AutocardElementTypeList | AutocardElementTypeListExpanded;
+};
+
+export type GetAutocardElementTypeListResponse = GetAutocardElementTypeListResponses[keyof GetAutocardElementTypeListResponses];
+
+export type GetAutocardRoleByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/autocard_role/{id}';
+};
+
+export type GetAutocardRoleByIdResponses = {
+    /**
+     * OK
+     */
+    200: AutocardRole;
+};
+
+export type GetAutocardRoleByIdResponse = GetAutocardRoleByIdResponses[keyof GetAutocardRoleByIdResponses];
+
+export type GetAutocardRoleByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/autocard_role/{name}';
+};
+
+export type GetAutocardRoleByNameResponses = {
+    /**
+     * OK
+     */
+    200: AutocardRoleNamedData;
+};
+
+export type GetAutocardRoleByNameResponse = GetAutocardRoleByNameResponses[keyof GetAutocardRoleByNameResponses];
+
+export type GetAutocardRoleListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/autocard_role/';
+};
+
+export type GetAutocardRoleListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: AutocardRoleList | AutocardRoleListExpanded;
+};
+
+export type GetAutocardRoleListResponse = GetAutocardRoleListResponses[keyof GetAutocardRoleListResponses];
+
+export type GetAutocardFieldByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/autocard_field/{id}';
+};
+
+export type GetAutocardFieldByIdResponses = {
+    /**
+     * OK
+     */
+    200: AutocardField;
+};
+
+export type GetAutocardFieldByIdResponse = GetAutocardFieldByIdResponses[keyof GetAutocardFieldByIdResponses];
+
+export type GetAutocardFieldByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/autocard_field/{name}';
+};
+
+export type GetAutocardFieldByNameResponses = {
+    /**
+     * OK
+     */
+    200: AutocardFieldNamedData;
+};
+
+export type GetAutocardFieldByNameResponse = GetAutocardFieldByNameResponses[keyof GetAutocardFieldByNameResponses];
+
+export type GetAutocardFieldListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/autocard_field/';
+};
+
+export type GetAutocardFieldListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: AutocardFieldList | AutocardFieldListExpanded;
+};
+
+export type GetAutocardFieldListResponse = GetAutocardFieldListResponses[keyof GetAutocardFieldListResponses];
+
 export type GetBattleEffectByIdData = {
     body?: never;
     path: {
@@ -6508,6 +12296,27 @@ export type GetBattleEffectByIdResponses = {
 
 export type GetBattleEffectByIdResponse = GetBattleEffectByIdResponses[keyof GetBattleEffectByIdResponses];
 
+export type GetBattleEffectByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/battle_effect/{name}';
+};
+
+export type GetBattleEffectByNameResponses = {
+    /**
+     * OK
+     */
+    200: BattleEffectNamedData;
+};
+
+export type GetBattleEffectByNameResponse = GetBattleEffectByNameResponses[keyof GetBattleEffectByNameResponses];
+
 export type GetBattleEffectListData = {
     body?: never;
     path?: never;
@@ -6526,6 +12335,10 @@ export type GetBattleEffectListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/battle_effect/';
 };
@@ -6560,6 +12373,27 @@ export type GetBattleEffectTypeByIdResponses = {
 
 export type GetBattleEffectTypeByIdResponse = GetBattleEffectTypeByIdResponses[keyof GetBattleEffectTypeByIdResponses];
 
+export type GetBattleEffectTypeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/battle_effect_type/{name}';
+};
+
+export type GetBattleEffectTypeByNameResponses = {
+    /**
+     * OK
+     */
+    200: BattleEffectTypeNamedData;
+};
+
+export type GetBattleEffectTypeByNameResponse = GetBattleEffectTypeByNameResponses[keyof GetBattleEffectTypeByNameResponses];
+
 export type GetBattleEffectTypeListData = {
     body?: never;
     path?: never;
@@ -6578,6 +12412,10 @@ export type GetBattleEffectTypeListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/battle_effect_type/';
 };
@@ -6612,6 +12450,27 @@ export type GetResistanceCategoryByIdResponses = {
 
 export type GetResistanceCategoryByIdResponse = GetResistanceCategoryByIdResponses[keyof GetResistanceCategoryByIdResponses];
 
+export type GetResistanceCategoryByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/resistance_category/{name}';
+};
+
+export type GetResistanceCategoryByNameResponses = {
+    /**
+     * OK
+     */
+    200: ResistanceCategoryNamedData;
+};
+
+export type GetResistanceCategoryByNameResponse = GetResistanceCategoryByNameResponses[keyof GetResistanceCategoryByNameResponses];
+
 export type GetResistanceCategoryListData = {
     body?: never;
     path?: never;
@@ -6630,6 +12489,10 @@ export type GetResistanceCategoryListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/resistance_category/';
 };
@@ -6642,6 +12505,110 @@ export type GetResistanceCategoryListResponses = {
 };
 
 export type GetResistanceCategoryListResponse = GetResistanceCategoryListResponses[keyof GetResistanceCategoryListResponses];
+
+export type GetBuffByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/buff/{id}';
+};
+
+export type GetBuffByIdResponses = {
+    /**
+     * OK
+     */
+    200: Buff;
+};
+
+export type GetBuffByIdResponse = GetBuffByIdResponses[keyof GetBuffByIdResponses];
+
+export type GetBuffListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/buff/';
+};
+
+export type GetBuffListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: BuffList | BuffListExpanded;
+};
+
+export type GetBuffListResponse = GetBuffListResponses[keyof GetBuffListResponses];
+
+export type GetBuffTypeByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/buff_type/{id}';
+};
+
+export type GetBuffTypeByIdResponses = {
+    /**
+     * OK
+     */
+    200: BuffType;
+};
+
+export type GetBuffTypeByIdResponse = GetBuffTypeByIdResponses[keyof GetBuffTypeByIdResponses];
+
+export type GetBuffTypeListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/buff_type/';
+};
+
+export type GetBuffTypeListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: BuffTypeList | BuffTypeListExpanded;
+};
+
+export type GetBuffTypeListResponse = GetBuffTypeListResponses[keyof GetBuffTypeListResponses];
 
 export type GetAvatarHeadByIdData = {
     body?: never;
@@ -6664,6 +12631,27 @@ export type GetAvatarHeadByIdResponses = {
 
 export type GetAvatarHeadByIdResponse = GetAvatarHeadByIdResponses[keyof GetAvatarHeadByIdResponses];
 
+export type GetAvatarHeadByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/avatar_head/{name}';
+};
+
+export type GetAvatarHeadByNameResponses = {
+    /**
+     * OK
+     */
+    200: AvatarHeadNamedData;
+};
+
+export type GetAvatarHeadByNameResponse = GetAvatarHeadByNameResponses[keyof GetAvatarHeadByNameResponses];
+
 export type GetAvatarHeadListData = {
     body?: never;
     path?: never;
@@ -6682,6 +12670,10 @@ export type GetAvatarHeadListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/avatar_head/';
 };
@@ -6716,6 +12708,27 @@ export type GetAvatarFrameByIdResponses = {
 
 export type GetAvatarFrameByIdResponse = GetAvatarFrameByIdResponses[keyof GetAvatarFrameByIdResponses];
 
+export type GetAvatarFrameByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/avatar_frame/{name}';
+};
+
+export type GetAvatarFrameByNameResponses = {
+    /**
+     * OK
+     */
+    200: AvatarFrameNamedData;
+};
+
+export type GetAvatarFrameByNameResponse = GetAvatarFrameByNameResponses[keyof GetAvatarFrameByNameResponses];
+
 export type GetAvatarFrameListData = {
     body?: never;
     path?: never;
@@ -6734,6 +12747,10 @@ export type GetAvatarFrameListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/avatar_frame/';
 };
@@ -6768,6 +12785,27 @@ export type GetNamecardBackgroundByIdResponses = {
 
 export type GetNamecardBackgroundByIdResponse = GetNamecardBackgroundByIdResponses[keyof GetNamecardBackgroundByIdResponses];
 
+export type GetNamecardBackgroundByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/namecard_background/{name}';
+};
+
+export type GetNamecardBackgroundByNameResponses = {
+    /**
+     * OK
+     */
+    200: NamecardBackgroundNamedData;
+};
+
+export type GetNamecardBackgroundByNameResponse = GetNamecardBackgroundByNameResponses[keyof GetNamecardBackgroundByNameResponses];
+
 export type GetNamecardBackgroundListData = {
     body?: never;
     path?: never;
@@ -6786,6 +12824,10 @@ export type GetNamecardBackgroundListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/namecard_background/';
 };
@@ -6820,6 +12862,27 @@ export type GetNicknameBackgroundByIdResponses = {
 
 export type GetNicknameBackgroundByIdResponse = GetNicknameBackgroundByIdResponses[keyof GetNicknameBackgroundByIdResponses];
 
+export type GetNicknameBackgroundByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/nickname_background/{name}';
+};
+
+export type GetNicknameBackgroundByNameResponses = {
+    /**
+     * OK
+     */
+    200: NicknameBackgroundNamedData;
+};
+
+export type GetNicknameBackgroundByNameResponse = GetNicknameBackgroundByNameResponses[keyof GetNicknameBackgroundByNameResponses];
+
 export type GetNicknameBackgroundListData = {
     body?: never;
     path?: never;
@@ -6838,6 +12901,10 @@ export type GetNicknameBackgroundListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/nickname_background/';
 };
@@ -6872,6 +12939,27 @@ export type GetHomepageBackgroundByIdResponses = {
 
 export type GetHomepageBackgroundByIdResponse = GetHomepageBackgroundByIdResponses[keyof GetHomepageBackgroundByIdResponses];
 
+export type GetHomepageBackgroundByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/homepage_background/{name}';
+};
+
+export type GetHomepageBackgroundByNameResponses = {
+    /**
+     * OK
+     */
+    200: HomepageBackgroundNamedData;
+};
+
+export type GetHomepageBackgroundByNameResponse = GetHomepageBackgroundByNameResponses[keyof GetHomepageBackgroundByNameResponses];
+
 export type GetHomepageBackgroundListData = {
     body?: never;
     path?: never;
@@ -6890,6 +12978,10 @@ export type GetHomepageBackgroundListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/homepage_background/';
 };
@@ -6902,6 +12994,83 @@ export type GetHomepageBackgroundListResponses = {
 };
 
 export type GetHomepageBackgroundListResponse = GetHomepageBackgroundListResponses[keyof GetHomepageBackgroundListResponses];
+
+export type GetEmojiByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/emoji/{id}';
+};
+
+export type GetEmojiByIdResponses = {
+    /**
+     * OK
+     */
+    200: Emoji;
+};
+
+export type GetEmojiByIdResponse = GetEmojiByIdResponses[keyof GetEmojiByIdResponses];
+
+export type GetEmojiByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/emoji/{name}';
+};
+
+export type GetEmojiByNameResponses = {
+    /**
+     * OK
+     */
+    200: EmojiNamedData;
+};
+
+export type GetEmojiByNameResponse = GetEmojiByNameResponses[keyof GetEmojiByNameResponses];
+
+export type GetEmojiListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/emoji/';
+};
+
+export type GetEmojiListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: EmojiList | EmojiListExpanded;
+};
+
+export type GetEmojiListResponse = GetEmojiListResponses[keyof GetEmojiListResponses];
 
 export type GetPetEffectByIdData = {
     body?: never;
@@ -6924,6 +13093,27 @@ export type GetPetEffectByIdResponses = {
 
 export type GetPetEffectByIdResponse = GetPetEffectByIdResponses[keyof GetPetEffectByIdResponses];
 
+export type GetPetEffectByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_effect/{name}';
+};
+
+export type GetPetEffectByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetEffectNamedData;
+};
+
+export type GetPetEffectByNameResponse = GetPetEffectByNameResponses[keyof GetPetEffectByNameResponses];
+
 export type GetPetEffectListData = {
     body?: never;
     path?: never;
@@ -6942,6 +13132,10 @@ export type GetPetEffectListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_effect/';
 };
@@ -6976,6 +13170,27 @@ export type GetPetEffectGroupByIdResponses = {
 
 export type GetPetEffectGroupByIdResponse = GetPetEffectGroupByIdResponses[keyof GetPetEffectGroupByIdResponses];
 
+export type GetPetEffectGroupByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_effect_group/{name}';
+};
+
+export type GetPetEffectGroupByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetEffectGroupNamedData;
+};
+
+export type GetPetEffectGroupByNameResponse = GetPetEffectGroupByNameResponses[keyof GetPetEffectGroupByNameResponses];
+
 export type GetPetEffectGroupListData = {
     body?: never;
     path?: never;
@@ -6994,6 +13209,10 @@ export type GetPetEffectGroupListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_effect_group/';
 };
@@ -7028,6 +13247,27 @@ export type GetPetVariationByIdResponses = {
 
 export type GetPetVariationByIdResponse = GetPetVariationByIdResponses[keyof GetPetVariationByIdResponses];
 
+export type GetPetVariationByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_variation/{name}';
+};
+
+export type GetPetVariationByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetVariationNamedData;
+};
+
+export type GetPetVariationByNameResponse = GetPetVariationByNameResponses[keyof GetPetVariationByNameResponses];
+
 export type GetPetVariationListData = {
     body?: never;
     path?: never;
@@ -7046,6 +13286,10 @@ export type GetPetVariationListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_variation/';
 };
@@ -7132,6 +13376,27 @@ export type GetEnergyBeadByIdResponses = {
 
 export type GetEnergyBeadByIdResponse = GetEnergyBeadByIdResponses[keyof GetEnergyBeadByIdResponses];
 
+export type GetEnergyBeadByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/energy_bead/{name}';
+};
+
+export type GetEnergyBeadByNameResponses = {
+    /**
+     * OK
+     */
+    200: EnergyBeadNamedData;
+};
+
+export type GetEnergyBeadByNameResponse = GetEnergyBeadByNameResponses[keyof GetEnergyBeadByNameResponses];
+
 export type GetEnergyBeadListData = {
     body?: never;
     path?: never;
@@ -7150,6 +13415,10 @@ export type GetEnergyBeadListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/energy_bead/';
 };
@@ -7184,6 +13453,27 @@ export type GetEquipByIdResponses = {
 
 export type GetEquipByIdResponse = GetEquipByIdResponses[keyof GetEquipByIdResponses];
 
+export type GetEquipByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/equip/{name}';
+};
+
+export type GetEquipByNameResponses = {
+    /**
+     * OK
+     */
+    200: EquipNamedData;
+};
+
+export type GetEquipByNameResponse = GetEquipByNameResponses[keyof GetEquipByNameResponses];
+
 export type GetEquipListData = {
     body?: never;
     path?: never;
@@ -7202,6 +13492,10 @@ export type GetEquipListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/equip/';
 };
@@ -7236,6 +13530,27 @@ export type GetSuitByIdResponses = {
 
 export type GetSuitByIdResponse = GetSuitByIdResponses[keyof GetSuitByIdResponses];
 
+export type GetSuitByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/suit/{name}';
+};
+
+export type GetSuitByNameResponses = {
+    /**
+     * OK
+     */
+    200: SuitNamedData;
+};
+
+export type GetSuitByNameResponse = GetSuitByNameResponses[keyof GetSuitByNameResponses];
+
 export type GetSuitListData = {
     body?: never;
     path?: never;
@@ -7254,6 +13569,10 @@ export type GetSuitListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/suit/';
 };
@@ -7288,6 +13607,27 @@ export type GetEquipTypeByIdResponses = {
 
 export type GetEquipTypeByIdResponse = GetEquipTypeByIdResponses[keyof GetEquipTypeByIdResponses];
 
+export type GetEquipTypeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/equip_type/{name}';
+};
+
+export type GetEquipTypeByNameResponses = {
+    /**
+     * OK
+     */
+    200: EquipTypeNamedData;
+};
+
+export type GetEquipTypeByNameResponse = GetEquipTypeByNameResponses[keyof GetEquipTypeByNameResponses];
+
 export type GetEquipTypeListData = {
     body?: never;
     path?: never;
@@ -7306,6 +13646,10 @@ export type GetEquipTypeListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/equip_type/';
 };
@@ -7392,6 +13736,27 @@ export type GetSoulmarkByIdResponses = {
 
 export type GetSoulmarkByIdResponse = GetSoulmarkByIdResponses[keyof GetSoulmarkByIdResponses];
 
+export type GetSoulmarkByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/soulmark/{name}';
+};
+
+export type GetSoulmarkByNameResponses = {
+    /**
+     * OK
+     */
+    200: SoulmarkNamedData;
+};
+
+export type GetSoulmarkByNameResponse = GetSoulmarkByNameResponses[keyof GetSoulmarkByNameResponses];
+
 export type GetSoulmarkListData = {
     body?: never;
     path?: never;
@@ -7410,6 +13775,10 @@ export type GetSoulmarkListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/soulmark/';
 };
@@ -7444,6 +13813,27 @@ export type GetSoulmarkTagByIdResponses = {
 
 export type GetSoulmarkTagByIdResponse = GetSoulmarkTagByIdResponses[keyof GetSoulmarkTagByIdResponses];
 
+export type GetSoulmarkTagByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/soulmark_tag/{name}';
+};
+
+export type GetSoulmarkTagByNameResponses = {
+    /**
+     * OK
+     */
+    200: SoulmarkTagNamedData;
+};
+
+export type GetSoulmarkTagByNameResponse = GetSoulmarkTagByNameResponses[keyof GetSoulmarkTagByNameResponses];
+
 export type GetSoulmarkTagListData = {
     body?: never;
     path?: never;
@@ -7462,6 +13852,10 @@ export type GetSoulmarkTagListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/soulmark_tag/';
 };
@@ -7496,6 +13890,27 @@ export type GetElementTypeByIdResponses = {
 
 export type GetElementTypeByIdResponse = GetElementTypeByIdResponses[keyof GetElementTypeByIdResponses];
 
+export type GetElementTypeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/element_type/{name}';
+};
+
+export type GetElementTypeByNameResponses = {
+    /**
+     * OK
+     */
+    200: ElementTypeNamedData;
+};
+
+export type GetElementTypeByNameResponse = GetElementTypeByNameResponses[keyof GetElementTypeByNameResponses];
+
 export type GetElementTypeListData = {
     body?: never;
     path?: never;
@@ -7514,6 +13929,10 @@ export type GetElementTypeListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/element_type/';
 };
@@ -7548,6 +13967,27 @@ export type GetElementTypeCombinationByIdResponses = {
 
 export type GetElementTypeCombinationByIdResponse = GetElementTypeCombinationByIdResponses[keyof GetElementTypeCombinationByIdResponses];
 
+export type GetElementTypeCombinationByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/element_type_combination/{name}';
+};
+
+export type GetElementTypeCombinationByNameResponses = {
+    /**
+     * OK
+     */
+    200: ElementTypeCombinationNamedData;
+};
+
+export type GetElementTypeCombinationByNameResponse = GetElementTypeCombinationByNameResponses[keyof GetElementTypeCombinationByNameResponses];
+
 export type GetElementTypeCombinationListData = {
     body?: never;
     path?: never;
@@ -7566,6 +14006,10 @@ export type GetElementTypeCombinationListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/element_type_combination/';
 };
@@ -7600,6 +14044,27 @@ export type GetErrorCodeByIdResponses = {
 
 export type GetErrorCodeByIdResponse = GetErrorCodeByIdResponses[keyof GetErrorCodeByIdResponses];
 
+export type GetErrorCodeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/error_code/{name}';
+};
+
+export type GetErrorCodeByNameResponses = {
+    /**
+     * OK
+     */
+    200: ErrorCodeNamedData;
+};
+
+export type GetErrorCodeByNameResponse = GetErrorCodeByNameResponses[keyof GetErrorCodeByNameResponses];
+
 export type GetErrorCodeListData = {
     body?: never;
     path?: never;
@@ -7618,6 +14083,10 @@ export type GetErrorCodeListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/error_code/';
 };
@@ -7630,6 +14099,187 @@ export type GetErrorCodeListResponses = {
 };
 
 export type GetErrorCodeListResponse = GetErrorCodeListResponses[keyof GetErrorCodeListResponses];
+
+export type GetFactorDesignByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/factor_design/{id}';
+};
+
+export type GetFactorDesignByIdResponses = {
+    /**
+     * OK
+     */
+    200: FactorDesign;
+};
+
+export type GetFactorDesignByIdResponse = GetFactorDesignByIdResponses[keyof GetFactorDesignByIdResponses];
+
+export type GetFactorDesignListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/factor_design/';
+};
+
+export type GetFactorDesignListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: FactorDesignList | FactorDesignListExpanded;
+};
+
+export type GetFactorDesignListResponse = GetFactorDesignListResponses[keyof GetFactorDesignListResponses];
+
+export type GetFieldEffectByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/field_effect/{id}';
+};
+
+export type GetFieldEffectByIdResponses = {
+    /**
+     * OK
+     */
+    200: FieldEffect;
+};
+
+export type GetFieldEffectByIdResponse = GetFieldEffectByIdResponses[keyof GetFieldEffectByIdResponses];
+
+export type GetFieldEffectByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/field_effect/{name}';
+};
+
+export type GetFieldEffectByNameResponses = {
+    /**
+     * OK
+     */
+    200: FieldEffectNamedData;
+};
+
+export type GetFieldEffectByNameResponse = GetFieldEffectByNameResponses[keyof GetFieldEffectByNameResponses];
+
+export type GetFieldEffectListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/field_effect/';
+};
+
+export type GetFieldEffectListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: FieldEffectList | FieldEffectListExpanded;
+};
+
+export type GetFieldEffectListResponse = GetFieldEffectListResponses[keyof GetFieldEffectListResponses];
+
+export type GetFieldEffectTypeByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/field_effect_type/{id}';
+};
+
+export type GetFieldEffectTypeByIdResponses = {
+    /**
+     * OK
+     */
+    200: FieldEffectType;
+};
+
+export type GetFieldEffectTypeByIdResponse = GetFieldEffectTypeByIdResponses[keyof GetFieldEffectTypeByIdResponses];
+
+export type GetFieldEffectTypeListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/field_effect_type/';
+};
+
+export type GetFieldEffectTypeListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: FieldEffectTypeList | FieldEffectTypeListExpanded;
+};
+
+export type GetFieldEffectTypeListResponse = GetFieldEffectTypeListResponses[keyof GetFieldEffectTypeListResponses];
 
 export type GetGlossaryEntryByIdData = {
     body?: never;
@@ -7652,6 +14302,27 @@ export type GetGlossaryEntryByIdResponses = {
 
 export type GetGlossaryEntryByIdResponse = GetGlossaryEntryByIdResponses[keyof GetGlossaryEntryByIdResponses];
 
+export type GetGlossaryEntryByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/glossary_entry/{name}';
+};
+
+export type GetGlossaryEntryByNameResponses = {
+    /**
+     * OK
+     */
+    200: GlossaryEntryNamedData;
+};
+
+export type GetGlossaryEntryByNameResponse = GetGlossaryEntryByNameResponses[keyof GetGlossaryEntryByNameResponses];
+
 export type GetGlossaryEntryListData = {
     body?: never;
     path?: never;
@@ -7670,6 +14341,10 @@ export type GetGlossaryEntryListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/glossary_entry/';
 };
@@ -7704,6 +14379,27 @@ export type GetItemByIdResponses = {
 
 export type GetItemByIdResponse = GetItemByIdResponses[keyof GetItemByIdResponses];
 
+export type GetItemByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/item/{name}';
+};
+
+export type GetItemByNameResponses = {
+    /**
+     * OK
+     */
+    200: ItemNamedData;
+};
+
+export type GetItemByNameResponse = GetItemByNameResponses[keyof GetItemByNameResponses];
+
 export type GetItemListData = {
     body?: never;
     path?: never;
@@ -7722,6 +14418,10 @@ export type GetItemListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/item/';
 };
@@ -7756,6 +14456,27 @@ export type GetItemCategoryByIdResponses = {
 
 export type GetItemCategoryByIdResponse = GetItemCategoryByIdResponses[keyof GetItemCategoryByIdResponses];
 
+export type GetItemCategoryByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/item_category/{name}';
+};
+
+export type GetItemCategoryByNameResponses = {
+    /**
+     * OK
+     */
+    200: ItemCategoryNamedData;
+};
+
+export type GetItemCategoryByNameResponse = GetItemCategoryByNameResponses[keyof GetItemCategoryByNameResponses];
+
 export type GetItemCategoryListData = {
     body?: never;
     path?: never;
@@ -7774,6 +14495,10 @@ export type GetItemCategoryListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/item_category/';
 };
@@ -7786,6 +14511,83 @@ export type GetItemCategoryListResponses = {
 };
 
 export type GetItemCategoryListResponse = GetItemCategoryListResponses[keyof GetItemCategoryListResponses];
+
+export type GetFactorByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/factor/{id}';
+};
+
+export type GetFactorByIdResponses = {
+    /**
+     * OK
+     */
+    200: Factor;
+};
+
+export type GetFactorByIdResponse = GetFactorByIdResponses[keyof GetFactorByIdResponses];
+
+export type GetFactorByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/factor/{name}';
+};
+
+export type GetFactorByNameResponses = {
+    /**
+     * OK
+     */
+    200: FactorNamedData;
+};
+
+export type GetFactorByNameResponse = GetFactorByNameResponses[keyof GetFactorByNameResponses];
+
+export type GetFactorListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/factor/';
+};
+
+export type GetFactorListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: FactorList | FactorListExpanded;
+};
+
+export type GetFactorListResponse = GetFactorListResponses[keyof GetFactorListResponses];
 
 export type GetGemByIdData = {
     body?: never;
@@ -7808,6 +14610,27 @@ export type GetGemByIdResponses = {
 
 export type GetGemByIdResponse = GetGemByIdResponses[keyof GetGemByIdResponses];
 
+export type GetGemByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/gem/{name}';
+};
+
+export type GetGemByNameResponses = {
+    /**
+     * OK
+     */
+    200: GemNamedData;
+};
+
+export type GetGemByNameResponse = GetGemByNameResponses[keyof GetGemByNameResponses];
+
 export type GetGemListData = {
     body?: never;
     path?: never;
@@ -7826,6 +14649,10 @@ export type GetGemListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/gem/';
 };
@@ -7860,6 +14687,27 @@ export type GetGemCategoryByIdResponses = {
 
 export type GetGemCategoryByIdResponse = GetGemCategoryByIdResponses[keyof GetGemCategoryByIdResponses];
 
+export type GetGemCategoryByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/gem_category/{name}';
+};
+
+export type GetGemCategoryByNameResponses = {
+    /**
+     * OK
+     */
+    200: GemCategoryNamedData;
+};
+
+export type GetGemCategoryByNameResponse = GetGemCategoryByNameResponses[keyof GetGemCategoryByNameResponses];
+
 export type GetGemCategoryListData = {
     body?: never;
     path?: never;
@@ -7878,6 +14726,10 @@ export type GetGemCategoryListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/gem_category/';
 };
@@ -7964,6 +14816,27 @@ export type GetGemGen1ByIdResponses = {
 
 export type GetGemGen1ByIdResponse = GetGemGen1ByIdResponses[keyof GetGemGen1ByIdResponses];
 
+export type GetGemGen1ByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/gem_gen1/{name}';
+};
+
+export type GetGemGen1ByNameResponses = {
+    /**
+     * OK
+     */
+    200: GemGen1NamedData;
+};
+
+export type GetGemGen1ByNameResponse = GetGemGen1ByNameResponses[keyof GetGemGen1ByNameResponses];
+
 export type GetGemGen1ListData = {
     body?: never;
     path?: never;
@@ -7982,6 +14855,10 @@ export type GetGemGen1ListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/gem_gen1/';
 };
@@ -8016,6 +14893,27 @@ export type GetGemGen2ByIdResponses = {
 
 export type GetGemGen2ByIdResponse = GetGemGen2ByIdResponses[keyof GetGemGen2ByIdResponses];
 
+export type GetGemGen2ByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/gem_gen2/{name}';
+};
+
+export type GetGemGen2ByNameResponses = {
+    /**
+     * OK
+     */
+    200: GemGen2NamedData;
+};
+
+export type GetGemGen2ByNameResponse = GetGemGen2ByNameResponses[keyof GetGemGen2ByNameResponses];
+
 export type GetGemGen2ListData = {
     body?: never;
     path?: never;
@@ -8034,6 +14932,10 @@ export type GetGemGen2ListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/gem_gen2/';
 };
@@ -8068,6 +14970,27 @@ export type GetSkillActivationItemByIdResponses = {
 
 export type GetSkillActivationItemByIdResponse = GetSkillActivationItemByIdResponses[keyof GetSkillActivationItemByIdResponses];
 
+export type GetSkillActivationItemByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/skill_activation_item/{name}';
+};
+
+export type GetSkillActivationItemByNameResponses = {
+    /**
+     * OK
+     */
+    200: SkillActivationItemNamedData;
+};
+
+export type GetSkillActivationItemByNameResponse = GetSkillActivationItemByNameResponses[keyof GetSkillActivationItemByNameResponses];
+
 export type GetSkillActivationItemListData = {
     body?: never;
     path?: never;
@@ -8086,6 +15009,10 @@ export type GetSkillActivationItemListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/skill_activation_item/';
 };
@@ -8120,6 +15047,27 @@ export type GetSkillStoneByIdResponses = {
 
 export type GetSkillStoneByIdResponse = GetSkillStoneByIdResponses[keyof GetSkillStoneByIdResponses];
 
+export type GetSkillStoneByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/skill_stone/{name}';
+};
+
+export type GetSkillStoneByNameResponses = {
+    /**
+     * OK
+     */
+    200: SkillStoneNamedData;
+};
+
+export type GetSkillStoneByNameResponse = GetSkillStoneByNameResponses[keyof GetSkillStoneByNameResponses];
+
 export type GetSkillStoneListData = {
     body?: never;
     path?: never;
@@ -8138,6 +15086,10 @@ export type GetSkillStoneListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/skill_stone/';
 };
@@ -8172,6 +15124,27 @@ export type GetSkillStoneCategoryByIdResponses = {
 
 export type GetSkillStoneCategoryByIdResponse = GetSkillStoneCategoryByIdResponses[keyof GetSkillStoneCategoryByIdResponses];
 
+export type GetSkillStoneCategoryByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/skill_stone_category/{name}';
+};
+
+export type GetSkillStoneCategoryByNameResponses = {
+    /**
+     * OK
+     */
+    200: SkillStoneCategoryNamedData;
+};
+
+export type GetSkillStoneCategoryByNameResponse = GetSkillStoneCategoryByNameResponses[keyof GetSkillStoneCategoryByNameResponses];
+
 export type GetSkillStoneCategoryListData = {
     body?: never;
     path?: never;
@@ -8190,6 +15163,10 @@ export type GetSkillStoneCategoryListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/skill_stone_category/';
 };
@@ -8224,6 +15201,27 @@ export type GetMintmarkByIdResponses = {
 
 export type GetMintmarkByIdResponse = GetMintmarkByIdResponses[keyof GetMintmarkByIdResponses];
 
+export type GetMintmarkByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/mintmark/{name}';
+};
+
+export type GetMintmarkByNameResponses = {
+    /**
+     * OK
+     */
+    200: MintmarkNamedData;
+};
+
+export type GetMintmarkByNameResponse = GetMintmarkByNameResponses[keyof GetMintmarkByNameResponses];
+
 export type GetMintmarkListData = {
     body?: never;
     path?: never;
@@ -8242,6 +15240,10 @@ export type GetMintmarkListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/mintmark/';
 };
@@ -8276,6 +15278,27 @@ export type GetAbilityMintmarkByIdResponses = {
 
 export type GetAbilityMintmarkByIdResponse = GetAbilityMintmarkByIdResponses[keyof GetAbilityMintmarkByIdResponses];
 
+export type GetAbilityMintmarkByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/ability_mintmark/{name}';
+};
+
+export type GetAbilityMintmarkByNameResponses = {
+    /**
+     * OK
+     */
+    200: AbilityMintmarkNamedData;
+};
+
+export type GetAbilityMintmarkByNameResponse = GetAbilityMintmarkByNameResponses[keyof GetAbilityMintmarkByNameResponses];
+
 export type GetAbilityMintmarkListData = {
     body?: never;
     path?: never;
@@ -8294,6 +15317,10 @@ export type GetAbilityMintmarkListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/ability_mintmark/';
 };
@@ -8328,6 +15355,27 @@ export type GetSkillMintmarkByIdResponses = {
 
 export type GetSkillMintmarkByIdResponse = GetSkillMintmarkByIdResponses[keyof GetSkillMintmarkByIdResponses];
 
+export type GetSkillMintmarkByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/skill_mintmark/{name}';
+};
+
+export type GetSkillMintmarkByNameResponses = {
+    /**
+     * OK
+     */
+    200: SkillMintmarkNamedData;
+};
+
+export type GetSkillMintmarkByNameResponse = GetSkillMintmarkByNameResponses[keyof GetSkillMintmarkByNameResponses];
+
 export type GetSkillMintmarkListData = {
     body?: never;
     path?: never;
@@ -8346,6 +15394,10 @@ export type GetSkillMintmarkListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/skill_mintmark/';
 };
@@ -8380,6 +15432,27 @@ export type GetUniversalMintmarkByIdResponses = {
 
 export type GetUniversalMintmarkByIdResponse = GetUniversalMintmarkByIdResponses[keyof GetUniversalMintmarkByIdResponses];
 
+export type GetUniversalMintmarkByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/universal_mintmark/{name}';
+};
+
+export type GetUniversalMintmarkByNameResponses = {
+    /**
+     * OK
+     */
+    200: UniversalMintmarkNamedData;
+};
+
+export type GetUniversalMintmarkByNameResponse = GetUniversalMintmarkByNameResponses[keyof GetUniversalMintmarkByNameResponses];
+
 export type GetUniversalMintmarkListData = {
     body?: never;
     path?: never;
@@ -8398,6 +15471,10 @@ export type GetUniversalMintmarkListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/universal_mintmark/';
 };
@@ -8432,6 +15509,27 @@ export type GetMintmarkClassByIdResponses = {
 
 export type GetMintmarkClassByIdResponse = GetMintmarkClassByIdResponses[keyof GetMintmarkClassByIdResponses];
 
+export type GetMintmarkClassByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/mintmark_class/{name}';
+};
+
+export type GetMintmarkClassByNameResponses = {
+    /**
+     * OK
+     */
+    200: MintmarkClassNamedData;
+};
+
+export type GetMintmarkClassByNameResponse = GetMintmarkClassByNameResponses[keyof GetMintmarkClassByNameResponses];
+
 export type GetMintmarkClassListData = {
     body?: never;
     path?: never;
@@ -8450,6 +15548,10 @@ export type GetMintmarkClassListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/mintmark_class/';
 };
@@ -8484,6 +15586,27 @@ export type GetMintmarkTypeByIdResponses = {
 
 export type GetMintmarkTypeByIdResponse = GetMintmarkTypeByIdResponses[keyof GetMintmarkTypeByIdResponses];
 
+export type GetMintmarkTypeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/mintmark_type/{name}';
+};
+
+export type GetMintmarkTypeByNameResponses = {
+    /**
+     * OK
+     */
+    200: MintmarkTypeNamedData;
+};
+
+export type GetMintmarkTypeByNameResponse = GetMintmarkTypeByNameResponses[keyof GetMintmarkTypeByNameResponses];
+
 export type GetMintmarkTypeListData = {
     body?: never;
     path?: never;
@@ -8502,6 +15625,10 @@ export type GetMintmarkTypeListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/mintmark_type/';
 };
@@ -8588,6 +15715,27 @@ export type GetNatureByIdResponses = {
 
 export type GetNatureByIdResponse = GetNatureByIdResponses[keyof GetNatureByIdResponses];
 
+export type GetNatureByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/nature/{name}';
+};
+
+export type GetNatureByNameResponses = {
+    /**
+     * OK
+     */
+    200: NatureNamedData;
+};
+
+export type GetNatureByNameResponse = GetNatureByNameResponses[keyof GetNatureByNameResponses];
+
 export type GetNatureListData = {
     body?: never;
     path?: never;
@@ -8606,6 +15754,10 @@ export type GetNatureListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/nature/';
 };
@@ -8670,6 +15822,83 @@ export type GetPeakSeasonListResponses = {
 };
 
 export type GetPeakSeasonListResponse = GetPeakSeasonListResponses[keyof GetPeakSeasonListResponses];
+
+export type GetPeakCostPoolByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/peak_cost_pool/{id}';
+};
+
+export type GetPeakCostPoolByIdResponses = {
+    /**
+     * OK
+     */
+    200: PeakCostPool;
+};
+
+export type GetPeakCostPoolByIdResponse = GetPeakCostPoolByIdResponses[keyof GetPeakCostPoolByIdResponses];
+
+export type GetPeakCostPoolByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/peak_cost_pool/{name}';
+};
+
+export type GetPeakCostPoolByNameResponses = {
+    /**
+     * OK
+     */
+    200: PeakCostPoolNamedData;
+};
+
+export type GetPeakCostPoolByNameResponse = GetPeakCostPoolByNameResponses[keyof GetPeakCostPoolByNameResponses];
+
+export type GetPeakCostPoolListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/peak_cost_pool/';
+};
+
+export type GetPeakCostPoolListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: PeakCostPoolList | PeakCostPoolListExpanded;
+};
+
+export type GetPeakCostPoolListResponse = GetPeakCostPoolListResponses[keyof GetPeakCostPoolListResponses];
 
 export type GetPeakPoolByIdData = {
     body?: never;
@@ -8848,6 +16077,27 @@ export type GetPetByIdResponses = {
 
 export type GetPetByIdResponse = GetPetByIdResponses[keyof GetPetByIdResponses];
 
+export type GetPetByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet/{name}';
+};
+
+export type GetPetByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetNamedData;
+};
+
+export type GetPetByNameResponse = GetPetByNameResponses[keyof GetPetByNameResponses];
+
 export type GetPetListData = {
     body?: never;
     path?: never;
@@ -8866,6 +16116,10 @@ export type GetPetListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet/';
 };
@@ -8952,6 +16206,27 @@ export type GetPetGenderByIdResponses = {
 
 export type GetPetGenderByIdResponse = GetPetGenderByIdResponses[keyof GetPetGenderByIdResponses];
 
+export type GetPetGenderByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_gender/{name}';
+};
+
+export type GetPetGenderByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetGenderNamedData;
+};
+
+export type GetPetGenderByNameResponse = GetPetGenderByNameResponses[keyof GetPetGenderByNameResponses];
+
 export type GetPetGenderListData = {
     body?: never;
     path?: never;
@@ -8970,6 +16245,10 @@ export type GetPetGenderListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_gender/';
 };
@@ -9004,6 +16283,27 @@ export type GetPetVipbuffByIdResponses = {
 
 export type GetPetVipbuffByIdResponse = GetPetVipbuffByIdResponses[keyof GetPetVipbuffByIdResponses];
 
+export type GetPetVipbuffByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_vipbuff/{name}';
+};
+
+export type GetPetVipbuffByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetVipbuffNamedData;
+};
+
+export type GetPetVipbuffByNameResponse = GetPetVipbuffByNameResponses[keyof GetPetVipbuffByNameResponses];
+
 export type GetPetVipbuffListData = {
     body?: never;
     path?: never;
@@ -9022,6 +16322,10 @@ export type GetPetVipbuffListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_vipbuff/';
 };
@@ -9056,6 +16360,27 @@ export type GetPetMountTypeByIdResponses = {
 
 export type GetPetMountTypeByIdResponse = GetPetMountTypeByIdResponses[keyof GetPetMountTypeByIdResponses];
 
+export type GetPetMountTypeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_mount_type/{name}';
+};
+
+export type GetPetMountTypeByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetMountTypeNamedData;
+};
+
+export type GetPetMountTypeByNameResponse = GetPetMountTypeByNameResponses[keyof GetPetMountTypeByNameResponses];
+
 export type GetPetMountTypeListData = {
     body?: never;
     path?: never;
@@ -9074,6 +16399,10 @@ export type GetPetMountTypeListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_mount_type/';
 };
@@ -9160,6 +16489,27 @@ export type GetPetSkinByIdResponses = {
 
 export type GetPetSkinByIdResponse = GetPetSkinByIdResponses[keyof GetPetSkinByIdResponses];
 
+export type GetPetSkinByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_skin/{name}';
+};
+
+export type GetPetSkinByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetSkinNamedData;
+};
+
+export type GetPetSkinByNameResponse = GetPetSkinByNameResponses[keyof GetPetSkinByNameResponses];
+
 export type GetPetSkinListData = {
     body?: never;
     path?: never;
@@ -9178,6 +16528,10 @@ export type GetPetSkinListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_skin/';
 };
@@ -9264,6 +16618,27 @@ export type GetPetSkinSeriesByIdResponses = {
 
 export type GetPetSkinSeriesByIdResponse = GetPetSkinSeriesByIdResponses[keyof GetPetSkinSeriesByIdResponses];
 
+export type GetPetSkinSeriesByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_skin_series/{name}';
+};
+
+export type GetPetSkinSeriesByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetSkinSeriesNamedData;
+};
+
+export type GetPetSkinSeriesByNameResponse = GetPetSkinSeriesByNameResponses[keyof GetPetSkinSeriesByNameResponses];
+
 export type GetPetSkinSeriesListData = {
     body?: never;
     path?: never;
@@ -9282,6 +16657,10 @@ export type GetPetSkinSeriesListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_skin_series/';
 };
@@ -9316,6 +16695,27 @@ export type GetPetSkinSeriesSubTypeByIdResponses = {
 
 export type GetPetSkinSeriesSubTypeByIdResponse = GetPetSkinSeriesSubTypeByIdResponses[keyof GetPetSkinSeriesSubTypeByIdResponses];
 
+export type GetPetSkinSeriesSubTypeByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_skin_series_sub_type/{name}';
+};
+
+export type GetPetSkinSeriesSubTypeByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetSkinSeriesSubTypeNamedData;
+};
+
+export type GetPetSkinSeriesSubTypeByNameResponse = GetPetSkinSeriesSubTypeByNameResponses[keyof GetPetSkinSeriesSubTypeByNameResponses];
+
 export type GetPetSkinSeriesSubTypeListData = {
     body?: never;
     path?: never;
@@ -9334,6 +16734,10 @@ export type GetPetSkinSeriesSubTypeListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_skin_series_sub_type/';
 };
@@ -9420,6 +16824,27 @@ export type GetPetArchiveStoryBookByIdResponses = {
 
 export type GetPetArchiveStoryBookByIdResponse = GetPetArchiveStoryBookByIdResponses[keyof GetPetArchiveStoryBookByIdResponses];
 
+export type GetPetArchiveStoryBookByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_archive_story_book/{name}';
+};
+
+export type GetPetArchiveStoryBookByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetArchiveStoryBookNamedData;
+};
+
+export type GetPetArchiveStoryBookByNameResponse = GetPetArchiveStoryBookByNameResponses[keyof GetPetArchiveStoryBookByNameResponses];
+
 export type GetPetArchiveStoryBookListData = {
     body?: never;
     path?: never;
@@ -9438,6 +16863,10 @@ export type GetPetArchiveStoryBookListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_archive_story_book/';
 };
@@ -9472,6 +16901,27 @@ export type GetPetEncyclopediaEntryByIdResponses = {
 
 export type GetPetEncyclopediaEntryByIdResponse = GetPetEncyclopediaEntryByIdResponses[keyof GetPetEncyclopediaEntryByIdResponses];
 
+export type GetPetEncyclopediaEntryByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/pet_encyclopedia_entry/{name}';
+};
+
+export type GetPetEncyclopediaEntryByNameResponses = {
+    /**
+     * OK
+     */
+    200: PetEncyclopediaEntryNamedData;
+};
+
+export type GetPetEncyclopediaEntryByNameResponse = GetPetEncyclopediaEntryByNameResponses[keyof GetPetEncyclopediaEntryByNameResponses];
+
 export type GetPetEncyclopediaEntryListData = {
     body?: never;
     path?: never;
@@ -9490,6 +16940,10 @@ export type GetPetEncyclopediaEntryListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/pet_encyclopedia_entry/';
 };
@@ -9502,6 +16956,83 @@ export type GetPetEncyclopediaEntryListResponses = {
 };
 
 export type GetPetEncyclopediaEntryListResponse = GetPetEncyclopediaEntryListResponses[keyof GetPetEncyclopediaEntryListResponses];
+
+export type GetSignByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/sign/{id}';
+};
+
+export type GetSignByIdResponses = {
+    /**
+     * OK
+     */
+    200: Sign;
+};
+
+export type GetSignByIdResponse = GetSignByIdResponses[keyof GetSignByIdResponses];
+
+export type GetSignByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/sign/{name}';
+};
+
+export type GetSignByNameResponses = {
+    /**
+     * OK
+     */
+    200: SignNamedData;
+};
+
+export type GetSignByNameResponse = GetSignByNameResponses[keyof GetSignByNameResponses];
+
+export type GetSignListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/sign/';
+};
+
+export type GetSignListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SignList | SignListExpanded;
+};
+
+export type GetSignListResponse = GetSignListResponses[keyof GetSignListResponses];
 
 export type GetSkillByIdData = {
     body?: never;
@@ -9524,6 +17055,27 @@ export type GetSkillByIdResponses = {
 
 export type GetSkillByIdResponse = GetSkillByIdResponses[keyof GetSkillByIdResponses];
 
+export type GetSkillByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/skill/{name}';
+};
+
+export type GetSkillByNameResponses = {
+    /**
+     * OK
+     */
+    200: SkillNamedData;
+};
+
+export type GetSkillByNameResponse = GetSkillByNameResponses[keyof GetSkillByNameResponses];
+
 export type GetSkillListData = {
     body?: never;
     path?: never;
@@ -9542,6 +17094,10 @@ export type GetSkillListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/skill/';
 };
@@ -9680,6 +17236,27 @@ export type GetSkillHideEffectByIdResponses = {
 
 export type GetSkillHideEffectByIdResponse = GetSkillHideEffectByIdResponses[keyof GetSkillHideEffectByIdResponses];
 
+export type GetSkillHideEffectByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/skill_hide_effect/{name}';
+};
+
+export type GetSkillHideEffectByNameResponses = {
+    /**
+     * OK
+     */
+    200: SkillHideEffectNamedData;
+};
+
+export type GetSkillHideEffectByNameResponse = GetSkillHideEffectByNameResponses[keyof GetSkillHideEffectByNameResponses];
+
 export type GetSkillHideEffectListData = {
     body?: never;
     path?: never;
@@ -9698,6 +17275,10 @@ export type GetSkillHideEffectListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/skill_hide_effect/';
 };
@@ -9732,6 +17313,27 @@ export type GetSkillCategoryByIdResponses = {
 
 export type GetSkillCategoryByIdResponse = GetSkillCategoryByIdResponses[keyof GetSkillCategoryByIdResponses];
 
+export type GetSkillCategoryByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/skill_category/{name}';
+};
+
+export type GetSkillCategoryByNameResponses = {
+    /**
+     * OK
+     */
+    200: SkillCategoryNamedData;
+};
+
+export type GetSkillCategoryByNameResponse = GetSkillCategoryByNameResponses[keyof GetSkillCategoryByNameResponses];
+
 export type GetSkillCategoryListData = {
     body?: never;
     path?: never;
@@ -9750,6 +17352,10 @@ export type GetSkillCategoryListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/skill_category/';
 };
@@ -9784,6 +17390,27 @@ export type GetSkillEffectTypeTagByIdResponses = {
 
 export type GetSkillEffectTypeTagByIdResponse = GetSkillEffectTypeTagByIdResponses[keyof GetSkillEffectTypeTagByIdResponses];
 
+export type GetSkillEffectTypeTagByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/skill_effect_type_tag/{name}';
+};
+
+export type GetSkillEffectTypeTagByNameResponses = {
+    /**
+     * OK
+     */
+    200: SkillEffectTypeTagNamedData;
+};
+
+export type GetSkillEffectTypeTagByNameResponse = GetSkillEffectTypeTagByNameResponses[keyof GetSkillEffectTypeTagByNameResponses];
+
 export type GetSkillEffectTypeTagListData = {
     body?: never;
     path?: never;
@@ -9802,6 +17429,10 @@ export type GetSkillEffectTypeTagListData = {
          * - `true`：返回完整资源对象
          */
         expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
     };
     url: 'v1/skill_effect_type_tag/';
 };
@@ -9814,3 +17445,1936 @@ export type GetSkillEffectTypeTagListResponses = {
 };
 
 export type GetSkillEffectTypeTagListResponse = GetSkillEffectTypeTagListResponses[keyof GetSkillEffectTypeTagListResponses];
+
+export type GetSomuaAchievementByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_achievement/{id}';
+};
+
+export type GetSomuaAchievementByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaAchievement;
+};
+
+export type GetSomuaAchievementByIdResponse = GetSomuaAchievementByIdResponses[keyof GetSomuaAchievementByIdResponses];
+
+export type GetSomuaAchievementByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_achievement/{name}';
+};
+
+export type GetSomuaAchievementByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaAchievementNamedData;
+};
+
+export type GetSomuaAchievementByNameResponse = GetSomuaAchievementByNameResponses[keyof GetSomuaAchievementByNameResponses];
+
+export type GetSomuaAchievementListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_achievement/';
+};
+
+export type GetSomuaAchievementListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaAchievementList | SomuaAchievementListExpanded;
+};
+
+export type GetSomuaAchievementListResponse = GetSomuaAchievementListResponses[keyof GetSomuaAchievementListResponses];
+
+export type GetSomuaBasicAttributeByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_basic_attribute/{id}';
+};
+
+export type GetSomuaBasicAttributeByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaBasicAttribute;
+};
+
+export type GetSomuaBasicAttributeByIdResponse = GetSomuaBasicAttributeByIdResponses[keyof GetSomuaBasicAttributeByIdResponses];
+
+export type GetSomuaBasicAttributeListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/somua_basic_attribute/';
+};
+
+export type GetSomuaBasicAttributeListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaBasicAttributeList | SomuaBasicAttributeListExpanded;
+};
+
+export type GetSomuaBasicAttributeListResponse = GetSomuaBasicAttributeListResponses[keyof GetSomuaBasicAttributeListResponses];
+
+export type GetSomuaDispatchByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_dispatch/{id}';
+};
+
+export type GetSomuaDispatchByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaDispatch;
+};
+
+export type GetSomuaDispatchByIdResponse = GetSomuaDispatchByIdResponses[keyof GetSomuaDispatchByIdResponses];
+
+export type GetSomuaDispatchByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_dispatch/{name}';
+};
+
+export type GetSomuaDispatchByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaDispatchNamedData;
+};
+
+export type GetSomuaDispatchByNameResponse = GetSomuaDispatchByNameResponses[keyof GetSomuaDispatchByNameResponses];
+
+export type GetSomuaDispatchListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_dispatch/';
+};
+
+export type GetSomuaDispatchListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaDispatchList | SomuaDispatchListExpanded;
+};
+
+export type GetSomuaDispatchListResponse = GetSomuaDispatchListResponses[keyof GetSomuaDispatchListResponses];
+
+export type GetSomuaEntryByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_entry/{id}';
+};
+
+export type GetSomuaEntryByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaEntry;
+};
+
+export type GetSomuaEntryByIdResponse = GetSomuaEntryByIdResponses[keyof GetSomuaEntryByIdResponses];
+
+export type GetSomuaEntryByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_entry/{name}';
+};
+
+export type GetSomuaEntryByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaEntryNamedData;
+};
+
+export type GetSomuaEntryByNameResponse = GetSomuaEntryByNameResponses[keyof GetSomuaEntryByNameResponses];
+
+export type GetSomuaEntryListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_entry/';
+};
+
+export type GetSomuaEntryListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaEntryList | SomuaEntryListExpanded;
+};
+
+export type GetSomuaEntryListResponse = GetSomuaEntryListResponses[keyof GetSomuaEntryListResponses];
+
+export type GetSomuaFilterByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_filter/{id}';
+};
+
+export type GetSomuaFilterByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaFilter;
+};
+
+export type GetSomuaFilterByIdResponse = GetSomuaFilterByIdResponses[keyof GetSomuaFilterByIdResponses];
+
+export type GetSomuaFilterByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_filter/{name}';
+};
+
+export type GetSomuaFilterByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaFilterNamedData;
+};
+
+export type GetSomuaFilterByNameResponse = GetSomuaFilterByNameResponses[keyof GetSomuaFilterByNameResponses];
+
+export type GetSomuaFilterListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_filter/';
+};
+
+export type GetSomuaFilterListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaFilterList | SomuaFilterListExpanded;
+};
+
+export type GetSomuaFilterListResponse = GetSomuaFilterListResponses[keyof GetSomuaFilterListResponses];
+
+export type GetSomuaGeneByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_gene/{id}';
+};
+
+export type GetSomuaGeneByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaGene;
+};
+
+export type GetSomuaGeneByIdResponse = GetSomuaGeneByIdResponses[keyof GetSomuaGeneByIdResponses];
+
+export type GetSomuaGeneByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_gene/{name}';
+};
+
+export type GetSomuaGeneByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaGeneNamedData;
+};
+
+export type GetSomuaGeneByNameResponse = GetSomuaGeneByNameResponses[keyof GetSomuaGeneByNameResponses];
+
+export type GetSomuaGeneListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_gene/';
+};
+
+export type GetSomuaGeneListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaGeneList | SomuaGeneListExpanded;
+};
+
+export type GetSomuaGeneListResponse = GetSomuaGeneListResponses[keyof GetSomuaGeneListResponses];
+
+export type GetSomuaHouseByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_house/{id}';
+};
+
+export type GetSomuaHouseByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaHouse;
+};
+
+export type GetSomuaHouseByIdResponse = GetSomuaHouseByIdResponses[keyof GetSomuaHouseByIdResponses];
+
+export type GetSomuaHouseByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_house/{name}';
+};
+
+export type GetSomuaHouseByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaHouseNamedData;
+};
+
+export type GetSomuaHouseByNameResponse = GetSomuaHouseByNameResponses[keyof GetSomuaHouseByNameResponses];
+
+export type GetSomuaHouseListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_house/';
+};
+
+export type GetSomuaHouseListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaHouseList | SomuaHouseListExpanded;
+};
+
+export type GetSomuaHouseListResponse = GetSomuaHouseListResponses[keyof GetSomuaHouseListResponses];
+
+export type GetSomuaKeeperByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_keeper/{id}';
+};
+
+export type GetSomuaKeeperByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaKeeper;
+};
+
+export type GetSomuaKeeperByIdResponse = GetSomuaKeeperByIdResponses[keyof GetSomuaKeeperByIdResponses];
+
+export type GetSomuaKeeperListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/somua_keeper/';
+};
+
+export type GetSomuaKeeperListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaKeeperList | SomuaKeeperListExpanded;
+};
+
+export type GetSomuaKeeperListResponse = GetSomuaKeeperListResponses[keyof GetSomuaKeeperListResponses];
+
+export type GetSomuaModelByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_model/{id}';
+};
+
+export type GetSomuaModelByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaModel;
+};
+
+export type GetSomuaModelByIdResponse = GetSomuaModelByIdResponses[keyof GetSomuaModelByIdResponses];
+
+export type GetSomuaModelByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_model/{name}';
+};
+
+export type GetSomuaModelByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaModelNamedData;
+};
+
+export type GetSomuaModelByNameResponse = GetSomuaModelByNameResponses[keyof GetSomuaModelByNameResponses];
+
+export type GetSomuaModelListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_model/';
+};
+
+export type GetSomuaModelListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaModelList | SomuaModelListExpanded;
+};
+
+export type GetSomuaModelListResponse = GetSomuaModelListResponses[keyof GetSomuaModelListResponses];
+
+export type GetSomuaRankingByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_ranking/{id}';
+};
+
+export type GetSomuaRankingByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaRanking;
+};
+
+export type GetSomuaRankingByIdResponse = GetSomuaRankingByIdResponses[keyof GetSomuaRankingByIdResponses];
+
+export type GetSomuaRankingByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_ranking/{name}';
+};
+
+export type GetSomuaRankingByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaRankingNamedData;
+};
+
+export type GetSomuaRankingByNameResponse = GetSomuaRankingByNameResponses[keyof GetSomuaRankingByNameResponses];
+
+export type GetSomuaRankingListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_ranking/';
+};
+
+export type GetSomuaRankingListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaRankingList | SomuaRankingListExpanded;
+};
+
+export type GetSomuaRankingListResponse = GetSomuaRankingListResponses[keyof GetSomuaRankingListResponses];
+
+export type GetSomuaShopByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_shop/{id}';
+};
+
+export type GetSomuaShopByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaShop;
+};
+
+export type GetSomuaShopByIdResponse = GetSomuaShopByIdResponses[keyof GetSomuaShopByIdResponses];
+
+export type GetSomuaShopByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_shop/{name}';
+};
+
+export type GetSomuaShopByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaShopNamedData;
+};
+
+export type GetSomuaShopByNameResponse = GetSomuaShopByNameResponses[keyof GetSomuaShopByNameResponses];
+
+export type GetSomuaShopListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_shop/';
+};
+
+export type GetSomuaShopListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaShopList | SomuaShopListExpanded;
+};
+
+export type GetSomuaShopListResponse = GetSomuaShopListResponses[keyof GetSomuaShopListResponses];
+
+export type GetSomuaStatusEffectByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_status_effect/{id}';
+};
+
+export type GetSomuaStatusEffectByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaStatusEffect;
+};
+
+export type GetSomuaStatusEffectByIdResponse = GetSomuaStatusEffectByIdResponses[keyof GetSomuaStatusEffectByIdResponses];
+
+export type GetSomuaStatusEffectByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/somua_status_effect/{name}';
+};
+
+export type GetSomuaStatusEffectByNameResponses = {
+    /**
+     * OK
+     */
+    200: SomuaStatusEffectNamedData;
+};
+
+export type GetSomuaStatusEffectByNameResponse = GetSomuaStatusEffectByNameResponses[keyof GetSomuaStatusEffectByNameResponses];
+
+export type GetSomuaStatusEffectListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/somua_status_effect/';
+};
+
+export type GetSomuaStatusEffectListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaStatusEffectList | SomuaStatusEffectListExpanded;
+};
+
+export type GetSomuaStatusEffectListResponse = GetSomuaStatusEffectListResponses[keyof GetSomuaStatusEffectListResponses];
+
+export type GetSomuaTaskByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_task/{id}';
+};
+
+export type GetSomuaTaskByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaTask;
+};
+
+export type GetSomuaTaskByIdResponse = GetSomuaTaskByIdResponses[keyof GetSomuaTaskByIdResponses];
+
+export type GetSomuaTaskListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/somua_task/';
+};
+
+export type GetSomuaTaskListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaTaskList | SomuaTaskListExpanded;
+};
+
+export type GetSomuaTaskListResponse = GetSomuaTaskListResponses[keyof GetSomuaTaskListResponses];
+
+export type GetSomuaTutorialByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_tutorial/{id}';
+};
+
+export type GetSomuaTutorialByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaTutorial;
+};
+
+export type GetSomuaTutorialByIdResponse = GetSomuaTutorialByIdResponses[keyof GetSomuaTutorialByIdResponses];
+
+export type GetSomuaTutorialListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/somua_tutorial/';
+};
+
+export type GetSomuaTutorialListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaTutorialList | SomuaTutorialListExpanded;
+};
+
+export type GetSomuaTutorialListResponse = GetSomuaTutorialListResponses[keyof GetSomuaTutorialListResponses];
+
+export type GetSomuaWeaponByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/somua_weapon/{id}';
+};
+
+export type GetSomuaWeaponByIdResponses = {
+    /**
+     * OK
+     */
+    200: SomuaWeapon;
+};
+
+export type GetSomuaWeaponByIdResponse = GetSomuaWeaponByIdResponses[keyof GetSomuaWeaponByIdResponses];
+
+export type GetSomuaWeaponListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/somua_weapon/';
+};
+
+export type GetSomuaWeaponListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: SomuaWeaponList | SomuaWeaponListExpanded;
+};
+
+export type GetSomuaWeaponListResponse = GetSomuaWeaponListResponses[keyof GetSomuaWeaponListResponses];
+
+export type GetDangoByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango/{id}';
+};
+
+export type GetDangoByIdResponses = {
+    /**
+     * OK
+     */
+    200: Dango;
+};
+
+export type GetDangoByIdResponse = GetDangoByIdResponses[keyof GetDangoByIdResponses];
+
+export type GetDangoByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/dango/{name}';
+};
+
+export type GetDangoByNameResponses = {
+    /**
+     * OK
+     */
+    200: DangoNamedData;
+};
+
+export type GetDangoByNameResponse = GetDangoByNameResponses[keyof GetDangoByNameResponses];
+
+export type GetDangoListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/dango/';
+};
+
+export type GetDangoListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoList | DangoListExpanded;
+};
+
+export type GetDangoListResponse = GetDangoListResponses[keyof GetDangoListResponses];
+
+export type GetDangoActionByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_action/{id}';
+};
+
+export type GetDangoActionByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoAction;
+};
+
+export type GetDangoActionByIdResponse = GetDangoActionByIdResponses[keyof GetDangoActionByIdResponses];
+
+export type GetDangoActionListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/dango_action/';
+};
+
+export type GetDangoActionListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoActionList | DangoActionListExpanded;
+};
+
+export type GetDangoActionListResponse = GetDangoActionListResponses[keyof GetDangoActionListResponses];
+
+export type GetDangoGeneByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_gene/{id}';
+};
+
+export type GetDangoGeneByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoGene;
+};
+
+export type GetDangoGeneByIdResponse = GetDangoGeneByIdResponses[keyof GetDangoGeneByIdResponses];
+
+export type GetDangoGeneByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/dango_gene/{name}';
+};
+
+export type GetDangoGeneByNameResponses = {
+    /**
+     * OK
+     */
+    200: DangoGeneNamedData;
+};
+
+export type GetDangoGeneByNameResponse = GetDangoGeneByNameResponses[keyof GetDangoGeneByNameResponses];
+
+export type GetDangoGeneListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/dango_gene/';
+};
+
+export type GetDangoGeneListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoGeneList | DangoGeneListExpanded;
+};
+
+export type GetDangoGeneListResponse = GetDangoGeneListResponses[keyof GetDangoGeneListResponses];
+
+export type GetDangoGoldByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_gold/{id}';
+};
+
+export type GetDangoGoldByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoGold;
+};
+
+export type GetDangoGoldByIdResponse = GetDangoGoldByIdResponses[keyof GetDangoGoldByIdResponses];
+
+export type GetDangoGoldListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/dango_gold/';
+};
+
+export type GetDangoGoldListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoGoldList | DangoGoldListExpanded;
+};
+
+export type GetDangoGoldListResponse = GetDangoGoldListResponses[keyof GetDangoGoldListResponses];
+
+export type GetDangoGuideByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_guide/{id}';
+};
+
+export type GetDangoGuideByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoGuide;
+};
+
+export type GetDangoGuideByIdResponse = GetDangoGuideByIdResponses[keyof GetDangoGuideByIdResponses];
+
+export type GetDangoGuideByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/dango_guide/{name}';
+};
+
+export type GetDangoGuideByNameResponses = {
+    /**
+     * OK
+     */
+    200: DangoGuideNamedData;
+};
+
+export type GetDangoGuideByNameResponse = GetDangoGuideByNameResponses[keyof GetDangoGuideByNameResponses];
+
+export type GetDangoGuideListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/dango_guide/';
+};
+
+export type GetDangoGuideListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoGuideList | DangoGuideListExpanded;
+};
+
+export type GetDangoGuideListResponse = GetDangoGuideListResponses[keyof GetDangoGuideListResponses];
+
+export type GetDangoHouseByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_house/{id}';
+};
+
+export type GetDangoHouseByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoHouse;
+};
+
+export type GetDangoHouseByIdResponse = GetDangoHouseByIdResponses[keyof GetDangoHouseByIdResponses];
+
+export type GetDangoHouseByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/dango_house/{name}';
+};
+
+export type GetDangoHouseByNameResponses = {
+    /**
+     * OK
+     */
+    200: DangoHouseNamedData;
+};
+
+export type GetDangoHouseByNameResponse = GetDangoHouseByNameResponses[keyof GetDangoHouseByNameResponses];
+
+export type GetDangoHouseListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/dango_house/';
+};
+
+export type GetDangoHouseListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoHouseList | DangoHouseListExpanded;
+};
+
+export type GetDangoHouseListResponse = GetDangoHouseListResponses[keyof GetDangoHouseListResponses];
+
+export type GetDangoLevelByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_level/{id}';
+};
+
+export type GetDangoLevelByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoLevel;
+};
+
+export type GetDangoLevelByIdResponse = GetDangoLevelByIdResponses[keyof GetDangoLevelByIdResponses];
+
+export type GetDangoLevelListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/dango_level/';
+};
+
+export type GetDangoLevelListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoLevelList | DangoLevelListExpanded;
+};
+
+export type GetDangoLevelListResponse = GetDangoLevelListResponses[keyof GetDangoLevelListResponses];
+
+export type GetDangoShopByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_shop/{id}';
+};
+
+export type GetDangoShopByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoShop;
+};
+
+export type GetDangoShopByIdResponse = GetDangoShopByIdResponses[keyof GetDangoShopByIdResponses];
+
+export type GetDangoShopByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/dango_shop/{name}';
+};
+
+export type GetDangoShopByNameResponses = {
+    /**
+     * OK
+     */
+    200: DangoShopNamedData;
+};
+
+export type GetDangoShopByNameResponse = GetDangoShopByNameResponses[keyof GetDangoShopByNameResponses];
+
+export type GetDangoShopListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/dango_shop/';
+};
+
+export type GetDangoShopListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoShopList | DangoShopListExpanded;
+};
+
+export type GetDangoShopListResponse = GetDangoShopListResponses[keyof GetDangoShopListResponses];
+
+export type GetDangoSlotByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_slot/{id}';
+};
+
+export type GetDangoSlotByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoSlot;
+};
+
+export type GetDangoSlotByIdResponse = GetDangoSlotByIdResponses[keyof GetDangoSlotByIdResponses];
+
+export type GetDangoSlotByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/dango_slot/{name}';
+};
+
+export type GetDangoSlotByNameResponses = {
+    /**
+     * OK
+     */
+    200: DangoSlotNamedData;
+};
+
+export type GetDangoSlotByNameResponse = GetDangoSlotByNameResponses[keyof GetDangoSlotByNameResponses];
+
+export type GetDangoSlotListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/dango_slot/';
+};
+
+export type GetDangoSlotListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoSlotList | DangoSlotListExpanded;
+};
+
+export type GetDangoSlotListResponse = GetDangoSlotListResponses[keyof GetDangoSlotListResponses];
+
+export type GetDangoStoryByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_story/{id}';
+};
+
+export type GetDangoStoryByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoStory;
+};
+
+export type GetDangoStoryByIdResponse = GetDangoStoryByIdResponses[keyof GetDangoStoryByIdResponses];
+
+export type GetDangoStoryListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/dango_story/';
+};
+
+export type GetDangoStoryListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoStoryList | DangoStoryListExpanded;
+};
+
+export type GetDangoStoryListResponse = GetDangoStoryListResponses[keyof GetDangoStoryListResponses];
+
+export type GetDangoTaskByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_task/{id}';
+};
+
+export type GetDangoTaskByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoTask;
+};
+
+export type GetDangoTaskByIdResponse = GetDangoTaskByIdResponses[keyof GetDangoTaskByIdResponses];
+
+export type GetDangoTaskByNameData = {
+    body?: never;
+    path: {
+        /**
+         * 资源名称
+         */
+        name: string;
+    };
+    query?: never;
+    url: 'v1/dango_task/{name}';
+};
+
+export type GetDangoTaskByNameResponses = {
+    /**
+     * OK
+     */
+    200: DangoTaskNamedData;
+};
+
+export type GetDangoTaskByNameResponse = GetDangoTaskByNameResponses[keyof GetDangoTaskByNameResponses];
+
+export type GetDangoTaskListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+        /**
+         * 用于筛选资源的名称
+         */
+        name_query?: string;
+    };
+    url: 'v1/dango_task/';
+};
+
+export type GetDangoTaskListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoTaskList | DangoTaskListExpanded;
+};
+
+export type GetDangoTaskListResponse = GetDangoTaskListResponses[keyof GetDangoTaskListResponses];
+
+export type GetDangoChessByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_chess/{id}';
+};
+
+export type GetDangoChessByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoChess;
+};
+
+export type GetDangoChessByIdResponse = GetDangoChessByIdResponses[keyof GetDangoChessByIdResponses];
+
+export type GetDangoChessListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/dango_chess/';
+};
+
+export type GetDangoChessListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoChessList | DangoChessListExpanded;
+};
+
+export type GetDangoChessListResponse = GetDangoChessListResponses[keyof GetDangoChessListResponses];
+
+export type GetDangoChessStageByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/dango_chess_stage/{id}';
+};
+
+export type GetDangoChessStageByIdResponses = {
+    /**
+     * OK
+     */
+    200: DangoChessStage;
+};
+
+export type GetDangoChessStageByIdResponse = GetDangoChessStageByIdResponses[keyof GetDangoChessStageByIdResponses];
+
+export type GetDangoChessStageListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/dango_chess_stage/';
+};
+
+export type GetDangoChessStageListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: DangoChessStageList | DangoChessStageListExpanded;
+};
+
+export type GetDangoChessStageListResponse = GetDangoChessStageListResponses[keyof GetDangoChessStageListResponses];
+
+export type GetUnresolvedPetReferenceByIdData = {
+    body?: never;
+    path: {
+        /**
+         * 资源 ID
+         */
+        id: number;
+    };
+    query?: never;
+    url: 'v1/unresolved_pet_reference/{id}';
+};
+
+export type GetUnresolvedPetReferenceByIdResponses = {
+    /**
+     * OK
+     */
+    200: UnresolvedPetReference;
+};
+
+export type GetUnresolvedPetReferenceByIdResponse = GetUnresolvedPetReferenceByIdResponses[keyof GetUnresolvedPetReferenceByIdResponses];
+
+export type GetUnresolvedPetReferenceListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * 从哪个位置开始返回结果
+         */
+        offset?: number;
+        /**
+         * 每页返回的最大结果数
+         */
+        limit?: number;
+        /**
+         * 控制 results 的返回格式：
+         * - `false`（默认）：返回轻量引用（NamedResourceRef）
+         * - `true`：返回完整资源对象
+         */
+        expand?: boolean;
+    };
+    url: 'v1/unresolved_pet_reference/';
+};
+
+export type GetUnresolvedPetReferenceListResponses = {
+    /**
+     * 实际返回格式由 expand 查询参数决定，见 expand 参数说明。
+     */
+    200: UnresolvedPetReferenceList | UnresolvedPetReferenceListExpanded;
+};
+
+export type GetUnresolvedPetReferenceListResponse = GetUnresolvedPetReferenceListResponses[keyof GetUnresolvedPetReferenceListResponses];

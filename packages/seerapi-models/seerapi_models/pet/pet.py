@@ -1,3 +1,4 @@
+from abc import ABC
 from typing import TYPE_CHECKING, Optional, cast
 
 from pydantic import BaseModel
@@ -14,11 +15,14 @@ if TYPE_CHECKING:
     from seerapi_models.element_type import TypeCombination, TypeCombinationORM
     from seerapi_models.glossary import GlossaryEntryORM
     from seerapi_models.items import (
+        Factor,
+        FactorORM,
         SkillActivationItem,
         SkillActivationItemORM,
         SuitBonusORM,
     )
     from seerapi_models.mintmark import MintmarkORM
+    from seerapi_models.peak_cost import PeakCostPool, PeakCostPoolORM
     from seerapi_models.peak_pool import (
         PeakExpertPool,
         PeakExpertPoolORM,
@@ -208,6 +212,9 @@ class Pet(PetBase, ConvertToORM['PetORM']):
         default=None, description='精灵可持有的魂印'
     )
     # 其他数据
+    factor: list[ResourceRef['Factor']] = Field(
+        default_factory=list, description='精灵对应的因子列表'
+    )
     encyclopedia_entry: ResourceRef['PetEncyclopediaEntry'] | None = Field(
         default=None, description='精灵图鉴条目'
     )
@@ -222,6 +229,9 @@ class Pet(PetBase, ConvertToORM['PetORM']):
     )
     peak_pool_vote_id: int | None = Field(
         default=None, description='精灵所属巅峰池票选ID', exclude=True
+    )
+    peak_cost_pool: ResourceRef['PeakCostPool'] | None = Field(
+        default=None, description='精灵所属巅峰池票选'
     )
     advance: ResourceRef['PetAdvance'] | None = Field(
         default=None, description='精灵觉醒信息'
@@ -282,6 +292,7 @@ class Pet(PetBase, ConvertToORM['PetORM']):
             resource_id=self.resource_id,
             enemy_resource_id=self.enemy_resource_id,
             peak_pool_id=self.peak_pool.id if self.peak_pool else None,
+            peak_cost_pool_id=self.peak_cost_pool.id if self.peak_cost_pool else None,
             peak_expert_pool_id=self.peak_expert_pool.id
             if self.peak_expert_pool
             else None,
@@ -324,6 +335,19 @@ class PetORM(PetBase, table=True):
         back_populates='pet',
         sa_relationship_kwargs={
             'secondary': 'petsoulmarklink',
+        },
+    )
+    # 因子相关
+    factor: list['FactorORM'] = Relationship(
+        back_populates='pet',
+        sa_relationship_kwargs={
+            'foreign_keys': '[FactorORM.pet_id]',
+        },
+    )
+    required_by_factor: list['FactorORM'] = Relationship(
+        back_populates='need_pet',
+        sa_relationship_kwargs={
+            'foreign_keys': '[FactorORM.need_pet_id]',
         },
     )
     # 杂项分类
@@ -380,6 +404,8 @@ class PetORM(PetBase, table=True):
     peak_expert_pool: Optional['PeakExpertPoolORM'] = Relationship(back_populates='pet')
     peak_pool_vote_id: int | None = Field(default=None, foreign_key='peak_pool_vote.id')
     peak_pool_vote: Optional['PeakPoolVoteORM'] = Relationship(back_populates='pet')
+    peak_cost_pool_id: int | None = Field(default=None, foreign_key='peak_cost_pool.id')
+    peak_cost_pool: Optional['PeakCostPoolORM'] = Relationship(back_populates='pet')
     advance: Optional['PetAdvanceORM'] = Relationship(
         back_populates='pet',
         sa_relationship_kwargs={
@@ -434,7 +460,7 @@ class PetClassORM(PetClassBase, table=True):
     evolution_chain: list['PetORM'] = Relationship(back_populates='pet_class')
 
 
-class PetCategoryBase(BaseCategoryModel):
+class PetCategoryBase(BaseCategoryModel, ABC):
     name: str = Field(description='名称')
     description: str = Field(description='描述')
 

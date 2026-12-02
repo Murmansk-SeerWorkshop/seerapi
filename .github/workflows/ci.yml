@@ -33,12 +33,14 @@ jobs:
         run: uv sync --all-packages
 
       - name: Ruff check
-        run: uv run ruff check packages/seerapi-models packages/seerapi-python
-          packages/solaris
+        run: uv run ruff check .
 
       - name: Ruff format check
-        run: uv run ruff format --check packages/seerapi-models packages/seerapi-python
-          packages/solaris
+        run: uv run ruff format --check .
+
+      - name: BasedPyright
+        if: matrix.python-version == '3.10'
+        run: uv run basedpyright
 
   test-python:
     name: Tests (${{ matrix.python-version }})
@@ -64,6 +66,31 @@ jobs:
       - name: Run pytest
         run: uv run pytest packages/seerapi-models/tests packages/seerapi-python/tests packages/solaris/tests -v
 
+      - name: Check database publication provenance regressions
+        run: >-
+          uv run python -m pytest
+          tests/test_api_data_publication_guard.py
+          tests/test_release_build_fingerprint.py
+          tests/test_ci_workflows.py
+          tests/test_release_contract.py
+          tests/test_release_peak_sources.py
+          tests/test_official_update_timing.py
+          tests/test_maintenance_cycle.py
+          tests/test_maintenance_regressions.py
+          tests/test_network_read_retry.py
+          tests/test_release_api_data_source.py
+          tests/test_source_download_recovery.py
+          tests/test_preview_cycle_phase.py
+          tests/test_factor_merge_contract.py
+          tests/test_pet_soulmark_display_facts.py
+          tests/test_pet_special_effect_facts.py
+          tests/test_client_effect_associations.py
+          tests/test_jiuqing_supplement.py
+          tests/test_pet_effect_reference_artwork.py
+          tests/test_pet_effect_visibility.py
+          tests/test_skin_ticket_rules.py -v
+          tests/test_pet_form_sources.py
+
   generate-schema:
     name: Generate schema data
     runs-on: ubuntu-latest
@@ -82,7 +109,7 @@ jobs:
         run: uv sync --all-packages
 
       - name: Generate OpenAPI schema
-        run: uv run solaris analyze openapi --api-url https://api.seerapi.com --api-version v1
+        run: uv run solaris analyze openapi --api-url https://api.seerapi.com --api-version v1 --output-named-data
 
       - name: Generate schema-only DB
         run: uv run python scripts/create_schema_db.py

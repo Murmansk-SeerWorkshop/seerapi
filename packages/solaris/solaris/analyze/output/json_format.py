@@ -9,7 +9,7 @@ from seerapi_models.common import NamedData
 from solaris.analyze.typing_ import TResModelRequiredId
 
 if TYPE_CHECKING:
-    from .outputter import JsonOutputter
+    from .data_outputter import JsonOutputter
 
 _JSON_FORMATS: dict[str, type[JsonOutputFormat]] = {}
 
@@ -63,7 +63,7 @@ def _collect_name_data(
     model: type[BaseResModel],
     data: Mapping[int, TResModelRequiredId],
 ) -> dict[str, NamedData[TResModelRequiredId]]:
-    from .outputter import get_name_fields
+    from .output_helpers import get_name_fields
 
     merged_name_data: dict[str, NamedData[TResModelRequiredId]] = {}
     for name_field in get_name_fields(model):
@@ -74,7 +74,10 @@ def _collect_name_data(
             return getattr(m, field, None)
 
         name_data = outputter._generate_name_data(data, name_generator=_name_generator)
-        merged_name_data.update(name_data)
+        for name, named in name_data.items():
+            merged_name_data.setdefault(name, NamedData(data={})).data.update(
+                named.data
+            )
     return merged_name_data
 
 
@@ -87,7 +90,7 @@ def _write_named_data(
     output_named_data: bool,
     merged: bool,
 ) -> None:
-    from .outputter import is_named_model
+    from .output_helpers import is_named_model
 
     if not output_named_data or not is_named_model(model):
         return
@@ -113,15 +116,24 @@ class SplitJsonOutputFormat(JsonOutputFormat):
         data: Mapping[int, TResModelRequiredId],
         output_named_data: bool,
     ) -> None:
-        outputter._output_individual_json(data, resource_name)
-        _write_named_data(
-            outputter,
-            model=model,
-            data=data,
-            resource_name=resource_name,
-            output_named_data=output_named_data,
-            merged=False,
+        from .output_helpers import is_named_model
+
+        name_data = (
+            _collect_name_data(outputter, model, data)
+            if output_named_data and is_named_model(model)
+            else {}
         )
+        canonical_ids = {str(id_): id_ for id_ in data}
+        for name, named in name_data.items():
+            if name in canonical_ids:
+                raise ValueError(
+                    f'Split JSON resource {resource_name!r} name {name!r} '
+                    f'collides with canonical ID {canonical_ids[name]!r}; '
+                    f'named IDs {sorted(named.data)!r}'
+                )
+        outputter._output_individual_json(data, resource_name)
+        if name_data:
+            outputter._output_named_json(name_data, resource_name)
 
 
 @register_json_format

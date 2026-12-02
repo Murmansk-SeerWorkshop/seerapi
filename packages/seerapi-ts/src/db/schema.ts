@@ -16,6 +16,21 @@ export const activityType = sqliteTable("activity_type", {
 	id: integer().primaryKey(),
 });
 
+export const autocardElementType = sqliteTable("autocard_element_type", {
+	id: integer().primaryKey(),
+	name: text().notNull(),
+});
+
+export const autocardCardtype = sqliteTable("autocard_cardtype", {
+	id: integer().primaryKey(),
+	name: text().notNull(),
+});
+
+export const autocardField = sqliteTable("autocard_field", {
+	id: integer().primaryKey(),
+	name: text().notNull(),
+});
+
 export const battleEffectType = sqliteTable("battle_effect_type", {
 	id: integer().primaryKey(),
 	name: text().notNull(),
@@ -24,6 +39,151 @@ export const battleEffectType = sqliteTable("battle_effect_type", {
 export const resistanceCategory = sqliteTable("resistance_category", {
 	id: integer().primaryKey(),
 	name: text().notNull(),
+});
+
+export const buffType = sqliteTable("buff_type", {
+	id: integer().primaryKey(),
+});
+
+export const dango = sqliteTable("dango", {
+	id: integer().primaryKey(),
+	describe: text().notNull(),
+	gene: text().notNull(),
+	grade: integer().notNull(),
+	name: text().notNull(),
+	petId: integer("pet_id").notNull(),
+	skin: text().notNull(),
+	value: integer().notNull(),
+});
+
+export const dangoAction = sqliteTable("dango_action", {
+	id: integer().primaryKey(),
+	action: text().notNull(),
+	actionTeam: integer("action_team").notNull(),
+	dangoId: customType({ dataType: () => 'JSON' })("dango_id"),
+	describ: text().notNull(),
+	limitDango: integer("limit_dango").notNull(),
+	limitType: integer("limit_type").notNull(),
+	value: integer().notNull(),
+});
+
+export const dangoGene = sqliteTable("dango_gene", {
+	id: integer().primaryKey(),
+	geneId: integer("gene_id").notNull(),
+	name: text().notNull(),
+	skinbaby: text().notNull(),
+	skinteen: text().notNull(),
+	value: integer().notNull(),
+});
+
+export const dangoGold = sqliteTable("dango_gold", {
+	id: integer().primaryKey(),
+	dangoGold: integer("dango_gold").notNull(),
+	dangoNumMax: integer("dango_num_max").notNull(),
+	dangoNumMix: integer("dango_num_mix").notNull(),
+});
+
+export const dangoGuide = sqliteTable("dango_guide", {
+	id: integer().primaryKey(),
+	dangoMovie: text("dango_movie").notNull(),
+	describe: text().notNull(),
+	reward: text().notNull(),
+	titile: text().notNull(),
+	type: integer().notNull(),
+});
+
+export const dangoHouse = sqliteTable("dango_house", {
+	id: integer().primaryKey(),
+	limitCost: integer("limit_cost").notNull(),
+	name: text().notNull(),
+	roomId: integer("room_id").notNull(),
+});
+
+export const dangoLevel = sqliteTable("dango_level", {
+	id: integer().primaryKey(),
+	benefit1: integer().notNull(),
+	benefit2: integer().notNull(),
+	benefit3: integer().notNull(),
+	dangoTask: customType({ dataType: () => 'JSON' })("dango_task"),
+	describe1: text().notNull(),
+	describe2: text().notNull(),
+	describe3: text().notNull(),
+	minorNum: integer("minor_num").notNull(),
+	reward: integer().notNull(),
+	taskNum: integer("task_num").notNull(),
+});
+
+export const dangoShop = sqliteTable("dango_shop", {
+	id: integer().primaryKey(),
+	newMsglogId: integer("new_msglog_id").notNull(),
+	price: integer().notNull(),
+	describe1: text().notNull(),
+	describe2: text().notNull(),
+	forever: integer().notNull(),
+	limit: integer().notNull(),
+	quantity: integer().notNull(),
+	rewardinfo: text().notNull(),
+	shopType1: integer("shop_type1").notNull(),
+	shopType2: integer("shop_type2").notNull(),
+	title: text().notNull(),
+	userinfo: integer().notNull(),
+	value: integer().notNull(),
+});
+
+export const dangoSlot = sqliteTable("dango_slot", {
+	id: integer().primaryKey(),
+	name: text().notNull(),
+	petId: integer("pet_id").notNull(),
+	value: integer().notNull(),
+});
+
+export const dangoStory = sqliteTable("dango_story", {
+	id: integer().primaryKey(),
+	dangoId: integer("dango_id").notNull(),
+	dangoTask: integer("dango_task").notNull(),
+	describe: text().notNull(),
+});
+
+export const dangoTask = sqliteTable("dango_task", {
+	id: integer().primaryKey(),
+	newMsglogId: integer("new_msglog_id").notNull(),
+	describe: text().notNull(),
+	limit: integer().notNull(),
+	planet: text().notNull(),
+	rewardinfo: integer().notNull(),
+	taskSkin: text("task_skin").notNull(),
+	taskTeam: integer("task_team").notNull(),
+	tasktype: integer().notNull(),
+	time: integer().notNull(),
+	title: text().notNull(),
+	value: integer().notNull(),
+});
+
+export const dangoChess = sqliteTable("dango_chess", {
+	id: integer().primaryKey(),
+	guideCard: text("guide_card").notNull(),
+	cardid: text().notNull(),
+	chapterid: integer().notNull(),
+	dangoId: integer("dango_id").notNull(),
+	firstreward: text().notNull(),
+	stageid: integer().notNull(),
+	starttime: text().notNull(),
+});
+
+export const dangoChessStage = sqliteTable("dango_chess_stage", {
+	id: integer().primaryKey(),
+	chapterid: integer().notNull(),
+	hangid: integer().notNull(),
+	lieid1: integer().notNull(),
+	lieid2: integer().notNull(),
+	lieid3: integer().notNull(),
+	lieid4: integer().notNull(),
+	lieid5: integer().notNull(),
+	lieid6: integer().notNull(),
+	lieid7: integer().notNull(),
+	lieid8: integer().notNull(),
+	lieid9: integer().notNull(),
+	stageid: integer().notNull(),
 });
 
 export const avatarHead = sqliteTable("avatar_head", {
@@ -95,6 +255,10 @@ export const errorCode = sqliteTable("error_code", {
 	id: integer().primaryKey(),
 	name: text().notNull(),
 	message: text().notNull(),
+});
+
+export const fieldEffectType = sqliteTable("field_effect_type", {
+	id: integer().primaryKey(),
 });
 
 export const glossaryEntry = sqliteTable("glossary_entry", {
@@ -219,6 +383,7 @@ export const pet = sqliteTable("pet", {
 	peakPoolId: integer("peak_pool_id").references(() => peakPool.id),
 	peakExpertPoolId: integer("peak_expert_pool_id").references(() => peakExpertPool.id),
 	peakPoolVoteId: integer("peak_pool_vote_id").references(() => peakPoolVote.id),
+	peakCostPoolId: integer("peak_cost_pool_id").references(() => peakCostPool.id),
 });
 
 export const petClass = sqliteTable("pet_class", {
@@ -374,6 +539,14 @@ export const peakSeason = sqliteTable("peak_season", {
 	endTime: numeric("end_time").notNull(),
 });
 
+export const peakCostPool = sqliteTable("peak_cost_pool", {
+	id: integer().primaryKey(),
+	cost: integer().notNull(),
+	name: text().notNull(),
+	startTime: numeric("start_time").notNull(),
+	endTime: numeric("end_time").notNull(),
+});
+
 export const peakPool = sqliteTable("peak_pool", {
 	id: integer().primaryKey(),
 	count: integer().notNull(),
@@ -394,6 +567,224 @@ export const peakPoolVote = sqliteTable("peak_pool_vote", {
 	endTime: numeric("end_time").notNull(),
 	count: integer().notNull(),
 	subkey: integer().notNull(),
+});
+
+export const renderAssetManifest = sqliteTable("render_asset_manifest", {
+	assetKind: text("asset_kind").notNull(),
+	assetKey: text("asset_key").notNull(),
+	sha256: text().notNull(),
+	releaseRevision: text("release_revision").notNull(),
+	available: numeric().notNull(),
+	source: text().notNull(),
+	updatedAt: real("updated_at").notNull(),
+},
+(table) => [primaryKey({ columns: [table.assetKind, table.assetKey], name: "render_asset_manifest_pk"}),
+]);
+
+export const sign = sqliteTable("sign", {
+	id: integer().primaryKey(),
+	name: text().notNull(),
+	desc: text(),
+	sort: integer().notNull(),
+	isShowNum: numeric("is_show_num").notNull(),
+	numDes: text("num_des"),
+});
+
+export const somuaAchievement = sqliteTable("somua_achievement", {
+	id: integer().primaryKey(),
+	condition: integer().notNull(),
+	desc: text().notNull(),
+	icon: integer().notNull(),
+	name: text().notNull(),
+	type: integer().notNull(),
+});
+
+export const somuaBasicAttribute = sqliteTable("somua_basic_attribute", {
+	id: integer().primaryKey(),
+	attackRatio: integer("attack_ratio").notNull(),
+	attackValue: integer("attack_value").notNull(),
+	bodyRatio: integer("body_ratio").notNull(),
+	criticalChance: integer("critical_chance").notNull(),
+	criticalDamageRatio: integer("critical_damage_ratio").notNull(),
+	defenseRatio: integer("defense_ratio").notNull(),
+	healthValue: integer("health_value").notNull(),
+	knockRatio: integer("knock_ratio").notNull(),
+	speedValue: integer("speed_value").notNull(),
+});
+
+export const somuaDispatch = sqliteTable("somua_dispatch", {
+	id: integer().primaryKey(),
+	award: text().notNull(),
+	bonus1: text().notNull(),
+	bonus2: text().notNull(),
+	bonus3: text().notNull(),
+	name: text().notNull(),
+	tasktype: integer().notNull(),
+	value: integer().notNull(),
+});
+
+export const somuaEntry = sqliteTable("somua_entry", {
+	id: integer().primaryKey(),
+	desc: text().notNull(),
+	name: text().notNull(),
+	rarity: integer().notNull(),
+	type: integer().notNull(),
+	value1: integer().notNull(),
+	value2: integer().notNull(),
+	value3: integer().notNull(),
+	value4: integer().notNull(),
+	value5: integer().notNull(),
+	value6: integer().notNull(),
+});
+
+export const somuaGene = sqliteTable("somua_gene", {
+	id: integer().primaryKey(),
+	foodid: integer().notNull(),
+	gene: text().notNull(),
+	rarity: integer().notNull(),
+	shopId: integer("shop_id").notNull(),
+	skinbaby: text().notNull(),
+	skinteen: text().notNull(),
+	sort: integer().notNull(),
+});
+
+export const somuaHouse = sqliteTable("somua_house", {
+	id: integer().primaryKey(),
+	limitCost: integer("limit_cost").notNull(),
+	name: text().notNull(),
+	roomId: integer("room_id").notNull(),
+});
+
+export const somuaKeeper = sqliteTable("somua_keeper", {
+	id: integer().primaryKey(),
+	benefit1: integer().notNull(),
+	benefit2: integer().notNull(),
+	benefit3: integer().notNull(),
+	benefit4: integer().notNull(),
+	benefit5: integer().notNull(),
+	benefit6: integer().notNull(),
+	benefit7: integer().notNull(),
+	dangoGold: integer("dango_gold").notNull(),
+	dangoTask: text("dango_task").notNull(),
+	describe1: text().notNull(),
+	describe2: text().notNull(),
+	describe3: text().notNull(),
+	minorNum: integer("minor_num").notNull(),
+	reward: text().notNull(),
+	storeMax: integer("store_max").notNull(),
+	taskNum: integer("task_num").notNull(),
+});
+
+export const somuaModel = sqliteTable("somua_model", {
+	id: integer().primaryKey(),
+	addonPool: text("addon_pool").notNull(),
+	addonPoolSp: text("addon_pool_sp").notNull(),
+	attackMode: integer("attack_mode").notNull(),
+	attackModeSp: integer("attack_mode_sp").notNull(),
+	describe: text().notNull(),
+	isBack: integer("is_back").notNull(),
+	isBody: integer("is_body").notNull(),
+	isEar: integer("is_ear").notNull(),
+	isExpression: integer("is_expression").notNull(),
+	isHand: integer("is_hand").notNull(),
+	isHead: integer("is_head").notNull(),
+	isSurrounding: integer("is_surrounding").notNull(),
+	isTail: integer("is_tail").notNull(),
+	isTopwear: integer("is_topwear").notNull(),
+	mainAtt: text("main_att").notNull(),
+	name: text().notNull(),
+	naturePool: text("nature_pool").notNull(),
+	petId: integer("pet_id").notNull(),
+	season: text().notNull(),
+});
+
+export const somuaRanking = sqliteTable("somua_ranking", {
+	id: integer().primaryKey(),
+	icon: integer().notNull(),
+	isFalling: integer("is_falling").notNull(),
+	level: text().notNull(),
+	minscore: text().notNull(),
+	name: text().notNull(),
+	phase: integer().notNull(),
+});
+
+export const somuaShop = sqliteTable("somua_shop", {
+	id: integer().primaryKey(),
+	newMsglogId: integer("new_msglog_id").notNull(),
+	price: integer().notNull(),
+	describe1: text().notNull(),
+	describe2: text().notNull(),
+	forever: integer().notNull(),
+	limit: integer().notNull(),
+	limitType: integer("limit_type").notNull(),
+	quantity: integer().notNull(),
+	rewardinfo: text().notNull(),
+	shopType1: integer("shop_type1").notNull(),
+	title: text().notNull(),
+	userinfo: integer().notNull(),
+	value: integer().notNull(),
+});
+
+export const somuaStatusEffect = sqliteTable("somua_status_effect", {
+	id: integer().primaryKey(),
+	fxOnGet: text("fx_on_get").notNull(),
+	fxOnLoad: text("fx_on_load").notNull(),
+	fxOnTrig: text("fx_on_trig").notNull(),
+	icon: integer().notNull(),
+	maxStack: integer("max_stack").notNull(),
+	stackRule: text("stack_rule").notNull(),
+	statusDesc: text("status_desc").notNull(),
+	statusName: text("status_name").notNull(),
+	type: integer().notNull(),
+	valueRule: text("value_rule").notNull(),
+});
+
+export const somuaTask = sqliteTable("somua_task", {
+	id: integer().primaryKey(),
+	describe: text().notNull(),
+	group: integer().notNull(),
+	period: integer().notNull(),
+	rewardinfo: text().notNull(),
+	season: integer().notNull(),
+	tasktype: integer().notNull(),
+	value: integer().notNull(),
+});
+
+export const somuaTutorial = sqliteTable("somua_tutorial", {
+	id: integer().primaryKey(),
+	img: text().notNull(),
+	module: text().notNull(),
+	page: integer().notNull(),
+	txt: text().notNull(),
+});
+
+export const somuaWeapon = sqliteTable("somua_weapon", {
+	id: integer().primaryKey(),
+	fxOnHit: text("fx_on_hit").notNull(),
+	prefab: text().notNull(),
+	shape: integer().notNull(),
+	type: integer().notNull(),
+});
+
+export const somuaFilter = sqliteTable("somua_filter", {
+	id: integer().primaryKey(),
+	category: integer().notNull(),
+	entrys: text().notNull(),
+	icon: text().notNull(),
+	mutual: text().notNull(),
+	name: text().notNull(),
+});
+
+export const unresolvedPetReference = sqliteTable("unresolved_pet_reference", {
+	id: integer().primaryKey(),
+	ownerResource: text("owner_resource").notNull(),
+	ownerId: integer("owner_id").notNull(),
+	targetPetId: integer("target_pet_id").notNull(),
+	sourceFile: text("source_file").notNull(),
+	sourceField: text("source_field").notNull(),
+	sourceJson: text("source_json").notNull(),
+	sourceSha256: text("source_sha256").notNull(),
+	reason: text().notNull(),
 });
 
 export const eidEffectInUse = sqliteTable("eid_effect_in_use", {
@@ -428,11 +819,57 @@ export const activity = sqliteTable("activity", {
 	typeId: integer("type_id").notNull().references(() => activityType.id),
 });
 
+export const autocard = sqliteTable("autocard", {
+	id: integer().primaryKey(),
+	name: text().notNull(),
+	description: text().notNull(),
+	level: integer().notNull(),
+	cost: integer().notNull(),
+	isToken: numeric("is_token").notNull(),
+	attack: integer(),
+	health: integer(),
+	isAwakened: numeric("is_awakened").notNull(),
+	typeId: integer("type_id").notNull().references(() => autocardCardtype.id),
+	elementTypeId: integer("element_type_id").notNull().references(() => autocardElementType.id),
+	awakenCardId: integer("awaken_card_id").references((): AnySQLiteColumn => autocard.id),
+});
+
+export const autocardFieldBuff = sqliteTable("autocard_field_buff", {
+	name: text().notNull(),
+	description: text().notNull(),
+	openTurn: integer("open_turn").notNull(),
+	id: integer().primaryKey(),
+	stage: integer().notNull(),
+	fieldId: integer("field_id").notNull().references(() => autocardField.id),
+});
+
+export const autocardRole = sqliteTable("autocard_role", {
+	id: integer().primaryKey(),
+	name: text().notNull(),
+	description: text().notNull(),
+	health: integer().notNull(),
+	skillDesc: text("skill_desc").notNull(),
+	isPassiveSkill: numeric("is_passive_skill").notNull(),
+	skillCost: integer("skill_cost"),
+	skillGameLimit: integer("skill_game_limit"),
+	skillRoundLimit: integer("skill_round_limit"),
+	elementTypeId: integer("element_type_id").notNull().references(() => autocardElementType.id),
+});
+
 export const battleEffect = sqliteTable("battle_effect", {
 	id: integer().primaryKey(),
 	name: text().notNull(),
 	desc: text().notNull(),
 	resistanceId: integer("resistance_id").references(() => resistanceCategory.id),
+});
+
+export const buff = sqliteTable("buff", {
+	id: integer().primaryKey(),
+	desc: text().notNull(),
+	tag: text().notNull(),
+	descTag: text("desc_tag"),
+	icon: customType({ dataType: () => 'JSON' })().notNull(),
+	typeId: integer("type_id").notNull().references(() => buffType.id),
 });
 
 export const elementtyperelationorm = sqliteTable("elementtyperelationorm", {
@@ -450,6 +887,13 @@ export const elementTypeCombination = sqliteTable("element_type_combination", {
 	primaryId: integer("primary_id").notNull().references(() => elementType.id),
 	secondaryId: integer("secondary_id").references(() => elementType.id),
 	isDouble: numeric("is_double").notNull(),
+});
+
+export const fieldEffect = sqliteTable("field_effect", {
+	id: integer().primaryKey(),
+	name: text().notNull(),
+	desc: text().notNull(),
+	typeId: integer("type_id").notNull().references(() => fieldEffectType.id),
 });
 
 export const glossaryentrylink = sqliteTable("glossaryentrylink", {
@@ -504,6 +948,63 @@ export const petArchiveStoryEntry = sqliteTable("pet_archive_story_entry", {
 	bookId: integer("book_id").notNull().references(() => petArchiveStoryBook.id),
 });
 
+export const petSpecialEffect = sqliteTable("pet_special_effect", {
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	effectKey: text("effect_key").notNull(),
+	glossaryId: integer("glossary_id").references(() => glossaryEntry.id),
+	statusId: integer("status_id"),
+	name: text().notNull(),
+	description: text(),
+	sortId: integer("sort_id"),
+	sortKind: text("sort_kind").notNull(),
+	primaryRule: text("primary_rule").notNull(),
+	updatedAt: real("updated_at").notNull(),
+},
+(table) => [primaryKey({ columns: [table.petId, table.effectKey], name: "pet_special_effect_pk"}),
+]);
+
+export const petSpecialEffectSource = sqliteTable("pet_special_effect_source", {
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	effectKey: text("effect_key").notNull(),
+	sourceKind: text("source_kind").notNull(),
+	sourceId: integer("source_id").notNull(),
+	resolutionRule: text("resolution_rule").notNull(),
+	sourceDetail: text("source_detail"),
+	updatedAt: real("updated_at").notNull(),
+},
+(table) => [primaryKey({ columns: [table.petId, table.effectKey, table.sourceKind, table.sourceId, table.resolutionRule], name: "pet_special_effect_source_pk"}),
+]);
+
+export const petSpecialEffectIssue = sqliteTable("pet_special_effect_issue", {
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	effectName: text("effect_name").notNull(),
+	candidateKind: text("candidate_kind").notNull(),
+	candidateId: integer("candidate_id").notNull(),
+	reason: text().notNull(),
+	context: text(),
+	updatedAt: real("updated_at").notNull(),
+},
+(table) => [primaryKey({ columns: [table.petId, table.effectName, table.candidateKind, table.candidateId, table.reason], name: "pet_special_effect_issue_pk"}),
+]);
+
+export const petSoulmarkDisplayAddition = sqliteTable("pet_soulmark_display_addition", {
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	displayId: integer("display_id").notNull(),
+	description: text().notNull(),
+	analyzeDescription: text("analyze_description"),
+	formattingAdjustment: text("formatting_adjustment"),
+	intensified: numeric().notNull(),
+	intensifiedToId: integer("intensified_to_id"),
+	isAdv: numeric("is_adv").notNull(),
+	pveEffective: numeric("pve_effective"),
+	tagsJson: text("tags_json").notNull(),
+	displayOrder: integer("display_order").notNull(),
+	source: text().notNull(),
+	updatedAt: real("updated_at").notNull(),
+},
+(table) => [primaryKey({ columns: [table.petId, table.displayId], name: "pet_soulmark_display_addition_pk"}),
+]);
+
 export const skilleffecttypetaglink = sqliteTable("skilleffecttypetaglink", {
 	effectId: integer("effect_id").notNull().references(() => skillEffectType.id),
 	tagId: integer("tag_id").notNull().references(() => skillEffectTypeTag.id),
@@ -535,6 +1036,15 @@ export const natureAttr = sqliteTable("nature_attr", {
 	percent: numeric().notNull(),
 	id: integer().primaryKey().references(() => nature.id),
 	total: numeric().notNull(),
+});
+
+export const signSubitem = sqliteTable("sign_subitem", {
+	subitemId: integer("subitem_id").notNull(),
+	name: text(),
+	desc: text(),
+	iconSubid: integer("icon_subid"),
+	id: integer().primaryKey(),
+	signId: integer("sign_id").notNull().references(() => sign.id),
 });
 
 export const achievement = sqliteTable("achievement", {
@@ -718,6 +1228,8 @@ export const equip = sqliteTable("equip", {
 	id: integer().primaryKey().references(() => item.id),
 	name: text().notNull(),
 	speed: real(),
+	xPosition: integer("x_position").notNull(),
+	yPosition: integer("y_position").notNull(),
 	partTypeId: integer("part_type_id").notNull().references(() => equipType.id),
 	suitId: integer("suit_id").references(() => suit.id),
 	bonusId: integer("bonus_id").references(() => equipBonus.id),
@@ -767,9 +1279,21 @@ export const soulmarktaglink = sqliteTable("soulmarktaglink", {
 (table) => [primaryKey({ columns: [table.soulmarkId, table.tagId], name: "soulmarktaglink_pk"}),
 ]);
 
+export const petSoulmarkDisplay = sqliteTable("pet_soulmark_display", {
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	soulmarkId: integer("soulmark_id").notNull().references(() => soulmark.id),
+	rootSoulmarkId: integer("root_soulmark_id").notNull().references(() => soulmark.id),
+	displayOrder: integer("display_order").notNull(),
+	displayKind: text("display_kind").notNull(),
+	updatedAt: real("updated_at").notNull(),
+},
+(table) => [primaryKey({ columns: [table.petId, table.soulmarkId], name: "pet_soulmark_display_pk"}),
+]);
+
 export const skillStone = sqliteTable("skill_stone", {
 	id: integer().primaryKey(),
 	name: text().notNull(),
+	moveName: text("move_name"),
 	rank: integer().notNull(),
 	power: integer().notNull(),
 	maxPp: integer("max_pp").notNull(),
@@ -822,8 +1346,21 @@ export const skill = sqliteTable("skill", {
 export const skillStoneEffect = sqliteTable("skill_stone_effect", {
 	id: integer().primaryKey(),
 	innerId: integer("inner_id").notNull(),
-	prob: real().notNull(),
+	prob: real(),
 	skillStoneId: integer("skill_stone_id").notNull().references(() => skillStone.id),
+});
+
+export const factor = sqliteTable("factor", {
+	id: integer().primaryKey().references(() => item.id),
+	name: text().notNull(),
+	petLimit: numeric("pet_limit").notNull(),
+	petConsume: integer("pet_consume").notNull(),
+	skillConsume: integer("skill_consume"),
+	soulmarkConsume: integer("soulmark_consume"),
+	needPetId: integer("need_pet_id").references(() => pet.id),
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	skillId: integer("skill_id").references(() => skill.id),
+	soulmarkId: integer("soulmark_id").references(() => soulmark.id),
 });
 
 export const skillinpetorm = sqliteTable("skillinpetorm", {
@@ -864,5 +1401,58 @@ export const skillmintmarklink = sqliteTable("skillmintmarklink", {
 	mintmarkId: integer("mintmark_id").notNull().references(() => mintmark.id),
 },
 (table) => [primaryKey({ columns: [table.skillId, table.mintmarkId], name: "skillmintmarklink_pk"}),
+]);
+
+export const factorDesign = sqliteTable("factor_design", {
+	id: integer().primaryKey(),
+	timeValue: integer("time_value"),
+	progressValue: integer("progress_value"),
+	failTimes: integer("fail_times"),
+	achievementId: integer("achievement_id").references(() => achievement.id),
+	rewardId: integer("reward_id").notNull().references(() => factor.id),
+	mintmarkRewardId: integer("mintmark_reward_id").references(() => mintmark.id),
+});
+
+export const factorDesignDifficulty = sqliteTable("factor_design_difficulty", {
+	id: integer().primaryKey(),
+	level: text().notNull(),
+	rewardCount: integer("reward_count").notNull(),
+	designId: integer("design_id").notNull().references(() => factorDesign.id),
+	position: integer().notNull(),
+});
+
+export const factorDesignRule = sqliteTable("factor_design_rule", {
+	id: integer().primaryKey(),
+	tips: text().notNull(),
+	failTips: text("fail_tips").notNull(),
+	args: customType({ dataType: () => 'JSON' })().notNull(),
+	userInfo: customType({ dataType: () => 'JSON' })("user_info").notNull(),
+	designId: integer("design_id").notNull().references(() => factorDesign.id),
+	ruleId: integer("rule_id").notNull(),
+});
+
+export const factorDesignTask = sqliteTable("factor_design_task", {
+	id: integer().primaryKey(),
+	desc: text().notNull(),
+	isSinglePet: numeric("is_single_pet").notNull(),
+	difficultyId: integer("difficulty_id").notNull().references(() => factorDesignDifficulty.id),
+	position: integer().notNull(),
+	bossPetId: integer("boss_pet_id").notNull().references(() => pet.id),
+});
+
+export const factordesigndifficultyrulelink = sqliteTable("factordesigndifficultyrulelink", {
+	difficultyId: integer("difficulty_id").notNull().references(() => factorDesignDifficulty.id),
+	ruleId: integer("rule_id").notNull().references(() => factorDesignRule.id),
+	position: integer().notNull(),
+},
+(table) => [primaryKey({ columns: [table.difficultyId, table.ruleId], name: "factordesigndifficultyrulelink_pk"}),
+]);
+
+export const factordesigndifficultybannedpetlink = sqliteTable("factordesigndifficultybannedpetlink", {
+	difficultyId: integer("difficulty_id").notNull().references(() => factorDesignDifficulty.id),
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	position: integer().notNull(),
+},
+(table) => [primaryKey({ columns: [table.difficultyId, table.petId], name: "factordesigndifficultybannedpetlink_pk"}),
 ]);
 

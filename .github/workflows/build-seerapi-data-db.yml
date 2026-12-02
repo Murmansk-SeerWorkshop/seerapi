@@ -1,22 +1,61 @@
-name: Build IronsBot Data DB
+name: Build SeerAPI Data DB
 
 on:
   workflow_run:
     workflows: ["Sync Upstream"]
     types: [completed]
+  repository_dispatch:
+    types: [api-data-published]
   push:
     branches: [main]
     paths:
       - "scripts/build_seerapi_data_db.py"
       - "scripts/build_new_content_index.py"
+      - "scripts/backfill_autocard_chip_baseline.py"
+      - "scripts/config_package_sources.py"
+      - "scripts/pet_form_sources.py"
+      - "scripts/autocard_asset_manifest.py"
+      - "scripts/autocard_sources.py"
+      - "scripts/new_content_index_*.py"
+      - "scripts/new_content_field_changes.py"
+      - "scripts/official_preview_cycle.py"
+      - "scripts/preview_cycle_*.py"
+      - "scripts/maintenance_*.py"
+      - "scripts/preview_window_dll.py"
+      - "scripts/client_effect_sources.py"
+      - "scripts/client_effect_asset_requests.py"
+      - "scripts/status_icon_asset_requests.py"
+      - "scripts/client_effect_predicates.py"
+      - "scripts/release_*.py"
+      - "packages/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "scripts/check_api_data_publication.py"
+      - "scripts/effect_icon_*.py"
+      - "scripts/render_flash_mount_images.py"
+      - "scripts/finalize_render_asset_manifest.py"
+      - "scripts/render_asset_manifest_build.py"
+      - "scripts/render_asset_repository.py"
+      - ".github/actions/setup-ffdec/action.yml"
       - ".github/workflows/build-seerapi-data-db.yml"
   schedule:
     - cron: "5,35 * * * *"
+    - cron: "0 18 * * 5"
   workflow_dispatch:
     inputs:
       force:
         type: boolean
         description: "Force rebuild even when api-data release is unchanged"
+        required: false
+        default: false
+      full_effect_icon_refresh:
+        type: boolean
+        description: "Verify every effect icon source before rebuilding the cache"
+        required: false
+        default: false
+      rebuild_weekly_index:
+        type: boolean
+        description: "Rebuild this week's new-content index from the prior-cycle snapshot"
         required: false
         default: false
 
@@ -30,13 +69,36 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       skip: ${{ steps.source_check.outputs.skip }}
+      full_effect_icon_refresh: ${{ steps.source_check.outputs.full_effect_icon_refresh }}
+      blocked: ${{ steps.source_check.outputs.blocked }}
+      config_source: ${{ steps.source_check.outputs.config_source }}
+      published_source: ${{ steps.source_check.outputs.published_source }}
+      defer: "false"
+      preview_cycle_start: ${{ steps.preview_cycle.outputs.preview_cycle_start }}
+      preview_cycle_end: ${{ steps.preview_cycle.outputs.preview_cycle_end }}
+      preview_manifest_version: ${{ steps.preview_cycle.outputs.preview_manifest_version }}
+      preview_dll_hash: ${{ steps.preview_cycle.outputs.preview_dll_hash }}
+      preview_dll_sha256: ${{ steps.preview_cycle.outputs.preview_dll_sha256 }}
+      status_predicates: ${{ steps.preview_cycle.outputs.status_predicates }}
+      preview_ui_hash: ${{ steps.preview_cycle.outputs.preview_ui_hash }}
+      maintenance_start: ${{ steps.source_check.outputs.maintenance_start }}
+      maintenance_end: ${{ steps.source_check.outputs.maintenance_end }}
+      maintenance_source: ${{ steps.source_check.outputs.maintenance_source }}
+      maintenance_notice_id: ${{ steps.source_check.outputs.maintenance_notice_id }}
+      maintenance_cycle_id: ${{ steps.source_check.outputs.maintenance_cycle_id }}
+      maintenance_status: ${{ steps.source_check.outputs.maintenance_status }}
       remote_sha: ${{ steps.source_check.outputs.remote_sha }}
+      api_data_asset_id: ${{ steps.source_check.outputs.api_data_asset_id }}
+      expected_api_data_sha: ${{ steps.source_check.outputs.expected_api_data_sha }}
       remote_partner_sha: ${{ steps.source_check.outputs.remote_partner_sha }}
       remote_item_catalog_sha: ${{ steps.source_check.outputs.remote_item_catalog_sha }}
       remote_special_effect_status_sha: ${{ steps.source_check.outputs.remote_special_effect_status_sha }}
       remote_config_package_version: ${{ steps.source_check.outputs.remote_config_package_version }}
       remote_config_package_manifest_sha: ${{ steps.source_check.outputs.remote_config_package_manifest_sha }}
+      remote_default_package_version: ${{ steps.source_check.outputs.remote_default_package_version }}
+      pipeline_state_sha: ${{ steps.pipeline_state_ref.outputs.sha }}
       build_sha: ${{ steps.build_ref.outputs.sha }}
+      generator_fingerprint: ${{ steps.source_check.outputs.generator_fingerprint }}
 
     steps:
       - name: Checkout
@@ -45,6 +107,26 @@ jobs:
           ref: main
           fetch-depth: 0
 
+      - name: Require migrated pipeline checkpoint
+        run: |
+          set -euo pipefail
+          git ls-remote --exit-code --heads origin refs/heads/pipeline-state >/dev/null || {
+            echo "::error::Publish the verified original pipeline-state seed before enabling this workflow. No build or release was attempted."
+            exit 1
+          }
+
+      - name: Restore verified pipeline checkpoint
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/pipeline-state@cccb759837236ebbf810215b1416f9bcc4a7ed36
+        with:
+          mode: restore
+
+      - name: Record planned checkpoint revision
+        id: pipeline_state_ref
+        run: |
+          state_sha="$(cat "$(git rev-parse --git-path pipeline-state-base)")"
+          test -n "$state_sha"
+          echo "sha=$state_sha" >> "$GITHUB_OUTPUT"
+
       - name: Record build revision
         id: build_ref
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -52,32 +134,90 @@ jobs:
       - name: Check data source changes
         id: source_check
         env:
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force == true }}
-          PARTNER_CONTRACTS_URL: https://raw.githubusercontent.com/Murmansk-Seer/config-sources/main/unity/partner_contracts.json
-          UNITY_ITEM_CATALOG_URL: https://raw.githubusercontent.com/Murmansk-Seer/config-sources/main/unity/itemsOptimizeCatItems17.json
-          SPECIAL_EFFECT_STATUS_URL: https://raw.githubusercontent.com/Murmansk-Seer/config-sources/main/unity/signIconFight.json
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && (inputs.force == true || inputs.rebuild_weekly_index == true) }}
+          FULL_EFFECT_ICON_REFRESH: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 18 * * 5') || (github.event_name == 'workflow_dispatch' && inputs.full_effect_icon_refresh == true) }}
+          DISPATCHED_API_DATA_SHA: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha256 || '' }}
+          DISPATCHED_SOURCE_COMMIT: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.source_commit || '' }}
           CONFIG_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/
+          DEFAULT_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/DefaultPackage/
+          FLASH_MOUNT_ASSET_BASE_URL: https://seer.61.com/resource/item/cloth/swf
         run: |
-          set -e
-          remote_sha="$(
-            curl -fsSL https://github.com/Murmansk-Seer/api-data/releases/download/latest/seerapi-data.sqlite.sha256 \
-              | awk '{print $1}'
-          )"
-          remote_partner_sha="$(
-            curl -fsSL "${PARTNER_CONTRACTS_URL}" | sha256sum | awk '{print $1}'
-          )"
-          remote_item_catalog_sha="$(
-            curl -fsSL "${UNITY_ITEM_CATALOG_URL}" | sha256sum | awk '{print $1}'
-          )"
-          remote_special_effect_status_sha="$(
-            curl -fsSL "${SPECIAL_EFFECT_STATUS_URL}" | sha256sum | awk '{print $1}'
-          )"
+          set -euo pipefail
+          generator_fingerprint="$(python scripts/release_build_fingerprint.py)"
+          echo "generator_fingerprint=${generator_fingerprint}" >> "$GITHUB_OUTPUT"
+          previous_generator_fingerprint="$(cat .build-state/generator-fingerprint 2>/dev/null || true)"
+          if [ "${generator_fingerprint}" != "${previous_generator_fingerprint}" ]; then
+            FORCE=true
+            echo "Database generator changed; rebuild required."
+          fi
+          curl_retry=(
+            python scripts/http_fetch.py
+          )
+          python scripts/maintenance_cycle.py \
+            --state .build-state/maintenance-cycle.json \
+            --output .cache/official-packages/maintenance-cycle.json \
+            --github-output "$GITHUB_OUTPUT"
+          if ! cmp -s .build-state/maintenance-cycle.json .cache/official-packages/maintenance-cycle.json; then
+            FORCE=true
+            echo "Official maintenance batch changed; rebuilding content independently of preview windows."
+          fi
+          maintenance_start="$(python -c 'import json; print((json.load(open(".cache/official-packages/maintenance-cycle.json"))["current"] or {}).get("start", ""))')"
+          if [ "$(cat .build-state/maintenance-published-start 2>/dev/null || true)" != "${maintenance_start}" ]; then
+            FORCE=true
+          fi
+          release_info="$(python scripts/release_api_data_source.py resolve \
+            --metadata-output .cache/official-packages/api-data-release.json \
+            --github-output "$GITHUB_OUTPUT")"
+          read -r api_data_asset_id remote_sha <<< "${release_info}"
+          echo "Pinned api-data Release asset ${api_data_asset_id} (${remote_sha})"
+          expected_api_data_sha="${remote_sha}"
+          if [ "${GITHUB_EVENT_NAME}" = "repository_dispatch" ]; then
+            dispatched_sha="${DISPATCHED_API_DATA_SHA,,}"
+            if ! [[ "${dispatched_sha}" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "repository_dispatch payload sha256 must be a 64-character hexadecimal SHA256" >&2
+              exit 1
+            fi
+            if ! [[ "${DISPATCHED_SOURCE_COMMIT}" =~ ^[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$ ]]; then
+              echo "repository_dispatch payload source_commit must be a Git commit SHA" >&2
+              exit 1
+            fi
+            if [ "${remote_sha}" != "${dispatched_sha}" ]; then
+              echo "api-data latest checksum does not match repository_dispatch payload; waiting for the matching release asset" >&2
+              exit 1
+            fi
+            expected_api_data_sha="${dispatched_sha}"
+            echo "Accepted api-data-published event for ${DISPATCHED_SOURCE_COMMIT} (${expected_api_data_sha})"
+          fi
           config_package_version="$(
-            curl -fsSL "${CONFIG_PACKAGE_BASE_URL}PackageManifest_ConfigPackage.version?t=$(date +%s)"
+            "${curl_retry[@]}" "${CONFIG_PACKAGE_BASE_URL}PackageManifest_ConfigPackage.version?t=$(date +%s)"
           )"
+          if ! [[ "${config_package_version}" =~ ^[0-9]+$ ]]; then
+            echo "Unexpected ConfigPackage version: ${config_package_version}" >&2
+            exit 1
+          fi
+          python scripts/check_api_data_publication.py \
+            --official-version "${config_package_version}" \
+            --release-metadata .cache/official-packages/api-data-release.json \
+            --asset-id "${api_data_asset_id}" --sha256 "${remote_sha}" \
+            --config-output-dir .cache/official-packages/config-source
+          if grep -q '^blocked=true$' "$GITHUB_OUTPUT"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          remote_partner_sha="$(sha256sum .cache/official-packages/config-source/partner_contracts.json | awk '{print $1}')"
+          remote_item_catalog_sha="$(sha256sum .cache/official-packages/config-source/itemsOptimizeCatItems17.json | awk '{print $1}')"
+          remote_special_effect_status_sha="$(sha256sum .cache/official-packages/config-source/signIconFight.json | awk '{print $1}')"
+          mkdir -p .cache/official-packages/ConfigPackage
+          printf '%s' "${config_package_version}" > .cache/official-packages/ConfigPackage/PackageManifest_ConfigPackage.version
+          "${curl_retry[@]}" \
+            --output ".cache/official-packages/ConfigPackage/PackageManifest_ConfigPackage_${config_package_version}.bytes" \
+            "${CONFIG_PACKAGE_BASE_URL}PackageManifest_ConfigPackage_${config_package_version}.bytes"
           remote_config_package_manifest_sha="$(
-            curl -fsSL "${CONFIG_PACKAGE_BASE_URL}PackageManifest_ConfigPackage_${config_package_version}.bytes" \
-              | sha256sum | awk '{print $1}'
+            sha256sum ".cache/official-packages/ConfigPackage/PackageManifest_ConfigPackage_${config_package_version}.bytes" | awk '{print $1}'
+          )"
+          default_package_version="$(
+            "${curl_retry[@]}" "${DEFAULT_PACKAGE_BASE_URL}PackageManifest_DefaultPackage.version?t=$(date +%s)"
           )"
           previous_sha=""
           previous_partner_sha=""
@@ -85,6 +225,9 @@ jobs:
           previous_special_effect_status_sha=""
           previous_config_package_version=""
           previous_config_package_manifest_sha=""
+          previous_default_package_version=""
+          previous_preview_cycle_phase=""
+          current_preview_cycle_phase=""
           if [ -f .build-state/api-data-sha256 ]; then
             previous_sha="$(cat .build-state/api-data-sha256)"
           fi
@@ -103,110 +246,228 @@ jobs:
           if [ -f .build-state/config-package-version ]; then
             previous_config_package_version="$(cat .build-state/config-package-version)"
           fi
+          if [ -f .build-state/default-package-version ]; then
+            previous_default_package_version="$(cat .build-state/default-package-version)"
+          fi
+          if [ -f .build-state/preview-cycle-phase ]; then
+            previous_preview_cycle_phase="$(cat .build-state/preview-cycle-phase)"
+          fi
+          previous_preview_start=""
+          previous_preview_end=""
+          if [ -e .build-state/preview-cycle-start ]; then
+            previous_preview_start="$(cat .build-state/preview-cycle-start)"
+          fi
+          if [ -e .build-state/preview-cycle-end ]; then
+            previous_preview_end="$(cat .build-state/preview-cycle-end)"
+          fi
+          current_preview_cycle_phase="$(python scripts/preview_cycle_phase.py --checkpoint \
+            "${previous_preview_start}" "${previous_preview_end}")"
+          if [ "${current_preview_cycle_phase}" = unavailable ]; then
+            echo "Previous publication has no preview window; checkpoint phase=unavailable (no dates inferred)."
+          fi
 
-          echo "remote_sha=${remote_sha}" >> "$GITHUB_OUTPUT"
+          flash_mount_retry=false
+          if [ -s .build-state/flash-mount-image-pending-ids ]; then
+            while IFS= read -r mount_id; do
+              if ! [[ "${mount_id}" =~ ^[0-9]+$ ]]; then
+                continue
+              fi
+              status_code="$(
+                curl -L -sS --max-time 15 -o /dev/null -w '%{http_code}' \
+                  "${FLASH_MOUNT_ASSET_BASE_URL}/${mount_id}.swf" || true
+              )"
+              if [ "${status_code}" = "200" ]; then
+                flash_mount_retry=true
+                echo "Flash mount ${mount_id} is now available; rebuilding fallback PNGs."
+                break
+              fi
+            done < .build-state/flash-mount-image-pending-ids
+          fi
+
+          echo "expected_api_data_sha=${expected_api_data_sha}" >> "$GITHUB_OUTPUT"
+          echo "previous_sha=${previous_sha}" >> "$GITHUB_OUTPUT"
           echo "remote_partner_sha=${remote_partner_sha}" >> "$GITHUB_OUTPUT"
           echo "remote_item_catalog_sha=${remote_item_catalog_sha}" >> "$GITHUB_OUTPUT"
           echo "remote_special_effect_status_sha=${remote_special_effect_status_sha}" >> "$GITHUB_OUTPUT"
           echo "remote_config_package_version=${config_package_version}" >> "$GITHUB_OUTPUT"
           echo "remote_config_package_manifest_sha=${remote_config_package_manifest_sha}" >> "$GITHUB_OUTPUT"
+          echo "remote_default_package_version=${default_package_version}" >> "$GITHUB_OUTPUT"
+          echo "previous_config_package_version=${previous_config_package_version}" >> "$GITHUB_OUTPUT"
+          echo "flash_mount_retry=${flash_mount_retry}" >> "$GITHUB_OUTPUT"
 
-          if [ "${FORCE}" != "true" ] && [ "${GITHUB_EVENT_NAME}" != "push" ] && [ -n "${previous_sha}" ] && [ -n "${previous_partner_sha}" ] && [ -n "${previous_item_catalog_sha}" ] && [ -n "${previous_special_effect_status_sha}" ] && [ -n "${previous_config_package_version}" ] && [ -n "${previous_config_package_manifest_sha}" ] && [ "${remote_sha}" = "${previous_sha}" ] && [ "${remote_partner_sha}" = "${previous_partner_sha}" ] && [ "${remote_item_catalog_sha}" = "${previous_item_catalog_sha}" ] && [ "${remote_special_effect_status_sha}" = "${previous_special_effect_status_sha}" ] && [ "${config_package_version}" = "${previous_config_package_version}" ] && [ "${remote_config_package_manifest_sha}" = "${previous_config_package_manifest_sha}" ]; then
+          echo "full_effect_icon_refresh=${FULL_EFFECT_ICON_REFRESH}" >> "$GITHUB_OUTPUT"
+          if [ "${FORCE}" != "true" ] && [ "${FULL_EFFECT_ICON_REFRESH}" != "true" ] && [ "${GITHUB_EVENT_NAME}" != "push" ] && [ "${flash_mount_retry}" != "true" ] && [ -n "${previous_sha}" ] && [ -n "${previous_partner_sha}" ] && [ -n "${previous_item_catalog_sha}" ] && [ -n "${previous_special_effect_status_sha}" ] && [ -n "${previous_config_package_version}" ] && [ -n "${previous_config_package_manifest_sha}" ] && [ -n "${previous_default_package_version}" ] && [ -n "${current_preview_cycle_phase}" ] && [ "${current_preview_cycle_phase}" = "${previous_preview_cycle_phase}" ] && [ "${remote_sha}" = "${previous_sha}" ] && [ "${remote_partner_sha}" = "${previous_partner_sha}" ] && [ "${remote_item_catalog_sha}" = "${previous_item_catalog_sha}" ] && [ "${remote_special_effect_status_sha}" = "${previous_special_effect_status_sha}" ] && [ "${config_package_version}" = "${previous_config_package_version}" ] && [ "${remote_config_package_manifest_sha}" = "${previous_config_package_manifest_sha}" ] && [ "${default_package_version}" = "${previous_default_package_version}" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "api-data release, official ConfigPackage manifest, partner contracts, Unity item catalog, and special effect statuses are unchanged; skipping IronsBot DB build."
+            echo "api-data release, official ConfigPackage manifest, partner contracts, Unity item catalog, special effect statuses, and pending Flash mount availability are unchanged; skipping SeerAPI DB build."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
-            echo "Build required: force=${FORCE}, event=${GITHUB_EVENT_NAME}, api-data=${remote_sha}/${previous_sha:-none}, config-package-version=${config_package_version}/${previous_config_package_version:-none}, config-package-manifest=${remote_config_package_manifest_sha}/${previous_config_package_manifest_sha:-none}, partner-contracts=${remote_partner_sha}/${previous_partner_sha:-none}, unity-item-catalog=${remote_item_catalog_sha}/${previous_item_catalog_sha:-none}, special-effect-status=${remote_special_effect_status_sha}/${previous_special_effect_status_sha:-none}"
+            echo "Build required: force=${FORCE}, event=${GITHUB_EVENT_NAME}, flash-mount-retry=${flash_mount_retry}, api-data=${remote_sha}/${previous_sha:-none}, config-package-version=${config_package_version}/${previous_config_package_version:-none}, config-package-manifest=${remote_config_package_manifest_sha}/${previous_config_package_manifest_sha:-none}, partner-contracts=${remote_partner_sha}/${previous_partner_sha:-none}, unity-item-catalog=${remote_item_catalog_sha}/${previous_item_catalog_sha:-none}, special-effect-status=${remote_special_effect_status_sha}/${previous_special_effect_status_sha:-none}"
           fi
+
+      - name: Cache official ConfigPackage for build jobs
+        if: steps.source_check.outputs.skip != 'true'
+        env:
+          CONFIG_PACKAGE_VERSION: ${{ steps.source_check.outputs.remote_config_package_version }}
+          DEFAULT_PACKAGE_VERSION: ${{ steps.source_check.outputs.remote_default_package_version }}
+        run: |
+          set -euo pipefail
+          if ! [[ "${DEFAULT_PACKAGE_VERSION}" =~ ^[0-9]+$ ]]; then
+            echo "Unexpected DefaultPackage version: ${DEFAULT_PACKAGE_VERSION}" >&2
+            exit 1
+          fi
+          mkdir -p .cache/official-packages/DefaultPackage
+          printf '%s' "${DEFAULT_PACKAGE_VERSION}" > .cache/official-packages/DefaultPackage/PackageManifest_DefaultPackage.version
+          python scripts/http_fetch.py \
+            --output ".cache/official-packages/DefaultPackage/PackageManifest_DefaultPackage_${DEFAULT_PACKAGE_VERSION}.bytes" \
+            "https://newseer.61.com/Assets/StandaloneWindows64/DefaultPackage/PackageManifest_DefaultPackage_${DEFAULT_PACKAGE_VERSION}.bytes"
+          bundle_hash="$(python -c 'from pathlib import Path; from scripts.config_package_sources import parse_package_manifest; import os; version = os.environ["CONFIG_PACKAGE_VERSION"]; manifest = parse_package_manifest(Path(f".cache/official-packages/ConfigPackage/PackageManifest_ConfigPackage_{version}.bytes").read_bytes()); bundle = next((item for item in manifest.bundles if item.name == "pgame_configs_bytes"), None); bundle = bundle or (manifest.bundles[0] if len(manifest.bundles) == 1 else None); assert bundle is not None, "ConfigPackage bundle not found"; print(bundle.file_hash)')"
+          if ! [[ "${bundle_hash}" =~ ^[0-9a-fA-F]{32}$ ]]; then
+            echo "Unexpected ConfigPackage bundle hash: ${bundle_hash}" >&2
+            exit 1
+          fi
+          python scripts/http_fetch.py --md5 "${bundle_hash}" \
+            --output ".cache/official-packages/ConfigPackage/${bundle_hash}" \
+            "https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/${bundle_hash}"
+          printf '%s  %s\n' "${bundle_hash}" ".cache/official-packages/ConfigPackage/${bundle_hash}" | md5sum --check
+
+      - name: Upload official ConfigPackage cache
+        if: steps.source_check.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-config-package
+          path: .cache/official-packages
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Read official preview window from game DLL
+        id: preview_cycle
+        continue-on-error: true
+        if: steps.source_check.outputs.skip != 'true'
+        env:
+          SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR: .cache/official-packages
+        run: |
+          python -m pip install 'dnfile>=0.18,<1'
+          python scripts/official_preview_cycle.py \
+            --expected-version "${{ steps.source_check.outputs.remote_default_package_version }}" \
+            --github-output "$GITHUB_OUTPUT"
 
   render-effect-icon-cache:
     needs: plan
-    if: ${{ needs.plan.outputs.skip != 'true' }}
+    if: ${{ needs.plan.outputs.skip != 'true' && needs.plan.outputs.defer != 'true' }}
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: packages/solaris
     # Normal runs seed the last release and only repair missing or invalid
     # icons. A cold first release may need to render the full icon set.
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ needs.plan.outputs.build_sha }}
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - name: Install database build dependencies
+        run: >-
+          python -m pip install
+          -e packages/seerapi-models
+          -e packages/solaris
+          UnityPy Pillow pytest
+
+      - name: Verify effect artwork references before building the release
+        run: python -m pytest -q tests/test_pet_effect_reference_artwork.py
+
+      - name: Download official ConfigPackage cache
+        uses: actions/download-artifact@v4
         with:
-          distribution: "temurin"
-          java-version: "21"
-
-      - name: Install parser dependency
-        run: python -m pip install UnityPy Pillow
-
-      - name: Install FFDec SWF renderer
-        run: |
-          curl -fsSL \
-            -o /tmp/ffdec.zip \
-            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.2.1/ffdec_26.2.1.zip
-          echo "0333b56998a55bd83f4e0deb678a811fcdc45607582b4f5dd438309c8c3ad5ce  /tmp/ffdec.zip" \
-            | sha256sum --check
-          sudo mkdir -p /opt/ffdec
-          sudo unzip -q /tmp/ffdec.zip -d /opt/ffdec
-          test -f /opt/ffdec/ffdec.jar
+          name: official-config-package
+          path: .cache/official-packages
 
       - name: Restore previously published icon PNGs
         run: |
           mkdir -p .cache/effect-icon-png .previous
           previous_db=.previous/seerapi-data.sqlite
-          if ! curl --fail --location --retry 3 \
-            --output "${previous_db}" \
-            https://github.com/Murmansk-Seer/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite; then
-            # One release-cycle migration fallback. The old asset is only a
-            # seed; subsequent runs read seerapi-data-latest above.
-            curl --fail --location --retry 3 \
-              --output "${previous_db}" \
-              https://github.com/Murmansk-Seer/seerapi/releases/download/ironsbot-data-latest/ironsbot-data.sqlite || true
-          fi
+          python scripts/download_optional_cache.py \
+            https://github.com/Murmansk-SeerWorkshop/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite \
+            "${previous_db}"
           if [ -s "${previous_db}" ]; then
-            IRONSBOT_DATA_EFFECT_ICON_PNG_CACHE_DIR=.cache/effect-icon-png \
+            SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR=.cache/effect-icon-png \
               python scripts/build_seerapi_data_db.py \
                 --seed-effect-icon-cache "${previous_db}"
           else
             echo "No previous SeerAPI data release available; rendering the full icon cache."
           fi
 
-      - name: Render missing effect icon PNGs
+      - name: Plan effect icon PNG repairs
+        id: effect_icon_cache_plan
         env:
-          IRONSBOT_DATA_EFFECT_ICON_PNG_CACHE_DIR: .cache/effect-icon-png
-          IRONSBOT_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR: /opt/ffdec/ffdec.jar
+          SEERAPI_DATA_EFFECT_ICON_PREFER_FLASH: "0"
+          SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR: .cache/effect-icon-png
+          SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR: .cache/official-packages
+        run: |
+          refresh_args=()
+          if [ "${{ needs.plan.outputs.full_effect_icon_refresh }}" = "true" ]; then
+            refresh_args+=(--refresh-effect-icon-cache)
+          fi
+          python scripts/build_seerapi_data_db.py \
+            "${refresh_args[@]}" \
+            --plan-effect-icon-shard ${{ matrix.shard }} \
+            --effect-icon-shard-count 16 \
+            --export-effect-icon-cache-shard .artifacts/effect-icon-cache \
+            --effect-icon-shard-plan-output "$GITHUB_OUTPUT"
+
+      - name: Setup FFDec SWF renderer
+        if: steps.effect_icon_cache_plan.outputs.needs_render == 'true'
+        uses: ./.github/actions/setup-ffdec
+
+      - name: Render missing effect icon PNGs
+        if: steps.effect_icon_cache_plan.outputs.needs_render == 'true'
+        env:
+          SEERAPI_DATA_EFFECT_ICON_PREFER_FLASH: "0"
+          SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR: .cache/effect-icon-png
+          SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR: .cache/official-packages
+          SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR: /opt/ffdec/ffdec.jar
           # Some older animated soulmark SWFs need about 36 seconds for a
           # canonical sprite render. Keep two FFDec processes per runner so
           # their fallback render is not starved by Java process contention.
-          IRONSBOT_DATA_EFFECT_ICON_PNG_RENDER_WORKERS: "2"
-          IRONSBOT_DATA_EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS: "45"
-          IRONSBOT_DATA_EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS: "30"
+          SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_WORKERS: "2"
+          SEERAPI_DATA_EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS: "45"
+          SEERAPI_DATA_EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS: "30"
         run: |
           python scripts/build_seerapi_data_db.py \
-            --render-effect-icon-shard 0 \
-            --effect-icon-shard-count 1 \
+            --render-effect-icon-shard ${{ matrix.shard }} \
+            --effect-icon-shard-count 16 \
+            --effect-icon-shard-ids "${{ steps.effect_icon_cache_plan.outputs.shard_icon_ids }}" \
+            --effect-icon-repair-ids "${{ steps.effect_icon_cache_plan.outputs.repair_icon_ids }}" \
             --export-effect-icon-cache-shard .artifacts/effect-icon-cache
+
+      - name: Ensure effect icon cache artifact exists
+        run: |
+          mkdir -p .artifacts/effect-icon-cache
+          printf 'empty effect icon cache\n' > .artifacts/effect-icon-cache/EMPTY
 
       - name: Upload rendered icon PNG cache
         uses: actions/upload-artifact@v4
         with:
-          name: effect-icon-cache
+          name: effect-icon-cache-${{ matrix.shard }}
           path: .artifacts/effect-icon-cache
           retention-days: 1
           if-no-files-found: error
 
   build:
+    outputs:
+      published: ${{ steps.verify_release.outcome == 'success' }}
     needs: [plan, render-effect-icon-cache]
-    if: ${{ needs.plan.outputs.skip != 'true' }}
+    if: ${{ needs.plan.outputs.skip != 'true' && needs.plan.outputs.defer != 'true' }}
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: packages/solaris
@@ -218,109 +479,141 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ needs.plan.outputs.build_sha }}
           fetch-depth: 0
+
+      - name: Restore planned pipeline checkpoint
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/pipeline-state@cccb759837236ebbf810215b1416f9bcc4a7ed36
+        with:
+          mode: restore
+
+      - name: Verify planned checkpoint is unchanged
+        env:
+          EXPECTED_PIPELINE_STATE: ${{ needs.plan.outputs.pipeline_state_sha }}
+        run: |
+          set -euo pipefail
+          observed="$(cat "$(git rev-parse --git-path pipeline-state-base)")"
+          if [ -z "$EXPECTED_PIPELINE_STATE" ] || [ "$observed" != "$EXPECTED_PIPELINE_STATE" ]; then
+            echo "::error::Pipeline checkpoint changed after planning; rerun from a fresh plan. No release was attempted."
+            exit 1
+          fi
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - name: Install database build dependencies
+        run: >-
+          python -m pip install
+          -e packages/seerapi-models
+          -e packages/solaris
+          UnityPy Pillow
+
+      - name: Download official ConfigPackage cache
+        uses: actions/download-artifact@v4
         with:
-          distribution: "temurin"
-          java-version: "21"
-
-      - name: Install parser dependency
-        run: python -m pip install UnityPy Pillow
-
-      - name: Install FFDec SWF renderer
-        run: |
-          curl -fsSL \
-            -o /tmp/ffdec.zip \
-            https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version26.2.1/ffdec_26.2.1.zip
-          echo "0333b56998a55bd83f4e0deb678a811fcdc45607582b4f5dd438309c8c3ad5ce  /tmp/ffdec.zip" \
-            | sha256sum --check
-          sudo mkdir -p /opt/ffdec
-          sudo unzip -q /tmp/ffdec.zip -d /opt/ffdec
-          test -f /opt/ffdec/ffdec.jar
+          name: official-config-package
+          path: .cache/official-packages
 
       - name: Download rendered icon PNG cache
         uses: actions/download-artifact@v4
         with:
-          name: effect-icon-cache
+          pattern: effect-icon-cache-*
           path: .cache/effect-icon-png
+          merge-multiple: true
+
+      - name: Download and verify api-data database
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API_DATA_ASSET_ID: ${{ needs.plan.outputs.api_data_asset_id }}
+          EXPECTED_API_DATA_SHA: ${{ needs.plan.outputs.expected_api_data_sha }}
+        run: |
+          set -euo pipefail
+          python scripts/release_api_data_source.py download \
+            --asset-id "${API_DATA_ASSET_ID}" \
+            --sha256 "${EXPECTED_API_DATA_SHA}" \
+            --output "${RUNNER_TEMP}/api-data.sqlite"
 
       - name: Build SeerAPI database
         env:
-          IRONSBOT_DATA_EFFECT_ICON_PNG_CACHE_DIR: .cache/effect-icon-png
-          IRONSBOT_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR: /opt/ffdec/ffdec.jar
-          # Asset availability can change between the incremental render job and
-          # this build. Cached PNGs are reused; only newly available misses are
-          # rendered here as a bounded backstop.
-          IRONSBOT_DATA_EFFECT_ICON_PNG_RENDER_WORKERS: "2"
-          IRONSBOT_DATA_EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS: "45"
-          IRONSBOT_DATA_EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS: "30"
+          SEERAPI_DATA_UPSTREAM_SEERAPI_PATH: ${{ runner.temp }}/api-data.sqlite
+          SEERAPI_DATA_VERIFIED_GAME_DLL_HASH: ${{ needs.plan.outputs.preview_dll_sha256 }}
+          SEERAPI_DATA_STATUS_PREDICATES: ${{ needs.plan.outputs.status_predicates }}
+          SEERAPI_DATA_EFFECT_ICON_PREFER_FLASH: "0"
+          SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR: .cache/effect-icon-png
+          SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR: .cache/official-packages
+          # Shard jobs own all Flash rendering. The release build consumes their
+          # immutable cache and fails rather than introducing a second renderer.
+          SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_ENABLED: "0"
+          SEERAPI_DATA_EFFECT_ICON_PNG_REQUIRE_CACHED: "1"
         run: python scripts/build_seerapi_data_db.py
 
       - name: Download previous published database
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CYCLE_START: ${{ needs.plan.outputs.maintenance_start }}
         run: |
-          set -e
+          set -euo pipefail
           previous_db="${RUNNER_TEMP}/previous-seerapi-data.sqlite"
-          if ! curl -fL --retry 3 --retry-delay 2 \
-            -o "${previous_db}" \
-            https://github.com/Murmansk-Seer/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite; then
-            # Preserve the embedded new-content history while publishing the
-            # first release under the corrected SeerAPI name.
-            curl -fL --retry 3 --retry-delay 2 \
-              -o "${previous_db}" \
-              https://github.com/Murmansk-Seer/seerapi/releases/download/ironsbot-data-latest/ironsbot-data.sqlite || true
-          fi
+          python scripts/download_optional_cache.py \
+            https://github.com/Murmansk-SeerWorkshop/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite \
+            "${previous_db}"
           if [ -s "${previous_db}" ]; then
-            echo "PREVIOUS_SEERAPI_DATA_DB=${previous_db}" >> "$GITHUB_ENV"
-            echo "Downloaded previous published database."
+            comparison_db="${previous_db}"
+            version_info="$(
+              python scripts/release_version_info.py \
+                "${previous_db}" seerapi-data.sqlite "${CYCLE_START}"
+            )"
+            read -r expected_schema previous_schema previous_version previous_cycle current_version current_cycle <<< "${version_info}"
+            echo "Comparison versions: previous=${previous_version} current=${current_version} cycle=${current_cycle}"
+            # Content comparison uses the independently verified maintenance baseline.
+            python scripts/backfill_autocard_chip_baseline.py "${comparison_db}" seerapi-data.sqlite
+            echo "PREVIOUS_SEERAPI_DATA_DB=${comparison_db}" >> "$GITHUB_ENV"
+            echo "Downloaded previous comparison database."
           else
             echo "No previous published database is available; establishing baseline."
             rm -f "${previous_db}"
           fi
 
-      - name: Collect API data source-history additions
+      - name: Pin a verified pre-maintenance content baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CYCLE_START: ${{ needs.plan.outputs.maintenance_start }}
+          CYCLE_STATUS: ${{ needs.plan.outputs.maintenance_status }}
         run: |
           set -euo pipefail
-          history_dir="${RUNNER_TEMP}/api-data-history"
-          additions_path="${RUNNER_TEMP}/api-data-history-additions.json"
-          asset_updated_at="$(
-            curl -fsSL https://api.github.com/repos/Murmansk-Seer/api-data/releases/tags/latest \
-              | python -c 'import json, sys; print(next(asset["updated_at"] for asset in json.load(sys.stdin)["assets"] if asset["name"] == "seerapi-data.sqlite"))'
-          )"
-          git clone --quiet --filter=blob:none --no-checkout --depth=128 \
-            https://github.com/Murmansk-Seer/api-data.git "${history_dir}"
-          source_paths=(
-            data/v1/data/achievement
-            data/v1/data/pet
-            data/v1/data/pet_skin
-            data/v1/data/skill
-            data/v1/data/mintmark
-            data/v1/data/suit
-            data/v1/data/equip
-          )
-          source_head="$(
-            git -C "${history_dir}" log -1 --before="${asset_updated_at}" \
-              --format=%H origin/main -- "${source_paths[@]}"
-          )"
-          if [ -z "${source_head}" ]; then
-            echo "No API data entity revision was found before ${asset_updated_at}."
-            exit 0
+          if [ -n "${CYCLE_START}" ] && [ "${CYCLE_STATUS}" = "confirmed" ]; then
+            baseline_path="${RUNNER_TEMP}/maintenance-baseline.sqlite"
+            python scripts/maintenance_baseline.py \
+              --start "${CYCLE_START}" --output "${baseline_path}" \
+              --repository "${GITHUB_REPOSITORY}"
+            if [ -f "${baseline_path}" ]; then
+              echo "PREVIEW_CYCLE_BASELINE=${baseline_path}" >> "$GITHUB_ENV"
+            fi
           fi
-          source_base="$(git -C "${history_dir}" rev-parse "${source_head}^")"
+
+      - name: Collect API data source-history additions
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_API_DATA_SHA: ${{ needs.plan.outputs.expected_api_data_sha }}
+        run: |
+          set -euo pipefail
+          state_path="${RUNNER_TEMP}/api-data-publication.json"
+          index_path="${RUNNER_TEMP}/api-data-source-history-index.json"
+          additions_path="${RUNNER_TEMP}/api-data-history-additions.json"
+          python scripts/http_fetch.py \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            'https://api.github.com/repos/Murmansk-SeerWorkshop/api-data/contents/.build-state/publication.json?ref=pipeline-state' \
+            | python -c 'import base64,json,sys; open(sys.argv[1],"wb").write(base64.b64decode(json.load(sys.stdin)["content"]))' "$state_path"
+          index_revision="$(python -c 'import json,re,sys; d=json.load(open(sys.argv[1])); r=d.get("source_history_index_revision", ""); assert re.fullmatch("[0-9a-f]{40}",r), "Await a verified indexed API rebuild"; print(r)' "$state_path")"
+          python scripts/http_fetch.py \
+            "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/api-data/${index_revision}/data/v1/source-history-index.json" \
+            --output "$index_path"
           python scripts/build_source_history_additions.py \
-            --repository "${history_dir}" \
-            --base "${source_base}" \
-            --head "${source_head}" \
-            --output "${additions_path}"
-          echo "API data history baseline: ${source_base}"
-          echo "API data history revision: ${source_head}"
+            --index "$index_path" --publication-state "$state_path" \
+            --index-revision "$index_revision" --database-sha256 "$EXPECTED_API_DATA_SHA" \
+            --output "$additions_path"
 
       - name: Build new content release index
         id: new_content
@@ -328,10 +621,28 @@ jobs:
           PREVIOUS_SEERAPI_DATA_DB: ${{ env.PREVIOUS_SEERAPI_DATA_DB }}
         run: |
           set -e
-          args=(--current seerapi-data.sqlite --current-git-sha "${GITHUB_SHA}")
+          args=(--current seerapi-data.sqlite --current-git-sha "${{ needs.plan.outputs.build_sha }}")
           if [ -n "${PREVIOUS_SEERAPI_DATA_DB:-}" ] && [ -f "${PREVIOUS_SEERAPI_DATA_DB}" ]; then
             args+=(--previous "${PREVIOUS_SEERAPI_DATA_DB}")
           fi
+          if [ -n "${PREVIEW_CYCLE_BASELINE:-}" ]; then
+            args+=(--baseline "${PREVIEW_CYCLE_BASELINE}")
+          fi
+          args+=(
+            --maintenance-mode
+            --maintenance-state .cache/official-packages/maintenance-cycle.json
+            --maintenance-start "${{ needs.plan.outputs.maintenance_start }}"
+            --maintenance-end "${{ needs.plan.outputs.maintenance_end }}"
+            --maintenance-source "${{ needs.plan.outputs.maintenance_source }}"
+            --maintenance-notice-id "${{ needs.plan.outputs.maintenance_notice_id }}"
+            --maintenance-cycle-id "${{ needs.plan.outputs.maintenance_cycle_id }}"
+            --maintenance-status "${{ needs.plan.outputs.maintenance_status }}"
+            --cycle-start "${{ needs.plan.outputs.preview_cycle_start }}"
+            --cycle-end "${{ needs.plan.outputs.preview_cycle_end }}"
+            --preview-manifest-version "${{ needs.plan.outputs.preview_manifest_version }}"
+            --preview-dll-hash "${{ needs.plan.outputs.preview_dll_hash }}"
+            --preview-ui-hash "${{ needs.plan.outputs.preview_ui_hash }}"
+          )
           history_additions="${RUNNER_TEMP}/api-data-history-additions.json"
           if [ -f "${history_additions}" ]; then
             args+=(--source-history-additions "${history_additions}")
@@ -339,7 +650,106 @@ jobs:
           python scripts/build_new_content_index.py "${args[@]}" \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Prepare generated mount asset workspace
+        id: mount_workspace
+        run: |
+          set -euo pipefail
+          assets_dir="${RUNNER_TEMP}/generated-render-assets"
+          if git ls-remote --exit-code --heads origin generated-render-assets >/dev/null 2>&1; then
+            git fetch origin generated-render-assets
+            git worktree add --detach "${assets_dir}" FETCH_HEAD
+            git -C "${assets_dir}" switch -C generated-render-assets
+          else
+            git worktree add --detach "${assets_dir}"
+            git -C "${assets_dir}" switch --orphan generated-render-assets
+            git -C "${assets_dir}" rm -rf . || true
+            printf '%s\n' '# Generated SeerAPI render assets' > "${assets_dir}/README.md"
+          fi
+          mkdir -p "${assets_dir}/mount"
+          echo "root=${assets_dir}" >> "$GITHUB_OUTPUT"
+          echo "directory=${assets_dir}/mount" >> "$GITHUB_OUTPUT"
+          echo "pending_file=${RUNNER_TEMP}/flash-mount-image-pending-ids" >> "$GITHUB_OUTPUT"
+
+      - name: Plan Flash mount image repairs
+        id: mount_plan
+        env:
+          PREVIOUS_SEERAPI_DATA_DB: ${{ env.PREVIOUS_SEERAPI_DATA_DB }}
+        run: |
+          set -euo pipefail
+          args=(
+            --database seerapi-data.sqlite
+            --output-dir "${{ steps.mount_workspace.outputs.directory }}"
+            --github-output "$GITHUB_OUTPUT"
+          )
+          if [ -n "${PREVIOUS_SEERAPI_DATA_DB:-}" ] && [ -f "${PREVIOUS_SEERAPI_DATA_DB}" ]; then
+            args+=(--previous "${PREVIOUS_SEERAPI_DATA_DB}")
+          fi
+          python scripts/render_flash_mount_images.py "${args[@]}"
+
+      - name: Setup FFDec SWF renderer
+        if: steps.mount_plan.outputs.needs_render == 'true'
+        uses: ./.github/actions/setup-ffdec
+
+      - name: Render and publish Flash mount images
+        id: mount_assets
+        env:
+          PREVIOUS_SEERAPI_DATA_DB: ${{ env.PREVIOUS_SEERAPI_DATA_DB }}
+          SEERAPI_DATA_FLASH_MOUNT_RENDER_FFDEC_JAR: /opt/ffdec/ffdec.jar
+        run: |
+          set -euo pipefail
+          args=(
+            --database seerapi-data.sqlite
+            --output-dir "${{ steps.mount_workspace.outputs.directory }}"
+            --pending-output "${{ steps.mount_workspace.outputs.pending_file }}"
+          )
+          if [ -n "${PREVIOUS_SEERAPI_DATA_DB:-}" ] && [ -f "${PREVIOUS_SEERAPI_DATA_DB}" ]; then
+            args+=(--previous "${PREVIOUS_SEERAPI_DATA_DB}")
+          fi
+          python scripts/render_flash_mount_images.py "${args[@]}"
+
+          assets_root="${{ steps.mount_workspace.outputs.root }}"
+          git -C "${assets_root}" config user.email "github-actions[bot]@users.noreply.github.com"
+          git -C "${assets_root}" config user.name "github-actions[bot]"
+          git -C "${assets_root}" add README.md mount
+          if ! git -C "${assets_root}" diff --cached --quiet; then
+            git -C "${assets_root}" commit -m "Publish generated mount images"
+          fi
+          git -C "${assets_root}" push origin HEAD:generated-render-assets
+          revision="$(git -C "${assets_root}" rev-parse HEAD)"
+          echo "directory=${{ steps.mount_workspace.outputs.directory }}" >> "$GITHUB_OUTPUT"
+          echo "revision=${revision}" >> "$GITHUB_OUTPUT"
+          echo "FLASH_MOUNT_PENDING_FILE=${{ steps.mount_workspace.outputs.pending_file }}" >> "$GITHUB_ENV"
+
+      - name: Finalize immutable render asset manifest
+        run: |
+          python scripts/finalize_render_asset_manifest.py \
+            --database seerapi-data.sqlite \
+            --mount-directory "${{ steps.mount_assets.outputs.directory }}" \
+            --mount-repository "${GITHUB_REPOSITORY}" \
+            --mount-revision "${{ steps.mount_assets.outputs.revision }}"
+
+      - name: Validate final release contract
+        id: source_quality
+        env:
+          CONFIG_SOURCE_COMMIT: ${{ needs.plan.outputs.config_source }}
+        run: |
+          set -euo pipefail
+          source_dir="${RUNNER_TEMP}/release-regression-source"
+          mkdir -p "${source_dir}/unity"
+          somua_files="$(python -c 'from seerapi_models.somua import SOMUA_RESOURCES; print(" ".join(SOMUA_RESOURCES))')"
+          for filename in .version pvpCostMode_cost.json activityTimeUpdateConfig.json moves.json ActivityCenter.json autocardContent.json autocardRole.json autocardNature.json autocardBuff.json ${somua_files}; do
+            python scripts/http_fetch.py \
+              "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/config-sources/${CONFIG_SOURCE_COMMIT}/unity/${filename}" \
+              --output "${source_dir}/unity/${filename}"
+          done
+          python scripts/release_contract.py --database seerapi-data.sqlite \
+            --official-source-dir "${source_dir}" \
+            --official-package-cache-dir .cache/official-packages \
+            --maintenance-state .cache/official-packages/maintenance-cycle.json \
+            --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+
       - name: Stage versioned historical data snapshot
+        if: ${{ steps.new_content.outputs.cycle_status == 'ready' }}
         id: history_snapshot
         run: |
           set -euo pipefail
@@ -370,6 +780,7 @@ jobs:
           echo "asset=${asset}" >> "$GITHUB_OUTPUT"
 
       - name: Publish versioned historical data snapshot
+        if: ${{ steps.new_content.outputs.cycle_status == 'ready' }}
         env:
           GH_TOKEN: ${{ github.token }}
           HISTORY_ASSET: ${{ steps.history_snapshot.outputs.asset }}
@@ -390,6 +801,7 @@ jobs:
             --clobber
 
       - name: Retain five historical data snapshots
+        if: ${{ steps.new_content.outputs.cycle_status == 'ready' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -529,25 +941,8 @@ jobs:
       - name: Generate SHA256 checksum
         run: sha256sum seerapi-data.sqlite > seerapi-data.sqlite.sha256
 
-      - name: Record data source checksums
-        run: |
-          set -e
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          mkdir -p .build-state
-          printf '%s\n' "${{ needs.plan.outputs.remote_sha }}" > .build-state/api-data-sha256
-          printf '%s\n' "${{ needs.plan.outputs.remote_partner_sha }}" > .build-state/partner-contracts-sha256
-          printf '%s\n' "${{ needs.plan.outputs.remote_item_catalog_sha }}" > .build-state/unity-item-catalog-sha256
-          printf '%s\n' "${{ needs.plan.outputs.remote_special_effect_status_sha }}" > .build-state/special-effect-status-sha256
-          printf '%s\n' "${{ needs.plan.outputs.remote_config_package_version }}" > .build-state/config-package-version
-          printf '%s\n' "${{ needs.plan.outputs.remote_config_package_manifest_sha }}" > .build-state/config-package-manifest-sha256
-          git add .build-state/api-data-sha256 .build-state/partner-contracts-sha256 .build-state/unity-item-catalog-sha256 .build-state/special-effect-status-sha256 .build-state/config-package-version .build-state/config-package-manifest-sha256
-          if ! git diff --cached --quiet; then
-            git commit -m "Record SeerAPI data source checksums"
-            git push origin main
-          fi
-
       - name: Upload to Release
+        id: upload_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: seerapi-data-latest
@@ -556,9 +951,9 @@ jobs:
           body: |
             SeerAPI runtime data database.
 
-            This database is built from the Murmansk-Seer/api-data SQLite plus
+            This database is built from the Murmansk-SeerWorkshop/api-data SQLite plus
             runtime extension tables parsed from official Seer Unity
-            ConfigPackage data, Murmansk-Seer/seer-unity-config-parser JSON,
+            ConfigPackage data, Murmansk-SeerWorkshop/seer-unity-config-parser JSON,
             and weekly preview metadata.
 
             Last build commit: ${{ needs.plan.outputs.build_sha }}
@@ -568,7 +963,81 @@ jobs:
             Source special effect statuses sha256: ${{ needs.plan.outputs.remote_special_effect_status_sha }}
             Source ConfigPackage version: ${{ needs.plan.outputs.remote_config_package_version }}
             Source ConfigPackage manifest sha256: ${{ needs.plan.outputs.remote_config_package_manifest_sha }}
+
+            Official cost time anomalies: ${{ steps.source_quality.outputs.peak_time_anomaly_count }}
+            官方 cost 日期原值完整保留；若存在上述异常，对应配额时间区间不可信，未推算或修造日期。
           files: |
             seerapi-data.sqlite
             seerapi-data.sqlite.sha256
             effect-icon-render-report.md
+
+      - name: Verify actual published database
+        id: verify_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          directory="${RUNNER_TEMP}/verify-published-release"
+          mkdir -p "$directory"
+          gh release download seerapi-data-latest --repo "$GITHUB_REPOSITORY" \
+            --pattern 'seerapi-data.sqlite*' --dir "$directory" --clobber
+          cmp seerapi-data.sqlite.sha256 "$directory/seerapi-data.sqlite.sha256"
+          (cd "$directory" && sha256sum --check seerapi-data.sqlite.sha256)
+          python scripts/release_contract.py --database "$directory/seerapi-data.sqlite" \
+            --official-source-dir "${RUNNER_TEMP}/release-regression-source" \
+            --official-package-cache-dir .cache/official-packages \
+            --maintenance-state .cache/official-packages/maintenance-cycle.json
+
+      - name: Record data source checksums
+        run: |
+          set -e
+          mkdir -p .build-state
+          printf '%s\n' "${{ needs.plan.outputs.generator_fingerprint }}" > .build-state/generator-fingerprint
+          cp .cache/official-packages/maintenance-cycle.json .build-state/maintenance-cycle.json
+          printf '%s\n' "${{ needs.plan.outputs.maintenance_start }}" > .build-state/maintenance-published-start
+          printf '%s\n' "${{ needs.plan.outputs.remote_sha }}" > .build-state/api-data-sha256
+          printf '%s\n' "${{ needs.plan.outputs.remote_partner_sha }}" > .build-state/partner-contracts-sha256
+          printf '%s\n' "${{ needs.plan.outputs.remote_item_catalog_sha }}" > .build-state/unity-item-catalog-sha256
+          printf '%s\n' "${{ needs.plan.outputs.remote_special_effect_status_sha }}" > .build-state/special-effect-status-sha256
+          printf '%s\n' "${{ needs.plan.outputs.remote_config_package_version }}" > .build-state/config-package-version
+          printf '%s\n' "${{ needs.plan.outputs.remote_config_package_manifest_sha }}" > .build-state/config-package-manifest-sha256
+          printf '%s\n' "${{ needs.plan.outputs.remote_default_package_version }}" > .build-state/default-package-version
+          printf '%s\n' "${{ needs.plan.outputs.preview_cycle_start }}" > .build-state/preview-cycle-start
+          printf '%s\n' "${{ needs.plan.outputs.preview_cycle_end }}" > .build-state/preview-cycle-end
+          python scripts/preview_cycle_phase.py --checkpoint \
+            "${{ needs.plan.outputs.preview_cycle_start }}" \
+            "${{ needs.plan.outputs.preview_cycle_end }}" > .build-state/preview-cycle-phase
+          cp "${FLASH_MOUNT_PENDING_FILE}" .build-state/flash-mount-image-pending-ids
+
+      - name: Persist verified publication checkpoint
+        if: steps.verify_release.outcome == 'success'
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/pipeline-state@cccb759837236ebbf810215b1416f9bcc4a7ed36
+        with:
+          mode: publish
+
+  report:
+    if: ${{ always() }}
+    needs: [plan, render-effect-icon-cache, build]
+    runs-on: ubuntu-latest
+    outputs:
+      label: ${{ steps.report.outputs.label }}
+      failed: ${{ steps.report.outputs.failed }}
+    steps:
+      - id: report
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/report-update@1fc783cec97c4d049f528f354067b5a36deceb51
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          jobs: ${{ toJSON(needs) }}
+          release-tag: seerapi-data-latest
+          evidence: '{"published":"${{ needs.build.outputs.published }}","blocked":${{ needs.plan.result == ''skipped'' || needs.plan.outputs.blocked == ''true'' }},"source":"${{ needs.plan.outputs.remote_sha }}","config_source":"${{ needs.plan.outputs.config_source }}","published_source":"${{ needs.plan.outputs.published_source }}","config_version":"${{ needs.plan.outputs.remote_config_package_version }}","build_commit":"${{ needs.plan.outputs.build_sha }}","skip":"${{ needs.plan.outputs.skip }}"}'
+  result:
+    if: ${{ always() }}
+    needs: report
+    name: ${{ needs.report.outputs.label || '失败 · 状态报告未完成' }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          FAILED: ${{ needs.report.outputs.failed }}
+          REPORT_RESULT: ${{ needs.report.result }}
+        run: test "$FAILED" != true && test "$REPORT_RESULT" = success
