@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 import seerapi_models as M
 from seerapi_models.build_model import BaseResModel
+from seerapi_models.somua import SOMUA_RESOURCES
 
 
 class APIComment(BaseModel):
@@ -29,6 +30,17 @@ class APIComment(BaseModel):
 
 # API 注释字典：键为模型类名（字符串），值为 APIComment 对象
 API_COMMENTS: dict[type[BaseResModel], APIComment] = {
+    M.UnresolvedPetReference: APIComment(
+        name_en='unresolved_pet_reference',
+        name_cn='官方悬空精灵引用原始记录',
+        examples=[],
+        tags=['数据完整性', '原始配置'],
+        description=(
+            '完整保留官方魂印或词条中指向缺失精灵的原始条目与目标ID。'
+            'target_pet_id是原始字段，不表示有效精灵外键；正常pet关系仅包含已存在的精灵。'
+            'source_sha256校验source_json，官方补齐目标后会恢复正常关系并移除此保留记录。'
+        ),
+    ),
     # 成就相关
     M.Achievement: APIComment(
         name_en='achievement',
@@ -253,10 +265,267 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
         tags=['成就', '分类'],
         description='成就分类，目前只有一个隐藏成就的分类。',
     ),
+    M.Autocard: APIComment(
+        name_en='autocard',
+        name_cn='群星牌卡牌',
+        examples=[
+            {
+                'type': {
+                    'id': 1,
+                    'url': 'https://api.seerapi.com/v1/autocard_cardtype/1',
+                },
+                'element_type': {
+                    'id': 4,
+                    'url': 'https://api.seerapi.com/v1/autocard_element_type/4',
+                },
+                'id': 105,
+                'name': '灵翼蜂',
+                'description': '战斗开始时立刻发动1次攻击，攻击时获得+2攻击值，攻击后排精灵时额外获得+2生命值',
+                'level': 2,
+                'cost': 3,
+                'is_token': False,
+                'attack': 3,
+                'health': 2,
+                'is_awakened': False,
+                'awaken_card': {
+                    'id': 10105,
+                    'url': 'https://api.seerapi.com/v1/autocard/10105',
+                },
+                'non_awaken_card': None,
+                'hash': '146bdb1d',
+            }
+        ],
+        tags=['群星牌'],
+        description='群星牌卡牌资源，包含所有群星牌卡牌数据，当然也包括衍生卡。',
+    ),
+    M.AutocardCardType: APIComment(
+        name_en='autocard_cardtype',
+        name_cn='群星牌卡牌类型',
+        examples=[
+            {
+                'id': 4,
+                'name': '衍生魔法卡',
+                'autocard': [
+                    {'id': 20006, 'url': 'https://api.seerapi.com/v1/autocard/20006'},
+                    {'id': 20015, 'url': 'https://api.seerapi.com/v1/autocard/20015'},
+                    {'id': 20016, 'url': 'https://api.seerapi.com/v1/autocard/20016'},
+                    {'id': 20017, 'url': 'https://api.seerapi.com/v1/autocard/20017'},
+                    {'id': 20021, 'url': 'https://api.seerapi.com/v1/autocard/20021'},
+                    {'id': 20022, 'url': 'https://api.seerapi.com/v1/autocard/20022'},
+                    {'id': 20023, 'url': 'https://api.seerapi.com/v1/autocard/20023'},
+                    {'id': 20024, 'url': 'https://api.seerapi.com/v1/autocard/20024'},
+                    {'id': 20025, 'url': 'https://api.seerapi.com/v1/autocard/20025'},
+                    {'id': 20031, 'url': 'https://api.seerapi.com/v1/autocard/20031'},
+                    {'id': 20032, 'url': 'https://api.seerapi.com/v1/autocard/20032'},
+                ],
+                'hash': '9154c6ce',
+            }
+        ],
+        tags=['群星牌', '分类'],
+        description='群星牌卡牌类型资源。',
+    ),
+    M.AutocardElementType: APIComment(
+        name_en='autocard_element_type',
+        name_cn='卡牌元素类型',
+        examples=[
+            {
+                'id': 6,
+                'name': '机械',
+                'autocard': [
+                    {'id': 121, 'url': 'https://api.seerapi.com/v1/autocard/121'},
+                    {'id': 122, 'url': 'https://api.seerapi.com/v1/autocard/122'},
+                    {'id': 123, 'url': 'https://api.seerapi.com/v1/autocard/123'},
+                    {'id': 124, 'url': 'https://api.seerapi.com/v1/autocard/124'},
+                    {'id': 125, 'url': 'https://api.seerapi.com/v1/autocard/125'},
+                    {'id': 126, 'url': 'https://api.seerapi.com/v1/autocard/126'},
+                    {'id': 127, 'url': 'https://api.seerapi.com/v1/autocard/127'},
+                    {'id': 128, 'url': 'https://api.seerapi.com/v1/autocard/128'},
+                    {'id': 129, 'url': 'https://api.seerapi.com/v1/autocard/129'},
+                    {'id': 130, 'url': 'https://api.seerapi.com/v1/autocard/130'},
+                    {'id': 131, 'url': 'https://api.seerapi.com/v1/autocard/131'},
+                    {'id': 132, 'url': 'https://api.seerapi.com/v1/autocard/132'},
+                    {'id': 133, 'url': 'https://api.seerapi.com/v1/autocard/133'},
+                    {'id': 134, 'url': 'https://api.seerapi.com/v1/autocard/134'},
+                    {'id': 135, 'url': 'https://api.seerapi.com/v1/autocard/135'},
+                    {'id': 136, 'url': 'https://api.seerapi.com/v1/autocard/136'},
+                    {'id': 137, 'url': 'https://api.seerapi.com/v1/autocard/137'},
+                    {'id': 138, 'url': 'https://api.seerapi.com/v1/autocard/138'},
+                    {'id': 139, 'url': 'https://api.seerapi.com/v1/autocard/139'},
+                    {'id': 140, 'url': 'https://api.seerapi.com/v1/autocard/140'},
+                    {'id': 10121, 'url': 'https://api.seerapi.com/v1/autocard/10121'},
+                    {'id': 10122, 'url': 'https://api.seerapi.com/v1/autocard/10122'},
+                    {'id': 10123, 'url': 'https://api.seerapi.com/v1/autocard/10123'},
+                    {'id': 10124, 'url': 'https://api.seerapi.com/v1/autocard/10124'},
+                    {'id': 10125, 'url': 'https://api.seerapi.com/v1/autocard/10125'},
+                    {'id': 10126, 'url': 'https://api.seerapi.com/v1/autocard/10126'},
+                    {'id': 10127, 'url': 'https://api.seerapi.com/v1/autocard/10127'},
+                    {'id': 10128, 'url': 'https://api.seerapi.com/v1/autocard/10128'},
+                    {'id': 10129, 'url': 'https://api.seerapi.com/v1/autocard/10129'},
+                    {'id': 10130, 'url': 'https://api.seerapi.com/v1/autocard/10130'},
+                    {'id': 10131, 'url': 'https://api.seerapi.com/v1/autocard/10131'},
+                    {'id': 10132, 'url': 'https://api.seerapi.com/v1/autocard/10132'},
+                    {'id': 10133, 'url': 'https://api.seerapi.com/v1/autocard/10133'},
+                    {'id': 10134, 'url': 'https://api.seerapi.com/v1/autocard/10134'},
+                    {'id': 10135, 'url': 'https://api.seerapi.com/v1/autocard/10135'},
+                    {'id': 10136, 'url': 'https://api.seerapi.com/v1/autocard/10136'},
+                    {'id': 10137, 'url': 'https://api.seerapi.com/v1/autocard/10137'},
+                    {'id': 10138, 'url': 'https://api.seerapi.com/v1/autocard/10138'},
+                    {'id': 10139, 'url': 'https://api.seerapi.com/v1/autocard/10139'},
+                    {'id': 10140, 'url': 'https://api.seerapi.com/v1/autocard/10140'},
+                    {'id': 20016, 'url': 'https://api.seerapi.com/v1/autocard/20016'},
+                    {'id': 20017, 'url': 'https://api.seerapi.com/v1/autocard/20017'},
+                    {'id': 30005, 'url': 'https://api.seerapi.com/v1/autocard/30005'},
+                    {'id': 40005, 'url': 'https://api.seerapi.com/v1/autocard/40005'},
+                ],
+                'role': [],
+                'hash': '3973130b',
+            }
+        ],
+        tags=['群星牌', '分类'],
+        description='群星牌卡牌元素类型资源。',
+    ),
+    M.SpellAutocard: APIComment(
+        name_en='autocard_spellcard',
+        name_cn='群星牌魔法卡',
+        examples=[
+            {
+                'type': {
+                    'id': 4,
+                    'url': 'https://api.seerapi.com/v1/autocard_cardtype/4',
+                },
+                'element_type': {
+                    'id': 0,
+                    'url': 'https://api.seerapi.com/v1/autocard_element_type/0',
+                },
+                'id': 20024,
+                'name': '觉醒奖励',
+                'description': '招募一张等级5的精灵牌',
+                'level': 0,
+                'cost': 0,
+                'is_token': True,
+                'hash': '24941800',
+            }
+        ],
+        tags=['群星牌'],
+        description='群星牌魔法卡资源，包含所有群星牌魔法卡数据，包括衍生卡。',
+    ),
+    M.PetAutocard: APIComment(
+        name_en='autocard_petcard',
+        name_cn='群星牌精灵卡',
+        examples=[
+            {
+                'type': {
+                    'id': 1,
+                    'url': 'https://api.seerapi.com/v1/autocard_cardtype/1',
+                },
+                'element_type': {
+                    'id': 1,
+                    'url': 'https://api.seerapi.com/v1/autocard_element_type/1',
+                },
+                'id': 19,
+                'name': '魔灵仙女',
+                'description': '自身属性提升时，使己方其他草系精灵获得+1/+1',
+                'level': 5,
+                'cost': 3,
+                'is_token': False,
+                'attack': 3,
+                'health': 6,
+                'is_awakened': False,
+                'awaken_card': {
+                    'id': 10019,
+                    'url': 'https://api.seerapi.com/v1/autocard/10019',
+                },
+                'non_awaken_card': None,
+                'hash': 'adb5439f',
+            }
+        ],
+        tags=['群星牌'],
+        description='群星牌精灵卡资源，包含所有群星牌精灵卡数据，包括衍生卡。',
+    ),
+    M.AutocardRole: APIComment(
+        name_en='autocard_role',
+        name_cn='群星牌角色',
+        examples=[
+            {
+                'id': 19,
+                'name': '卫兵·雅各布',
+                'description': '常年驻守于精灵太空站的卫兵雅各布，在枯燥的环境下磨练出了强大的牌技！呃…玩忽职守什么的绝对是没有的！',
+                'health': 50,
+                'skill_desc': '招募一张精灵牌，其中存在一张上一次对战的对手阵容精灵牌的普通原始复制，选择正确则获得该精灵牌，选择错误则无法获得，每回合限1次（游戏开始2回合后可使用）',
+                'is_passive_skill': False,
+                'skill_cost': 0,
+                'skill_game_limit': 0,
+                'skill_round_limit': 1,
+                'element_type': {
+                    'id': 999,
+                    'url': 'https://api.seerapi.com/v1/autocard_element_type/999',
+                },
+                'hash': 'ad378aef',
+            }
+        ],
+        tags=['群星牌'],
+        description='群星牌角色资源，包含所有可以选择的群星牌角色数据。',
+    ),
+    M.AutocardField: APIComment(
+        name_en='autocard_field',
+        name_cn='群星牌场地',
+        examples=[
+            {
+                'id': 8,
+                'name': '乔特鲁德',
+                'buff_stage': {
+                    '0': [
+                        {
+                            'name': '乔特鲁德',
+                            'description': '游戏开始时，所有玩家开局时拥有“龙蛋”（无法攻击；无法出售、觉醒、偷取、复制或移回手牌，无法成为卡牌和技能的目标）\r\n升级商店时，龙蛋获得+3/+3',
+                            'open_turn': 0,
+                        }
+                    ],
+                    '1': [
+                        {
+                            'name': '潜龙勿用',
+                            'description': '商店阶段结束时，龙蛋额外获得+4/+4',
+                            'open_turn': 5,
+                        },
+                        {
+                            'name': '暗龙出世',
+                            'description': '立刻移除龙蛋，并召唤1只索兰特；索兰特的属性值为龙蛋的两倍，并获得【护盾】、【强毒】，无法觉醒、偷取、复制或移回手牌，无法成为卡牌和技能的目标',
+                            'open_turn': 5,
+                        },
+                        {
+                            'name': '龙脉滋养',
+                            'description': '商店阶段开始时，若龙蛋存活，获得2枚金币',
+                            'open_turn': 5,
+                        },
+                    ],
+                    '2': [
+                        {
+                            'name': '龙啸九天',
+                            'description': '若龙蛋存活，立刻移除龙蛋，并召唤1只索西斯；索西斯的属性为龙蛋的两倍，被视为拥有所有系别，并获得【连击】、【护盾】、【强毒】，无法觉醒、偷取、复制或移回手牌，无法成为卡牌和技能的目标，龙蛋不存在时无法选择',
+                            'open_turn': 10,
+                        },
+                        {
+                            'name': '龙魂庇佑',
+                            'description': '若己方没有龙蛋存活，商店阶段结束时，己方随机3只精灵获得+5/+5',
+                            'open_turn': 10,
+                        },
+                        {
+                            'name': '金玉龙祥',
+                            'description': '若龙蛋存活，立刻移除龙蛋，并召唤1只黄金圣龙；黄金圣龙的属性与龙蛋相同，且在商店阶段开始时，若黄金圣龙在场，己方获得3枚金币，无法觉醒、偷取、复制或移回手牌，无法成为卡牌和技能的目标，龙蛋不存在时无法选择',
+                            'open_turn': 10,
+                        },
+                    ],
+                },
+                'hash': '44204d3a',
+            }
+        ],
+        tags=['群星牌'],
+        description='群星牌场地资源，包含所有群星牌场地数据。',
+    ),
     # 战斗效果相关
     M.BattleEffect: APIComment(
         name_en='battle_effect',
-        name_cn='状态',
+        name_cn='异常状态',
         examples=[
             {
                 'id': 20,
@@ -268,15 +537,19 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                         'url': 'https://api.seerapi.com/v1/battle_effect_type/1',
                     }
                 ],
+                'resistance': {
+                    'id': 1,
+                    'url': 'https://api.seerapi.com/v1/resistance_category/1',
+                },
                 'hash': 'fa7cf7b',
             }
         ],
         tags=['战斗状态', '异常状态'],
-        description='战斗状态资源，包含所有战斗状态（也就是异常状态）数据。',
+        description='异常状态资源，包含所有异常状态数据。',
     ),
     M.BattleEffectCategory: APIComment(
         name_en='battle_effect_type',
-        name_cn='状态类型',
+        name_cn='异常状态类型',
         examples=[
             {
                 'id': 3,
@@ -299,7 +572,121 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
             }
         ],
         tags=['战斗状态', '异常状态', '分类'],
-        description='战斗状态分类，用于分类不同类型的战斗状态。',
+        description='异常状态类型，用于分类不同类型的异常状态。',
+    ),
+    M.FieldEffect: APIComment(
+        name_en='field_effect',
+        name_cn='场地效果',
+        examples=[
+            {
+                'id': 2,
+                'name': '星璨舞台',
+                'desc': '精灵战斗时造成的攻击伤害提升130%且每回合结束时会恢复自身所有技能1点PP值',
+                'type': {
+                    'id': 1,
+                    'url': 'https://api.seerapi.com/v1/field_effect_type/1',
+                },
+                'hash': 'a81e39ee',
+            },
+        ],
+        tags=['战斗状态', '场地效果'],
+        description='场地效果资源，包含所有场地效果数据。',
+    ),
+    M.FieldEffectType: APIComment(
+        name_en='field_effect_type',
+        name_cn='场地效果类型',
+        examples=[
+            {
+                'id': 1,
+                'effect': [
+                    {'id': 1, 'url': 'https://api.seerapi.com/v1/field_effect/1'},
+                    {'id': 2, 'url': 'https://api.seerapi.com/v1/field_effect/2'},
+                ],
+                'hash': '4c42fb5',
+            }
+        ],
+        tags=['战斗状态', '场地效果', '分类'],
+        description='场地效果类型，用于分类不同类型的场地效果，分类逻辑尚不明确，该资源仅反应游戏内数据。',
+    ),
+    M.Buff: APIComment(
+        name_en='buff',
+        name_cn='Buff',
+        examples=[
+            {
+                'id': 264,
+                'desc': '自身{roundnext[0]}攻击有{1}%使对手{abst[2]}',
+                'tag': '施加异常',
+                'tag_description': 'roundnext, abst',
+                'icon': [14],
+                'type': {
+                    'id': 0,
+                    'url': 'https://api.seerapi.com/v1/buff_type/0',
+                },
+                'desc_tag': 'roundnext, abst',
+                'hash': 'f3a2c1d0',
+            },
+            {
+                'id': 3503,
+                'desc': '每回合开始时为自身附加200点护罩',
+                'tag': '护罩',
+                'tag_description': None,
+                'icon': [32],
+                'type': {
+                    'id': 0,
+                    'url': 'https://api.seerapi.com/v1/buff_type/0',
+                },
+                'desc_tag': None,
+                'hash': 'b8e7f6a5',
+            },
+        ],
+        tags=['战斗状态', 'Buff'],
+        description='Buff 配置资源，描述战斗中精灵身上显示的增益/减益效果图标及其描述。',
+    ),
+    M.BuffType: APIComment(
+        name_en='buff_type',
+        name_cn='Buff 图标类型',
+        examples=[
+            {
+                'id': 0,
+                'buff': [
+                    {'id': 264, 'url': 'https://api.seerapi.com/v1/buff/264'},
+                    {'id': 3503, 'url': 'https://api.seerapi.com/v1/buff/3503'},
+                ],
+                'hash': 'c1d2e3f4',
+            }
+        ],
+        tags=['战斗状态', 'Buff', '分类'],
+        description='Buff 图标类型，对应游戏内配置的 icontype 字段，用于区分 Buff 图标的展示方式。',
+    ),
+    M.Sign: APIComment(
+        name_en='sign',
+        name_cn='印记',
+        examples=[
+            {
+                'id': 151,
+                'name': '态',
+                'desc': None,
+                'sort': 1,
+                'is_show_num': False,
+                'num_des': '当前形态',
+                'subitem': {
+                    '2': {
+                        'subitem_id': 2,
+                        'name': '怀生菩怜态',
+                        'desc': '自身使用技能后随机附加1种弱化类异常状态，未触发则己方场下所有精灵恢复99点体力；自身的技能以光系结算攻击伤害',
+                        'icon_subid': 2,
+                    },
+                    '3': {
+                        'subitem_id': 3,
+                        'name': '拒赦怒威态',
+                        'desc': '自身所有技能先制+1；所有攻击必定打出致命一击且造成伤害提升100%；自身的技能以混沌系结算攻击伤害',
+                        'icon_subid': 3,
+                    },
+                },
+            }
+        ],
+        tags=['战斗状态', '印记'],
+        description='印记资源，包含印记类战斗状态数据。',
     ),
     # EID 效果
     M.EidEffect: APIComment(
@@ -551,6 +938,7 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                         'url': 'https://api.seerapi.com/v1/eid_effect/404',
                     },
                 },
+                'effect_alias': '404_3_0',
                 'hash': 'fd1200eb',
             }
         ],
@@ -577,6 +965,7 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                     'id': 4,
                     'url': 'https://api.seerapi.com/v1/pet_effect_group/4',
                 },
+                'effect_alias': '28_4_5',
                 'hash': 'd7952756',
             }
         ],
@@ -729,6 +1118,7 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                 },
                 'is_hidden': False,
                 'connect': None,
+                'extra_attr_value': None,
                 'hash': '84g9d7ak',
             }
         ],
@@ -768,6 +1158,7 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                 'skill': [],
                 'is_hidden': False,
                 'connect': None,
+                'extra_attr_value': None,
                 'hash': '7d5f8c9e',
             }
         ],
@@ -1270,10 +1661,15 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                     'id': 0,
                     'url': 'https://api.seerapi.com/v1/peak_expert_pool/0',
                 },
+                'peak_cost_pool': {
+                    'id': 35,
+                    'url': 'https://api.seerapi.com/v1/peak_cost_pool/35',
+                },
                 'advance': {
                     'id': 20,
                     'url': 'https://api.seerapi.com/v1/pet_advance/20',
                 },
+                'factor': [],
                 'hash': '367a7cde',
             }
         ],
@@ -1318,6 +1714,7 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                     {'id': 5, 'url': 'https://api.seerapi.com/v1/pet/5'},
                     {'id': 6, 'url': 'https://api.seerapi.com/v1/pet/6'},
                 ],
+                'description': '雄性',
                 'hash': '69bd7249',
             }
         ],
@@ -1633,6 +2030,8 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                 'intensified_to': None,
                 'from': None,
                 'advance': None,
+                'analyze_desc': '',
+                'from_': None,
                 'hash': '17abd989',
             }
         ],
@@ -1793,6 +2192,30 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
         tags=['巅峰圣战', '禁限池'],
         description='巅峰专家模式禁限池资源，该资源用于提供当前版本专家模式禁限池，该值的id等同于限制数量',
     ),
+    M.PeakCostPool: APIComment(
+        name_en='peak_cost_pool',
+        name_cn='巅峰大师模式cost池',
+        examples=[
+            {
+                'id': 35,
+                'cost': 35,
+                'name': '35点',
+                'start_time': '2026-09-04T10:00:00+08:00',
+                'end_time': '2026-11-27T10:00:00+08:00',
+                'pet': [
+                    {'id': 5000, 'url': 'https://api.seerapi.com/v1/pet/5000'},
+                    {'id': 4800, 'url': 'https://api.seerapi.com/v1/pet/4800'},
+                    {'id': 4186, 'url': 'https://api.seerapi.com/v1/pet/4186'},
+                    {'id': 3550, 'url': 'https://api.seerapi.com/v1/pet/3550'},
+                    {'id': 4677, 'url': 'https://api.seerapi.com/v1/pet/4677'},
+                    {'id': 4554, 'url': 'https://api.seerapi.com/v1/pet/4554'},
+                ],
+                'hash': 'acd345e',
+            },
+        ],
+        tags=['巅峰圣战', 'cost池'],
+        description='该资源用于提供当前版本大师模式cost池，该值的id等同于竞技点点数',
+    ),
     # 技能相关
     M.SkillEffectParam: APIComment(
         name_en='skill_effect_param',
@@ -1850,6 +2273,8 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                 ],
                 'skill': [],
                 'tag': [],
+                'analyze_info': '[sprite '
+                'name=iconHit]命中则{0}%使对手[color=#57c975]{1}[/color]，[color=#52a5f2]未触发[/color]则附加{2}点[color=#52a5f2]固定伤害[/color]',
                 'hash': 'e73d9b1e',
             }
         ],
@@ -1991,6 +2416,7 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                 ],
                 'friend_skill_effect': [],
                 'hide_effect': None,
+                'advance': None,
                 'hash': '5254529c',
             }
         ],
@@ -1998,6 +2424,327 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
         description='技能资源。',
     ),
     # 道具相关
+    M.Factor: APIComment(
+        name_en='factor',
+        name_cn='因子道具',
+        examples=[
+            {
+                'id': 2400021,
+                'name': '墨纪拉因子',
+                'pet_limit': True,
+                'pet_consume': 540,
+                'skill_consume': 108,
+                'soulmark_consume': 270,
+                'item': {
+                    'id': 2400021,
+                    'url': 'https://api.seerapi.com/v1/item/2400021',
+                },
+                'design': {
+                    'id': 5,
+                    'url': 'https://api.seerapi.com/v1/factor_design/5',
+                },
+                'need_pet': None,
+                'pet': {'id': 4246, 'url': 'https://api.seerapi.com/v1/pet/4246'},
+                'skill': {'id': 35220, 'url': 'https://api.seerapi.com/v1/skill/35220'},
+                'soulmark': {
+                    'id': 1466,
+                    'url': 'https://api.seerapi.com/v1/soulmark/1466',
+                },
+                'hash': '358d3b0',
+            },
+            {
+                'id': 2400317,
+                'name': '鲁迪诺斯因子',
+                'pet_limit': False,
+                'pet_consume': 200,
+                'skill_consume': None,
+                'soulmark_consume': None,
+                'item': {
+                    'id': 2400317,
+                    'url': 'https://api.seerapi.com/v1/item/2400317',
+                },
+                'design': None,
+                'need_pet': {'id': 55, 'url': 'https://api.seerapi.com/v1/pet/55'},
+                'pet': {'id': 1143, 'url': 'https://api.seerapi.com/v1/pet/1143'},
+                'skill': None,
+                'soulmark': None,
+                'hash': '929f85a0',
+            },
+        ],
+        tags=['因子', '道具', '精灵'],
+        description='因子道具资源，包含兑换精灵、第五技能和魂印所需的数量及关联资源。pet_limit 表示兑换的精灵是否具有唯一性；need_pet 表示兑换所需的前置精灵。不可兑换的技能、魂印及其消耗数量为 null，未关联因子关卡时 design 为 null。',
+    ),
+    M.FactorDesign: APIComment(
+        name_en='factor_design',
+        name_cn='因子关卡',
+        examples=[
+            {
+                'id': 5,
+                'time_value': 200723,
+                'progress_value': 200722,
+                'fail_times': 200720,
+                'achievement': {
+                    'id': 3145004,
+                    'url': 'https://api.seerapi.com/v1/achievement/3145004',
+                },
+                'difficulties': [
+                    {
+                        'level': 'easy',
+                        'reward_count': 12,
+                        'tasks': [
+                            {
+                                'desc': '【简单的敌人，伤害提升100%】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4189,
+                                    'url': 'https://api.seerapi.com/v1/pet/4189',
+                                },
+                            },
+                            {
+                                'desc': '【简单的敌人，先制+1，伤害提升100%】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4078,
+                                    'url': 'https://api.seerapi.com/v1/pet/4078',
+                                },
+                            },
+                            {
+                                'desc': '【有点难度的敌人，先制+2，伤害提升200%，每回合使对手随机2项属性-1且吸取对手一定体力】',
+                                'is_single_pet': True,
+                                'boss_pet': {
+                                    'id': 4163,
+                                    'url': 'https://api.seerapi.com/v1/pet/4163',
+                                },
+                            },
+                            {
+                                'desc': '【有点难度的敌人，先制+3，伤害提升200%，攻击有概率使对手害怕，每回合使对手随机3项属性-1且吸取对手一定体力】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4200,
+                                    'url': 'https://api.seerapi.com/v1/pet/4200',
+                                },
+                            },
+                            {
+                                'desc': '【有点难度的敌人，无法探知能力】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4208,
+                                    'url': 'https://api.seerapi.com/v1/pet/4208',
+                                },
+                            },
+                        ],
+                        'banned_pets': [],
+                        'rules': [],
+                    },
+                    {
+                        'level': 'normal',
+                        'reward_count': 18,
+                        'tasks': [
+                            {
+                                'desc': '【比较简单的敌人，先制+2，伤害提升200%，每回合附带一定固伤，受到伤害超出一定程度时恢复自身全部体力】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4189,
+                                    'url': 'https://api.seerapi.com/v1/pet/4189',
+                                },
+                            },
+                            {
+                                'desc': '【比较简单的敌人，先制+2，伤害提升200%，每回合附带一定固伤，受到伤害超出一定程度时恢复自身全部体力，有概率使对手1个技能PP值归零】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4078,
+                                    'url': 'https://api.seerapi.com/v1/pet/4078',
+                                },
+                            },
+                            {
+                                'desc': '【有点强的敌人，先制+3，伤害提升300%，可以消除对手能力提升状态，每回合使对手随机2项属性-1，免疫过低的伤害】',
+                                'is_single_pet': True,
+                                'boss_pet': {
+                                    'id': 4163,
+                                    'url': 'https://api.seerapi.com/v1/pet/4163',
+                                },
+                            },
+                            {
+                                'desc': '【较强的敌人，伤害提升300%，对手无法强化自己，无法探知其他能力】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4200,
+                                    'url': 'https://api.seerapi.com/v1/pet/4200',
+                                },
+                            },
+                            {
+                                'desc': '【有点强的敌人，无法探知能力】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4208,
+                                    'url': 'https://api.seerapi.com/v1/pet/4208',
+                                },
+                            },
+                        ],
+                        'banned_pets': [],
+                        'rules': [
+                            {
+                                'tips': '每场battle都需要在6回合内击败BOSS，否则battle按失败结算',
+                                'fail_tips': '战斗未在6回合内结束，结算为失败',
+                                'args': [6],
+                                'user_info': [],
+                                'id': 2,
+                            },
+                            {
+                                'tips': '本关卡在挑战中，不可重复上阵（出战背包派出过的）精灵',
+                                'fail_tips': '',
+                                'args': [],
+                                'user_info': [
+                                    200699,
+                                    200700,
+                                    200701,
+                                    200702,
+                                    200703,
+                                    200704,
+                                    200705,
+                                    200706,
+                                    200707,
+                                    200708,
+                                    200709,
+                                    200710,
+                                    200711,
+                                    200712,
+                                    200713,
+                                    200714,
+                                    200715,
+                                    200716,
+                                    200717,
+                                    200718,
+                                    200719,
+                                    200728,
+                                    200729,
+                                    200730,
+                                ],
+                                'id': 1,
+                            },
+                        ],
+                    },
+                    {
+                        'level': 'hard',
+                        'reward_count': 36,
+                        'tasks': [
+                            {
+                                'desc': '【有点强的敌人，先制+3，伤害提升300%，对手无法强化自己，可以消除对手能力提升状态，每回合有概率免疫所有伤害且附带一定固伤】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4189,
+                                    'url': 'https://api.seerapi.com/v1/pet/4189',
+                                },
+                            },
+                            {
+                                'desc': '【较强的敌人，每回合有概率免疫所有伤害，无法探知其他能力】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4078,
+                                    'url': 'https://api.seerapi.com/v1/pet/4078',
+                                },
+                            },
+                            {
+                                'desc': '【较强的敌人，无法探知能力】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4163,
+                                    'url': 'https://api.seerapi.com/v1/pet/4163',
+                                },
+                            },
+                            {
+                                'desc': '【较强的敌人，无法探知能力】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4200,
+                                    'url': 'https://api.seerapi.com/v1/pet/4200',
+                                },
+                            },
+                            {
+                                'desc': '【强的敌人，无法探知能力】',
+                                'is_single_pet': False,
+                                'boss_pet': {
+                                    'id': 4208,
+                                    'url': 'https://api.seerapi.com/v1/pet/4208',
+                                },
+                            },
+                        ],
+                        'banned_pets': [
+                            {'id': 3022, 'url': 'https://api.seerapi.com/v1/pet/3022'},
+                            {'id': 3460, 'url': 'https://api.seerapi.com/v1/pet/3460'},
+                            {'id': 3437, 'url': 'https://api.seerapi.com/v1/pet/3437'},
+                        ],
+                        'rules': [
+                            {
+                                'tips': '本关卡在挑战中，不可重复上阵（出战背包派出过的）精灵',
+                                'fail_tips': '',
+                                'args': [],
+                                'user_info': [
+                                    200699,
+                                    200700,
+                                    200701,
+                                    200702,
+                                    200703,
+                                    200704,
+                                    200705,
+                                    200706,
+                                    200707,
+                                    200708,
+                                    200709,
+                                    200710,
+                                    200711,
+                                    200712,
+                                    200713,
+                                    200714,
+                                    200715,
+                                    200716,
+                                    200717,
+                                    200718,
+                                    200719,
+                                    200728,
+                                    200729,
+                                    200730,
+                                ],
+                                'id': 1,
+                            },
+                            {
+                                'tips': '本关卡不可使用精灵：王之哈莫、幻境界皇、艾欧丽娅',
+                                'fail_tips': '',
+                                'args': [3022, 3460, 3437],
+                                'user_info': [],
+                                'id': 3,
+                            },
+                            {
+                                'tips': '出战精灵需等于100级',
+                                'fail_tips': '',
+                                'args': [100],
+                                'user_info': [],
+                                'id': 4,
+                            },
+                            {
+                                'tips': '关卡挑战中的对战累计失败次数＞3次，则本轮关卡挑战自动放弃',
+                                'fail_tips': '本关卡中对战累计失败次数已大于3次，挑战失败',
+                                'args': [3],
+                                'user_info': [200720],
+                                'id': 5,
+                            },
+                        ],
+                    },
+                ],
+                'reward': {
+                    'id': 2400021,
+                    'url': 'https://api.seerapi.com/v1/factor/2400021',
+                },
+                'mintmark_reward': {
+                    'id': 42055,
+                    'url': 'https://api.seerapi.com/v1/mintmark/42055',
+                },
+                'hash': 'b5d55895',
+            }
+        ],
+        tags=['因子', '关卡', '精灵'],
+        description='因子关卡资源，包含通关奖励、可兑换刻印、关联成就和各难度的挑战信息。difficulties 按简单、普通、困难排列，每个难度内嵌有序的 BOSS 列表、禁用精灵和规则。规则 ID 仅在当前关卡内有效。',
+    ),
     M.Item: APIComment(
         name_en='item',
         name_cn='道具',
@@ -2156,6 +2903,8 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                 'id': 1300694,
                 'name': '典狱长头盔',
                 'speed': 0,
+                'x_position': 76,
+                'y_position': 90,
                 'item': {
                     'id': 1300694,
                     'url': 'https://api.seerapi.com/v1/item/1300694',
@@ -2188,6 +2937,15 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                     'url': 'https://api.seerapi.com/v1/equip_effective_occasion/0',
                 },
                 'suit': [{'id': 208, 'url': 'https://api.seerapi.com/v1/suit/208'}],
+                'occasion': {
+                    'id': 0,
+                    'url': 'https://api.seerapi.com/v1/equip_effective_occasion/0',
+                },
+                'part_type': {
+                    'id': 0,
+                    'url': 'https://api.seerapi.com/v1/equip_type/0',
+                },
+                'pk_attribute': {'pk_hp': 60, 'pk_atk': 25, 'pk_fire_range': 0},
                 'hash': 'd6e0c3f9',
             }
         ],
@@ -2399,6 +3157,7 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
                 'inlay_rate': 0.85,
                 'equivalent_level1_count': 1,
                 'fail_compensate_range': [1, 1],
+                'generation_id': 1,
                 'hash': 'c9a7b3ed',
             }
         ],
@@ -2818,6 +3577,19 @@ API_COMMENTS: dict[type[BaseResModel], APIComment] = {
         description='活动类型资源，用于表示活动中心侧边栏的活动类型。',
     ),
 }
+
+
+for _filename, _model in SOMUA_RESOURCES.items():
+    API_COMMENTS[_model] = APIComment(
+        name_en=_model.resource_name(),
+        name_cn=_model.resource_name(),
+        examples=[],
+        tags=['Somua' if _model.resource_name().startswith('somua_') else 'dango'],
+        description=(
+            f'Official {_filename} configuration. All fields are losslessly '
+            'preserved; raw numeric values have no inferred units or scaling.'
+        ),
+    )
 
 
 def get_api_comment(model_class: type[BaseResModel]) -> APIComment:
