@@ -12,6 +12,7 @@ from solaris.analyze.settings import DataSourceDirSettings
 from solaris.typing import JSON, Paths
 from solaris.utils import convert_to_number, get_nested_value
 
+from .source_supplements import apply_reviewed_pet_supplements
 from .typing_ import (
     AnalyzeData,
     AnalyzeResult,
@@ -132,6 +133,10 @@ class DataLoader(ABC):
                     origin.extend(content)
                 elif isinstance(origin, dict) and isinstance(content, dict):
                     origin.update(content)
+
+        for source in ('unity', 'flash'):
+            for filename, document in self.data[source].items():
+                apply_reviewed_pet_supplements(source, filename, document)
 
     @staticmethod
     def _load_data_by_category(

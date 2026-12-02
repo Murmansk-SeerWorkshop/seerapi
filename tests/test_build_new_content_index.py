@@ -273,6 +273,49 @@ def _add_equip_bonus(
         )
 
 
+def test_reviewed_restoration_is_not_reported_as_a_new_game_release(tmp_path):
+    old = tmp_path / 'old.sqlite'
+    current = tmp_path / 'current.sqlite'
+    _create_database(old, version='20260724090000', pet_ids=(1,))
+    _create_database(current, version='20260731090000', pet_ids=(1, 2, 4543))
+    with sqlite3.connect(current) as conn:
+        conn.execute("UPDATE pet SET name='九青' WHERE id=4543")
+        conn.execute("INSERT INTO skill VALUES (36798,'生尘眷盼','restored')")
+        conn.execute("INSERT INTO skill VALUES (99999,'本周新技能','new')")
+    state = indexer.build_release_state(
+        current,
+        old,
+        'restoration',
+        (
+            indexer.SourceHistoryAddition('pet', 4543),
+            indexer.SourceHistoryAddition('skill', 36798),
+        ),
+    )
+    keys = {(r.category, r.entity_id) for r in state.items}
+    assert keys == {('pet', 2), ('skill', 99999)}
+    assert ('pet', 4543) in {(r.category, r.entity_id) for r in state.source_items}
+    assert ('skill', 36798) in {(r.category, r.entity_id) for r in state.source_items}
+    indexer.write_release_state(current, state, None)
+    rebuilt = indexer.build_release_state(current, current, 'rebuild')
+    assert {(r.category, r.entity_id) for r in rebuilt.items} == keys
+
+
+def test_restored_skill_can_still_report_a_later_official_modification(tmp_path):
+    old = tmp_path / 'old.sqlite'
+    current = tmp_path / 'current.sqlite'
+    for path, version, text in (
+        (old, '20260724090000', 'old'),
+        (current, '20260731090000', 'new'),
+    ):
+        _create_database(path, version=version, pet_ids=(1, 4543))
+        with sqlite3.connect(path) as conn:
+            conn.execute("INSERT INTO skill VALUES (36798,'生尘眷盼',?)", (text,))
+    state = indexer.build_release_state(current, old, 'updated')
+    assert [(r.category, r.entity_id, r.change_kind) for r in state.items] == [
+        ('skill', 36798, 'modified'),
+    ]
+
+
 def test_new_week_records_only_new_rows_and_zero_point_achievement(
     tmp_path: Path,
 ) -> None:
