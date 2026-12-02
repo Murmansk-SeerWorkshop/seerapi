@@ -1,6 +1,6 @@
 [project]
 name = "seerapi-monorepo"
-version = "106.5.1"
+version = "106.11.0"
 description = "SeerAPI Monorepo"
 requires-python = ">=3.10"
 
@@ -24,6 +24,8 @@ dev = [
     { include-group = "tests" },
     { include-group = "docs" },
     "albi0>=0.5.3",
+    "basedpyright==1.40.1",
+    "dnfile>=0.18.0,<1",
     "ruff>=0.13.0",
     "seerapi-solaris",
 ]
@@ -40,6 +42,7 @@ extraPaths = [
     "packages/solaris",
     "packages/seerapi-models",
     "packages/seerapi-python",
+    "scripts",
 ]
 reportImplicitAbstractClass = "error"
 
@@ -51,7 +54,7 @@ exclude = ["./scripts", "./docs", "./docs_src"]
 [tool.ruff.format]
 quote-style = "single"
 indent-style = "space"
-line-ending = "lf"
+line-ending = "auto"
 docstring-code-format = false
 
 [tool.ruff.lint]

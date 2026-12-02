@@ -3,12 +3,14 @@ from collections import defaultdict
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, cast
 
+from solaris.analyze.analyzers.peak_cost import PeakCostAnalyzer
 from solaris.analyze.analyzers.peak_pool import PeakPoolAnalyzer
 from solaris.analyze.base import (
     BaseAnalyzer,
     BaseDataSourcePostAnalyzer,
     DataImportConfig,
 )
+from solaris.analyze.source_references import official_pet_ids
 from solaris.analyze.utils import merge_dict_item
 
 if TYPE_CHECKING:
@@ -70,7 +72,7 @@ class BasePetAnalyzer(BaseDataSourcePostAnalyzer, ABC):
 
     @classmethod
     def get_input_analyzers(cls) -> tuple[type[BaseAnalyzer], ...]:
-        return (PeakPoolAnalyzer,)
+        return (PeakPoolAnalyzer, PeakCostAnalyzer)
 
     @cached_property
     def pet_origin_data(self) -> dict[int, dict[str, Any]]:
@@ -96,11 +98,16 @@ class BasePetAnalyzer(BaseDataSourcePostAnalyzer, ABC):
             'VipBtlAdj',
         )
         flash_map = {pet['ID']: pet for pet in flash_data}
+        known = official_pet_ids(
+            {'monsters': {'monster': unity_data}}, self.pet_encyclopedia_data
+        )
         result = {}
         for pet in unity_data:
             pet_id = pet['id']
-            if pet_id > 9999:
-                break
+            if pet_id not in known or pet_id in result:
+                continue
+
+            pet = dict(pet)
 
             for key in keys:
                 merge_dict_item(cast(dict, pet), flash_map.get(pet_id, {}), key)

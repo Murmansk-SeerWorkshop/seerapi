@@ -15,10 +15,12 @@ class PetSkinAnalyzer(BasePetAnalyzer):
     def analyze(self):
         pet_skin_data = self.pet_skin_data
         pet_skin_reward_data = self.pet_skin_reward_data
+        # Skin resource rows are excluded from the encyclopedia's pet_origin_data.
+        monsters = self._get_data('unity', 'monsters.json')['monsters']['monster']
         real_id_data: dict[int, int] = {
-            id_: pet['real_id']
-            for id_, pet in self.pet_origin_data.items()
-            if id_ >= 1400000 and pet['real_id'] != 0
+            pet['id']: pet['real_id']
+            for pet in monsters
+            if pet['id'] >= 1400000 and pet.get('real_id', 0) > 0
         }
         pet_skin_map: dict[int, PetSkin] = {}
         pet_skin_series_map: CategoryMap[int, PetSkinSeries, ResourceRef[PetSkin]] = (
