@@ -48,6 +48,8 @@ from new_content_index_snapshot import (
 )
 from official_update_timing import timing_from_state
 
+from solaris.analyze.source_supplements import reviewed_restoration_keys
+
 
 def load_source_history_additions(
     path: Path | None,
@@ -518,6 +520,14 @@ def build_release_state(
         )
     else:
         items = increment
+    restored = reviewed_restoration_keys()
+    items = tuple(
+        item
+        for item in items
+        if not (
+            item.change_kind == 'added' and (item.category, item.entity_id) in restored
+        )
+    )
     return ReleaseState(
         current_version,
         current_git_sha,
