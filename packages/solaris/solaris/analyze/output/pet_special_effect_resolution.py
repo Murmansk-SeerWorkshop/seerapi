@@ -13,6 +13,7 @@ from .pet_effect_display_references import add_display_references
 from .pet_effect_glossary_artwork import corroborate_direct_terms
 from .pet_effect_icon_identity import glossary_icon_matches
 from .pet_effect_panels import add_panel_references
+from .pet_effect_related_artwork import related_glossary_exact_artwork
 from .pet_special_effect_types import (
     EffectDescriptionCandidate,
     EffectResolutionIssue,
@@ -659,6 +660,7 @@ def collect_pet_special_effect_facts(
     resolve_effect_artwork(connection, facts, issues)
     _add_display_text_references(connection, facts)
     _add_named_glossary_groups(connection, facts, glossaries, glossary_by_name, issues)
+    accept_artwork(related_glossary_exact_artwork(connection, facts.facts), issues)
     return facts, issues
 
 
