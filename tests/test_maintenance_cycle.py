@@ -149,7 +149,10 @@ def test_missing_confirmed_batch_publishes_pending_status(tmp_path, monkeypatch)
     )
 
 
-def test_baseline_requires_checksum_and_aware_generated_time(tmp_path: Path):
+def test_baseline_requires_checksum_and_aware_generated_time(
+    tmp_path: Path, monkeypatch
+):
+    monkeypatch.setattr('scripts.maintenance_baseline.verify', lambda path: None)
     path = tmp_path / 'snapshot.sqlite'
     checksum = tmp_path / 'snapshot.sha256'
     with sqlite3.connect(path) as conn:

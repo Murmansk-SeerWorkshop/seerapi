@@ -16,7 +16,7 @@ import logging
 import sqlite3
 
 if __package__:
-    from .status_icon_asset_requests import status_icon_requests
+    from .client_effect_asset_requests import effect_icon_requests
     from .autocard_asset_manifest import collect_autocard_asset_requests
     from .render_asset_manifest_types import (
         RemoteAssetManifestBuild,
@@ -27,7 +27,7 @@ if __package__:
         RenderAssetManifestEntry,
     )
 else:
-    from status_icon_asset_requests import status_icon_requests
+    from client_effect_asset_requests import effect_icon_requests
     from autocard_asset_manifest import (  # type: ignore[import-not-found]
         collect_autocard_asset_requests,
     )
@@ -318,7 +318,7 @@ def _pet_info_requests(
                 required=False,
             )
         )
-    requests.extend(status_icon_requests(conn, status_ids))
+    requests.extend(effect_icon_requests(conn, status_ids))
     return tuple(sorted(requests, key=lambda item: (item.asset_kind, item.asset_key)))
 
 

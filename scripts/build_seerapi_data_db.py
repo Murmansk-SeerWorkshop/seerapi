@@ -507,6 +507,10 @@ def _release_source_loader() -> ReleaseSourceLoader:
             ),
         ),
         logger=logger,
+        verified_game_dll_hash=os.environ.get(
+            'SEERAPI_DATA_VERIFIED_GAME_DLL_HASH', ''
+        ),
+        code_evidence=os.environ.get('SEERAPI_DATA_STATUS_PREDICATES', ''),
     )
 
 

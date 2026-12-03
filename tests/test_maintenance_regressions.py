@@ -150,8 +150,9 @@ def snapshot(path, stamp, status='ready'):
     ],
 )
 def test_baseline_uses_midnight_not_announcement_time(
-    tmp_path, stamp, status, accepted
+    tmp_path, stamp, status, accepted, monkeypatch
 ):
+    monkeypatch.setattr(baseline, 'verify', lambda path: None)
     path = tmp_path / 'candidate.sqlite'
     snapshot(path, stamp, status)
     result = baseline.verified_timestamp(
@@ -166,6 +167,7 @@ def test_baseline_uses_midnight_not_announcement_time(
 def test_legacy_pin_migrates_once_and_binding_is_immutable(
     tmp_path, monkeypatch, day, epoch
 ):
+    monkeypatch.setattr(baseline, 'verify', lambda path: None)
     asset = f'maintenance-{epoch}.sqlite'
     digest = snapshot(tmp_path / asset, f'{day}T00:00:00+09:00')
     assets = [asset, asset + '.sha256']

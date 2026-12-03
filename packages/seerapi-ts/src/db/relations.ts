@@ -78,6 +78,11 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 		petEncyclopediaEntries: r.many.petEncyclopediaEntry(),
 		petArchiveStoryBooks: r.many.petArchiveStoryBook(),
+		glossaryEntriesViaPetSpecialEffect: r.many.glossaryEntry({
+			alias: "glossaryEntry_id_pet_id_via_petSpecialEffect"
+		}),
+		petSpecialEffectSources: r.many.petSpecialEffectSource(),
+		petSpecialEffectIssues: r.many.petSpecialEffectIssue(),
 		petSoulmarkDisplayAdditions: r.many.petSoulmarkDisplayAddition(),
 		petSkins: r.many.petSkin(),
 		mintmarks: r.many.mintmark(),
@@ -301,6 +306,11 @@ export const relations = defineRelations(schema, (r) => ({
 			to: r.pet.id.through(r.petglossaryentrylink.petId),
 			alias: "glossaryEntry_id_pet_id_via_petglossaryentrylink"
 		}),
+		petsViaPetSpecialEffect: r.many.pet({
+			from: r.glossaryEntry.id.through(r.petSpecialEffect.glossaryId),
+			to: r.pet.id.through(r.petSpecialEffect.petId),
+			alias: "glossaryEntry_id_pet_id_via_petSpecialEffect"
+		}),
 	},
 	item: {
 		itemCategory: r.one.itemCategory({
@@ -352,6 +362,18 @@ export const relations = defineRelations(schema, (r) => ({
 		pets: r.many.pet({
 			from: r.petArchiveStoryBook.id.through(r.petArchiveStoryEntry.bookId),
 			to: r.pet.id.through(r.petArchiveStoryEntry.petId)
+		}),
+	},
+	petSpecialEffectSource: {
+		pet: r.one.pet({
+			from: r.petSpecialEffectSource.petId,
+			to: r.pet.id
+		}),
+	},
+	petSpecialEffectIssue: {
+		pet: r.one.pet({
+			from: r.petSpecialEffectIssue.petId,
+			to: r.pet.id
 		}),
 	},
 	petSoulmarkDisplayAddition: {
