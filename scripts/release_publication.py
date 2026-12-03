@@ -14,9 +14,13 @@ from typing import Any
 from solaris.analyze.output.pet_soulmark_display_facts import (
     replace_pet_soulmark_display_facts,
 )
+from solaris.analyze.output.pet_special_effect_facts import (
+    replace_pet_special_effect_facts,
+)
 
 if __package__:
     from .autocard_sources import AutocardData
+    from .client_effect_sources import replace_client_effect_tables
     from .effect_icon_build_types import (
         EffectIconAssetCheck,
         EffectIconPngRender,
@@ -48,6 +52,7 @@ if __package__:
     from .skin_image_resolution import SkinImageResolution
 else:
     from autocard_sources import AutocardData  # type: ignore[import-not-found]
+    from client_effect_sources import replace_client_effect_tables
     from effect_icon_build_types import (  # type: ignore[import-not-found]
         EffectIconAssetCheck,
         EffectIconPngRender,
@@ -188,6 +193,9 @@ def publish_release_tables(
             release.config_data.pet_form_resources,
             release.config_data.pet_form_members,
         )
+        # Client references must precede asset inventory and effect facts.
+        if release.config_data.client_effect_data is not None:
+            replace_client_effect_tables(conn, release.config_data.client_effect_data)
         remote_asset_manifest = collect_remote_asset_manifest(
             conn,
             asset_repository_snapshots,
@@ -252,6 +260,16 @@ def publish_release_tables(
             now,
         )
         replace_pet_partner_tables(conn, release.pet_partner_data, updated_at=now)
+        available_sign_buff_keys = frozenset(
+            entry.asset_key
+            for entry in render_manifest_build.entries
+            if entry.asset_kind == 'sign_buff' and entry.available
+        )
+        special_effect_facts = replace_pet_special_effect_facts(
+            conn,
+            now=now,
+            available_icon_keys=available_sign_buff_keys,
+        )
         soulmark_display = replace_pet_soulmark_display_facts(conn, now=now)
         metadata = build_release_metadata(
             context=context.metadata_context,
@@ -266,6 +284,7 @@ def publish_release_tables(
             item_exchange_prices=release.item_exchange_prices,
             effect_descriptions=release.effect_descriptions,
             special_effect_statuses=release.special_effect_statuses,
+            special_effect_facts=special_effect_facts,
             soulmark_display=soulmark_display,
             pet_partner_data=release.pet_partner_data,
             soulmark_icon_count=len(soulmark_icons),
