@@ -24,6 +24,8 @@ RULE_PRIORITY = {
     'client_code_display': 5,
     'corroborated_direct_term': 5,
     'client_variant_display_reference': 5,
+    'verified_red_branch_container': 5,
+    'verified_red_branch_transition': 5,
     'profile_glossary_enumeration': 11,
 }
 
