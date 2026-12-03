@@ -66,6 +66,12 @@ GENERATED_RELEASE_TABLES = frozenset(
         'soulmark_icon_render_issue',
         'special_effect_status',
         'special_effect_status_variant',
+        'pet_effect_panel',
+        'pet_special_effect_icon_candidate',
+        'pet_special_effect_artwork_evidence',
+        'special_effect_glossary_icon',
+        'special_effect_status_display_rule',
+        'special_effect_status_config',
     }
 )
 
@@ -125,22 +131,17 @@ def finalize_release_contract(database: Path) -> tuple[str, ...]:
             raise ValueError(
                 f'release is missing required tables: {", ".join(missing)}'
             )
-        forbidden = sorted(
-            table
-            for table in tables
-            if table.startswith('pet_special_effect')
-            or table
-            in {
-                'pet_effect_panel',
-                'special_effect_glossary_icon',
-                'special_effect_status_display_rule',
-                'special_effect_status_config',
-            }
-        )
-        if forbidden:
+        effect_columns = {
+            r[1] for r in connection.execute('PRAGMA table_info(pet_special_effect)')
+        }
+        if 'display_in_pet_info' not in effect_columns:
             raise ValueError(
-                f'release contains structured pet effect tables: {forbidden}'
+                'release is missing pet_special_effect.display_in_pet_info'
             )
+        if connection.execute(
+            'SELECT 1 FROM pet_special_effect WHERE display_in_pet_info IS NULL OR display_in_pet_info NOT IN (0,1) LIMIT 1'
+        ).fetchone():
+            raise ValueError('invalid pet_special_effect.display_in_pet_info flag')
         fingerprint = schema_fingerprint(connection, tables)
         metadata = (
             (SCHEMA_TABLES_KEY, json.dumps(tables, separators=(',', ':'))),

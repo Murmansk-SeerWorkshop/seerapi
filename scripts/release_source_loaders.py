@@ -14,9 +14,6 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
 
-from solaris.parse.parsers.effect_des import EffectDesParser
-from solaris.parse.parsers.sign_icon_fight import SignIconFightParser
-
 if __package__:
     from .autocard_sources import (
         AUTOCARD_PARSERS,
@@ -24,6 +21,11 @@ if __package__:
         parse_autocard_json,
     )
     from .build_http import BuildHttpClient, extract_text_assets
+    from .client_effect_sources import (
+        CLIENT_EFFECT_ASSETS,
+        ClientEffectData,
+        parse_client_effect_data,
+    )
     from .config_package_sources import (
         parse_autocard_chips,
         parse_autocard_season_effects,
@@ -59,6 +61,11 @@ else:
     from build_http import (  # type: ignore[import-not-found]
         BuildHttpClient,
         extract_text_assets,
+    )
+    from client_effect_sources import (
+        CLIENT_EFFECT_ASSETS,
+        ClientEffectData,
+        parse_client_effect_data,
     )
     from config_package_sources import (  # type: ignore[import-not-found]
         parse_autocard_chips,
@@ -135,14 +142,17 @@ class ReleaseSourceLoader:
         config: ReleaseSourceConfig,
         *,
         logger: logging.Logger,
+        verified_game_dll_hash: str = '',
+        code_evidence: str = '',
     ) -> None:
         self._http = http
         self._config = config
         self._logger = logger
+        self._verified_game_dll_hash = verified_game_dll_hash
+        self._code_evidence = code_evidence
         self._autocard_assets: dict[str, bytes] | None = None
         self._autocard_source = ''
-        self._effect_descriptions: list[EffectDescription] | None = None
-        self._special_effect_statuses: list[SpecialEffectStatus] | None = None
+        self._client_effect_data: ClientEffectData | None = None
 
     def fetch_config_package_data(self) -> ConfigPackageData:
         base_url = self._config.config_package_base_url.rstrip('/') + '/'
@@ -176,23 +186,18 @@ class ReleaseSourceLoader:
             | {'Activity_TimeUpdateConfig.bytes', 'pvpCostMode_cost.bytes'}
             | AUTOCARD_TEXT_ASSETS
             | {'pet_skin_poly.bytes', 'petCompositio.bytes'}
-            | {'effectDes.bytes', 'signIcon_fight.bytes'},
+            | CLIENT_EFFECT_ASSETS,
         )
         self._autocard_assets = assets
-        descriptions = EffectDesParser().parse(assets['effectDes.bytes'])
-        statuses = SignIconFightParser().parse(assets['signIcon_fight.bytes'])
-        for rows in (descriptions['root']['item'], statuses['config']['item']):
-            ids = [row['id'] for row in rows]
-            if len(ids) != len(set(ids)):
-                raise ValueError('Duplicate effect configuration ID')
-        self._effect_descriptions = parse_effect_descriptions(
-            json.dumps(descriptions, ensure_ascii=False).encode()
-        )
-        self._special_effect_statuses = parse_special_effect_statuses(
-            json.dumps(statuses, ensure_ascii=False).encode()
+        self._client_effect_data = parse_client_effect_data(
+            assets,
+            version,
+            verified_game_dll_hash=self._verified_game_dll_hash,
+            code_evidence=self._code_evidence,
         )
         self._autocard_source = f'{bundle_url}?config_version={version}'
         return ConfigPackageData(
+            client_effect_data=self._client_effect_data,
             version=version,
             bundle_url=bundle_url,
             mintmark_quality=parse_mintmark_quality(
@@ -265,8 +270,8 @@ class ReleaseSourceLoader:
         return prices
 
     def load_effect_descriptions(self) -> list[EffectDescription]:
-        if self._effect_descriptions is not None:
-            return self._effect_descriptions
+        if self._client_effect_data is not None:
+            return self._client_effect_data.descriptions
         return self._load_optional(
             'Effect description source',
             self._config.effect_description_url,
@@ -274,8 +279,8 @@ class ReleaseSourceLoader:
         )
 
     def load_special_effect_statuses(self) -> list[SpecialEffectStatus]:
-        if self._special_effect_statuses is not None:
-            return self._special_effect_statuses
+        if self._client_effect_data is not None:
+            return self._client_effect_data.statuses
         return self._load_optional(
             'Special effect status source',
             self._config.special_effect_status_url,

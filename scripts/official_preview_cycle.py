@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 from build_http import BuildHttpClient, BuildHttpConfig
+from client_effect_predicates import CodeReference, extract_code_references
 from config_package_sources import parse_package_manifest
 from preview_window_dll import PreviewWindow, parse_preview_window
 
@@ -26,6 +27,8 @@ class OfficialPreviewCycle:
     manifest_version: str
     dll_hash: str
     ui_hash: str
+    dll_sha256: str
+    predicates: tuple[CodeReference, ...] = ()
 
     def outputs(self) -> dict[str, str]:
         return {
@@ -33,6 +36,11 @@ class OfficialPreviewCycle:
             'preview_cycle_end': self.window.end.isoformat(timespec='seconds'),
             'preview_manifest_version': self.manifest_version,
             'preview_dll_hash': self.dll_hash,
+            'preview_dll_sha256': self.dll_sha256,
+            'status_predicates': json.dumps(
+                {'dll_sha256': self.dll_sha256, 'references': self.predicates},
+                separators=(',', ':'),
+            ),
             'preview_ui_hash': self.ui_hash,
         }
 
@@ -53,13 +61,18 @@ def fetch_official_preview_cycle(
     if dll_bundle is None or ui_bundle is None:
         raise ValueError('DefaultPackage is missing preview DLL or UI assets')
     dll = client.download_bytes(urljoin(BASE_URL, dll_bundle.file_hash))
-    if hashlib.md5(dll).hexdigest() != dll_bundle.file_hash.lower():
+    if (
+        len(dll) != dll_bundle.file_size
+        or hashlib.md5(dll).hexdigest() != dll_bundle.file_hash.lower()
+    ):
         raise ValueError('Official game DLL does not match its manifest hash')
     return OfficialPreviewCycle(
         window=parse_preview_window(dll),
         manifest_version=version,
         dll_hash=dll_bundle.file_hash,
         ui_hash=ui_bundle.file_hash,
+        dll_sha256=hashlib.sha256(dll).hexdigest(),
+        predicates=extract_code_references(dll),
     )
 
 
@@ -76,7 +89,11 @@ def main() -> None:
             retry_backoff_seconds=2,
             official_package_cache_dir=(
                 Path(cache_dir)
-                if (cache_dir := os.environ.get('SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR'))
+                if (
+                    cache_dir := os.environ.get(
+                        'SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR'
+                    )
+                )
                 else None
             ),
         ),
@@ -89,7 +106,9 @@ def main() -> None:
             for name, value in values.items():
                 output.write(f'{name}={value}\n')
     if args.json_output:
-        args.json_output.write_text(json.dumps(values, indent=2) + '\n', encoding='utf-8')
+        args.json_output.write_text(
+            json.dumps(values, indent=2) + '\n', encoding='utf-8'
+        )
     print(json.dumps(values, ensure_ascii=False))  # noqa: T201 - build status
 
 
