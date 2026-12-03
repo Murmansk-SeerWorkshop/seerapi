@@ -948,6 +948,45 @@ export const petArchiveStoryEntry = sqliteTable("pet_archive_story_entry", {
 	bookId: integer("book_id").notNull().references(() => petArchiveStoryBook.id),
 });
 
+export const petSpecialEffect = sqliteTable("pet_special_effect", {
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	effectKey: text("effect_key").notNull(),
+	glossaryId: integer("glossary_id").references(() => glossaryEntry.id),
+	statusId: integer("status_id"),
+	name: text().notNull(),
+	description: text(),
+	sortId: integer("sort_id"),
+	sortKind: text("sort_kind").notNull(),
+	primaryRule: text("primary_rule").notNull(),
+	updatedAt: real("updated_at").notNull(),
+},
+(table) => [primaryKey({ columns: [table.petId, table.effectKey], name: "pet_special_effect_pk"}),
+]);
+
+export const petSpecialEffectSource = sqliteTable("pet_special_effect_source", {
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	effectKey: text("effect_key").notNull(),
+	sourceKind: text("source_kind").notNull(),
+	sourceId: integer("source_id").notNull(),
+	resolutionRule: text("resolution_rule").notNull(),
+	sourceDetail: text("source_detail"),
+	updatedAt: real("updated_at").notNull(),
+},
+(table) => [primaryKey({ columns: [table.petId, table.effectKey, table.sourceKind, table.sourceId, table.resolutionRule], name: "pet_special_effect_source_pk"}),
+]);
+
+export const petSpecialEffectIssue = sqliteTable("pet_special_effect_issue", {
+	petId: integer("pet_id").notNull().references(() => pet.id),
+	effectName: text("effect_name").notNull(),
+	candidateKind: text("candidate_kind").notNull(),
+	candidateId: integer("candidate_id").notNull(),
+	reason: text().notNull(),
+	context: text(),
+	updatedAt: real("updated_at").notNull(),
+},
+(table) => [primaryKey({ columns: [table.petId, table.effectName, table.candidateKind, table.candidateId, table.reason], name: "pet_special_effect_issue_pk"}),
+]);
+
 export const petSoulmarkDisplayAddition = sqliteTable("pet_soulmark_display_addition", {
 	petId: integer("pet_id").notNull().references(() => pet.id),
 	displayId: integer("display_id").notNull(),
