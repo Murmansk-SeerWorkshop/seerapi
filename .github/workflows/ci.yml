@@ -84,6 +84,9 @@ jobs:
           tests/test_factor_merge_contract.py
           tests/test_pet_soulmark_display_facts.py
           tests/test_pet_special_effect_facts.py
+          tests/test_pet_effect_red_branches.py
+          tests/test_pet_effect_red_terms.py
+          tests/test_audit_official_red_coverage.py
           tests/test_client_effect_associations.py
           tests/test_jiuqing_supplement.py
           tests/test_pet_effect_branch_artwork.py

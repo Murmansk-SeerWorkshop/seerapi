@@ -661,6 +661,9 @@ def collect_pet_special_effect_facts(
     _add_display_text_references(connection, facts)
     _add_named_glossary_groups(connection, facts, glossaries, glossary_by_name, issues)
     accept_artwork(related_glossary_exact_artwork(connection, facts.facts), issues)
+    from .pet_effect_red_branches import add_red_branch_groups
+
+    add_red_branch_groups(connection, facts)
     return facts, issues
 
 
