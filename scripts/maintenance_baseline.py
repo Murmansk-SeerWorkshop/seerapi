@@ -14,9 +14,9 @@ import subprocess
 from zoneinfo import ZoneInfo
 
 try:
-    from .release_v4_state import verify
+    from .release_v5_state import verify
 except ImportError:
-    from release_v4_state import verify
+    from release_v5_state import verify
 
 LOCAL_TZ = ZoneInfo('Asia/Shanghai')
 
@@ -96,7 +96,7 @@ def main() -> None:
     parser.add_argument('--bootstrap-projection', type=Path)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    tag = 'seerapi-v4-maintenance-baselines'
+    tag = 'seerapi-v5-maintenance-baselines'
     repo = args.repository
     boundary = baseline_boundary(args.start)
     cycle_id = boundary.date().isoformat()
@@ -184,7 +184,7 @@ def main() -> None:
                     '--repo',
                     repo,
                     '--title',
-                    'Contract v4 maintenance baselines',
+                    'Contract v5 maintenance baselines',
                     '--latest=false',
                 )
             gh('release', 'upload', tag, str(pinned), str(checksum), '--repo', repo)
@@ -217,7 +217,7 @@ def select_history_baseline(
     args: argparse.Namespace, download: list[str]
 ) -> tuple[Path | None, datetime | None]:
     repo = args.repository
-    assets = release_assets(repo, 'seerapi-data-v4-history') or []
+    assets = release_assets(repo, 'seerapi-data-v5-history') or []
     candidates = []
     for item in assets:
         name = item['name']
@@ -226,7 +226,7 @@ def select_history_baseline(
         gh(
             'release',
             'download',
-            'seerapi-data-v4-history',
+            'seerapi-data-v5-history',
             '--pattern',
             name,
             '--pattern',

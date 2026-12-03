@@ -83,7 +83,12 @@ jobs:
           tests/test_preview_cycle_phase.py
           tests/test_factor_merge_contract.py
           tests/test_pet_soulmark_display_facts.py
+          tests/test_pet_special_effect_facts.py
+          tests/test_client_effect_associations.py
           tests/test_jiuqing_supplement.py
+          tests/test_pet_effect_branch_artwork.py
+          tests/test_pet_effect_reference_artwork.py
+          tests/test_pet_effect_visibility.py
           tests/test_skin_ticket_rules.py -v
           tests/test_pet_form_sources.py
 
