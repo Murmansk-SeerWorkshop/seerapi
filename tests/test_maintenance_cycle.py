@@ -159,6 +159,10 @@ def test_baseline_requires_checksum_and_aware_generated_time(tmp_path: Path):
         )
         conn.execute('CREATE TABLE new_content_source_snapshot(id INTEGER)')
         conn.execute('INSERT INTO new_content_source_snapshot VALUES (1)')
+        conn.execute('CREATE TABLE seerapi_metadata(key TEXT, value TEXT)')
+        conn.execute(
+            "INSERT INTO seerapi_metadata VALUES ('seerapi_schema_contract_version', '4')"
+        )
     checksum.write_text(hashlib.sha256(path.read_bytes()).hexdigest())
     start = '2026-10-09T10:00:00+08:00'
     assert verified_timestamp(path, checksum, start) == datetime.fromisoformat(

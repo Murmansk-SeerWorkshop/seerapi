@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+from contextlib import closing
 from dataclasses import replace
 import logging
 import os
@@ -48,6 +49,7 @@ if __package__:
     from .release_config_tables import (
         SKIN_IMAGE_RESOLUTION_TABLE,
     )
+    from .release_effect_schema import remove_structured_pet_effects
     from .release_metadata import (
         ReleaseMetadataContext,
     )
@@ -111,6 +113,9 @@ else:
     )
     from release_config_tables import (  # type: ignore[import-not-found]
         SKIN_IMAGE_RESOLUTION_TABLE,
+    )
+    from release_effect_schema import (
+        remove_structured_pet_effects,  # type: ignore[import-not-found]
     )
     from release_metadata import (  # type: ignore[import-not-found]
         ReleaseMetadataContext,
@@ -697,6 +702,9 @@ def main() -> None:
         upstream_url=UPSTREAM_SEERAPI_URL,
     )
     _quick_check(OUTPUT_DB)
+
+    with closing(sqlite3.connect(OUTPUT_DB)) as connection, connection:
+        remove_structured_pet_effects(connection)
 
     sources = _release_source_loader()
     logger.info('Loading official ConfigPackage: %s', CONFIG_PACKAGE_BASE_URL)
