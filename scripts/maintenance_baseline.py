@@ -13,6 +13,11 @@ import sqlite3
 import subprocess
 from zoneinfo import ZoneInfo
 
+try:
+    from .release_v4_state import verify
+except ImportError:
+    from release_v4_state import verify
+
 LOCAL_TZ = ZoneInfo('Asia/Shanghai')
 
 
@@ -30,6 +35,7 @@ def verified_timestamp(path: Path, checksum: Path, start: str) -> datetime | Non
         raise ValueError('invalid baseline checksum')
     if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
         raise ValueError('baseline checksum mismatch')
+    verify(path)
     boundary = baseline_boundary(start)
     with sqlite3.connect(f'{path.resolve().as_uri()}?mode=ro', uri=True) as conn:
         if conn.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
@@ -66,6 +72,20 @@ def gh(*args: str) -> str:
     return subprocess.check_output(['gh', *args], text=True)
 
 
+def release_assets(repo: str, tag: str) -> list[dict] | None:
+    result = subprocess.run(
+        ['gh', 'api', f'repos/{repo}/releases/tags/{tag}'],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode:
+        if 'HTTP 404' in result.stderr:
+            return None
+        raise RuntimeError(f'cannot inspect release {tag}: {result.stderr}')
+    return json.loads(result.stdout)['assets']
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--start', required=True)
@@ -73,32 +93,18 @@ def main() -> None:
     parser.add_argument('--repository', required=True)
     parser.add_argument('--no-publish', action='store_true')
     parser.add_argument('--github-output', type=Path)
+    parser.add_argument('--bootstrap-projection', type=Path)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    tag = 'seerapi-maintenance-baselines'
+    tag = 'seerapi-v4-maintenance-baselines'
     repo = args.repository
     boundary = baseline_boundary(args.start)
     cycle_id = boundary.date().isoformat()
     asset = f'maintenance-{cycle_id}.sqlite'
     binding_name = f'maintenance-{cycle_id}.json'
     download = ['--repo', repo, '--dir', str(args.output.parent), '--clobber']
-    try:
-        pinned_assets = json.loads(
-            gh('release', 'view', tag, '--repo', repo, '--json', 'assets')
-        )['assets']
-    except subprocess.CalledProcessError:
-        pinned_assets = []
-        if not args.no_publish:
-            gh(
-                'release',
-                'create',
-                tag,
-                '--repo',
-                repo,
-                '--title',
-                'Maintenance baselines',
-                '--latest=false',
-            )
+    existing_assets = release_assets(repo, tag)
+    pinned_assets = existing_assets or []
     names = {item['name'] for item in pinned_assets}
     binding_path = args.output.parent / binding_name
     binding = None
@@ -148,7 +154,17 @@ def main() -> None:
             raise ValueError('pinned baseline binding checksum mismatch')
         selected = pinned
     else:
-        selected, stamp = select_history_baseline(args, download)
+        if args.bootstrap_projection is None:
+            selected, stamp = select_history_baseline(args, download)
+        else:
+            selected = args.bootstrap_projection
+            stamp = verified_timestamp(
+                selected, Path(str(selected) + '.sha256'), args.start
+            )
+            if stamp is None:
+                raise ValueError(
+                    'bootstrap projection is not a pre-maintenance baseline'
+                )
         if selected is None or stamp is None:
             args.output.unlink(missing_ok=True)
             if args.github_output:
@@ -160,6 +176,17 @@ def main() -> None:
         checksum = Path(str(pinned) + '.sha256')
         checksum.write_text(f'{digest}  {asset}\n')
         if not args.no_publish:
+            if existing_assets is None:
+                gh(
+                    'release',
+                    'create',
+                    tag,
+                    '--repo',
+                    repo,
+                    '--title',
+                    'Contract v4 maintenance baselines',
+                    '--latest=false',
+                )
             gh('release', 'upload', tag, str(pinned), str(checksum), '--repo', repo)
     if binding is None:
         binding_path.write_text(
@@ -190,17 +217,7 @@ def select_history_baseline(
     args: argparse.Namespace, download: list[str]
 ) -> tuple[Path | None, datetime | None]:
     repo = args.repository
-    assets = json.loads(
-        gh(
-            'release',
-            'view',
-            'seerapi-data-history',
-            '--repo',
-            repo,
-            '--json',
-            'assets',
-        )
-    )['assets']
+    assets = release_assets(repo, 'seerapi-data-v4-history') or []
     candidates = []
     for item in assets:
         name = item['name']
@@ -209,7 +226,7 @@ def select_history_baseline(
         gh(
             'release',
             'download',
-            'seerapi-data-history',
+            'seerapi-data-v4-history',
             '--pattern',
             name,
             '--pattern',
