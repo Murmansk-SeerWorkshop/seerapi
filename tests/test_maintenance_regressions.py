@@ -130,6 +130,10 @@ def snapshot(path, stamp, status='ready'):
         conn.execute(
             'INSERT INTO seerapi_metadata VALUES (?,?)', ('update_cycle_status', status)
         )
+        conn.execute(
+            'INSERT INTO seerapi_metadata VALUES (?,?)',
+            ('seerapi_schema_contract_version', '4'),
+        )
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     Path(str(path) + '.sha256').write_text(digest)
     return digest
@@ -176,6 +180,11 @@ def test_legacy_pin_migrates_once_and_binding_is_immutable(
         return ''
 
     monkeypatch.setattr(baseline, 'gh', gh)
+    monkeypatch.setattr(
+        baseline,
+        'release_assets',
+        lambda repo, tag: [{'name': name} for name in assets],
+    )
     output = tmp_path / 'selected.sqlite'
     monkeypatch.setattr(
         sys,
@@ -207,6 +216,7 @@ def test_legacy_pin_migrates_once_and_binding_is_immutable(
 
 def test_missing_baseline_does_not_choose_arbitrary_snapshot(tmp_path, monkeypatch):
     monkeypatch.setattr(baseline, 'gh', lambda *args: json.dumps({'assets': []}))
+    monkeypatch.setattr(baseline, 'release_assets', lambda repo, tag: None)
     output = tmp_path / 'selected.sqlite'
     result = tmp_path / 'outputs'
     monkeypatch.setattr(

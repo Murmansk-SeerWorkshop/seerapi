@@ -114,6 +114,9 @@ jobs:
         with:
           mode: restore
 
+      - name: Select current checkpoint namespace
+        run: python scripts/release_v4_state.py select
+
       - name: Record planned checkpoint revision
         id: pipeline_state_ref
         run: |
@@ -384,13 +387,15 @@ jobs:
           path: .cache/official-packages
 
       - name: Restore previously published icon PNGs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p .cache/effect-icon-png .previous
           previous_db=.previous/seerapi-data.sqlite
-          python scripts/download_optional_cache.py \
-            https://github.com/Murmansk-SeerWorkshop/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite \
-            "${previous_db}"
+          python scripts/release_v4_state.py download "${previous_db}"
           if [ -s "${previous_db}" ]; then
+            python scripts/release_v4_state.py verify "${previous_db}"
             SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR=.cache/effect-icon-png \
               python scripts/build_seerapi_data_db.py \
                 --seed-effect-icon-cache "${previous_db}"
@@ -478,6 +483,9 @@ jobs:
         with:
           mode: restore
 
+      - name: Select current checkpoint namespace
+        run: python scripts/release_v4_state.py select
+
       - name: Verify planned checkpoint is unchanged
         env:
           EXPECTED_PIPELINE_STATE: ${{ needs.plan.outputs.pipeline_state_sha }}
@@ -542,13 +550,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CYCLE_START: ${{ needs.plan.outputs.maintenance_start }}
+          CYCLE_STATUS: ${{ needs.plan.outputs.maintenance_status }}
         run: |
           set -euo pipefail
           previous_db="${RUNNER_TEMP}/previous-seerapi-data.sqlite"
-          python scripts/download_optional_cache.py \
-            https://github.com/Murmansk-SeerWorkshop/seerapi/releases/download/seerapi-data-latest/seerapi-data.sqlite \
-            "${previous_db}"
+          python scripts/release_v4_state.py download "${previous_db}"
           if [ -s "${previous_db}" ]; then
+            python scripts/release_v4_state.py verify "${previous_db}"
             comparison_db="${previous_db}"
             version_info="$(
               python scripts/release_version_info.py \
@@ -561,8 +569,8 @@ jobs:
             echo "PREVIOUS_SEERAPI_DATA_DB=${comparison_db}" >> "$GITHUB_ENV"
             echo "Downloaded previous comparison database."
           else
-            echo "No previous published database is available; establishing baseline."
-            rm -f "${previous_db}"
+            echo "::error::Publication blocked: seed the current release with the verified predecessor."
+            exit 1
           fi
 
       - name: Pin a verified pre-maintenance content baseline
@@ -775,12 +783,12 @@ jobs:
           HISTORY_ASSET: ${{ steps.history_snapshot.outputs.asset }}
         run: |
           set -euo pipefail
-          tag="seerapi-data-history"
+          tag="seerapi-data-v4-history"
           if ! gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release create "${tag}" \
               --repo "${GITHUB_REPOSITORY}" \
               --title "SeerAPI Historical Data DBs" \
-              --notes "Rolling archive of full SeerAPI runtime SQLite snapshots. The five newest official ConfigPackage versions are retained for direct comparison. `seerapi-data-latest` remains the current database used by the bot." \
+              --notes "Contract v4 snapshots; the five newest official ConfigPackage versions are retained." \
               --latest=false
           fi
           gh release upload "${tag}" \
@@ -795,7 +803,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="seerapi-data-history"
+          tag="seerapi-data-v4-history"
           mapfile -t versions < <(
             gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" --json assets \
               --jq '.assets[].name' \
@@ -999,6 +1007,19 @@ jobs:
           cp "${FLASH_MOUNT_PENDING_FILE}" .build-state/flash-mount-image-pending-ids
 
       - name: Persist verified publication checkpoint
+        if: steps.verify_release.outcome == 'success'
+        run: python scripts/release_v4_state.py merge
+
+      - name: Advertise verified database digest
+        if: steps.verify_release.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp seerapi-data.sqlite.sha256 seerapi-data-verified.sha256
+          gh release upload seerapi-data-latest seerapi-data-verified.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Publish verified publication checkpoint
         if: steps.verify_release.outcome == 'success'
         uses: Murmansk-SeerWorkshop/.github/.github/actions/pipeline-state@cccb759837236ebbf810215b1416f9bcc4a7ed36
         with:
