@@ -3386,6 +3386,16 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
                 (20, 0, 0, NULL, '强化后魂印', NULL, NULL);
             INSERT INTO petsoulmarklink VALUES (4329, 10), (4329, 20);
             CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT, desc TEXT);
+            CREATE TABLE pet (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+            CREATE TABLE glossary_entry (id INTEGER PRIMARY KEY, name TEXT NOT NULL, desc TEXT NOT NULL);
+            CREATE TABLE petglossaryentrylink (pet_id INTEGER NOT NULL, glossary_entry_id INTEGER NOT NULL);
+            CREATE TABLE glossaryentrylink (source_id INTEGER NOT NULL, target_id INTEGER NOT NULL);
+            CREATE TABLE skill (id INTEGER PRIMARY KEY, name TEXT NOT NULL, info TEXT, hide_effect_id INTEGER);
+            CREATE TABLE skillinpetorm (pet_id INTEGER NOT NULL, skill_id INTEGER NOT NULL);
+            CREATE TABLE skill_effect_in_use (id INTEGER PRIMARY KEY, info TEXT, analyze_info TEXT);
+            CREATE TABLE skilleffectlink (skill_id INTEGER NOT NULL, effect_in_use_id INTEGER NOT NULL);
+            CREATE TABLE skillfriendskilleffectlink (skill_id INTEGER NOT NULL, effect_in_use_id INTEGER NOT NULL);
+            CREATE TABLE skill_hide_effect (id INTEGER PRIMARY KEY, description TEXT);
             """
         )
     price = item_exchange_sources.ItemExchangePrice(
@@ -3515,15 +3525,13 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
             'SELECT soulmark_id,display_kind FROM pet_soulmark_display WHERE pet_id=4329 ORDER BY display_order'
         ).fetchall() == [(10, 'base'), (20, 'partner_upgrade')]
         metadata = dict(connection.execute('SELECT key,value FROM seerapi_metadata'))
-        assert 'pet_effect_association_contract' not in metadata
+        assert metadata['pet_effect_association_contract'] == '3'
         assert metadata['pet_soulmark_display_count'] == '3'
         assert metadata['pet_soulmark_display_addition_count'] == '1'
-        assert (
-            connection.execute(
-                "SELECT name FROM sqlite_master WHERE name = 'pet_special_effect'"
-            ).fetchone()
-            is None
-        )
+        (effect_count,) = connection.execute(
+            'SELECT count(*) FROM pet_special_effect'
+        ).fetchone()
+        assert metadata['pet_special_effect_count'] == str(effect_count)
         row = connection.execute(
             """
             SELECT
