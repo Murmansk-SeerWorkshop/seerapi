@@ -92,6 +92,11 @@ def replace_autocard_chip_table(
                         'config_ref_id': chip.config_ref_id,
                         'config_group_id': chip.config_group_id,
                         'category': chip.category,
+                        **(
+                            {'raw_flag_after_id': chip.raw_flag_after_id}
+                            if chip.raw_flag_after_id is not None
+                            else {}
+                        ),
                     }
                 ),
                 'ConfigPackage/autocardChip.bytes',

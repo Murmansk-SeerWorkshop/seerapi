@@ -61,6 +61,7 @@ class AutocardChip:
     config_ref_id: int
     config_group_id: int
     category: str
+    raw_flag_after_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,11 +368,33 @@ def parse_autocard_chips(data: bytes) -> list[AutocardChip]:
     count = reader.read_i32()
     if count <= 0:
         raise ValueError('autocardChip has no rows')
+    if count > (len(data) - reader._pos) // 26:
+        raise ValueError('autocardChip has an invalid row count')
+    start = reader._pos
+    layouts = []
+    errors = []
+    for extended in (True, False):
+        reader._pos = start
+        try:
+            layouts.append(_read_autocard_chip_rows(reader, count, extended=extended))
+        except (ValueError, struct.error) as error:
+            errors.append(error)
+    if not layouts:
+        raise ValueError('invalid autocardChip record layout') from errors[0]
+    if len(layouts) != 1:
+        raise ValueError('ambiguous autocardChip record layout')
+    return layouts[0]
+
+
+def _read_autocard_chip_rows(
+    reader: BytesReader, count: int, *, extended: bool
+) -> list[AutocardChip]:
     result: list[AutocardChip] = []
     seen: set[int] = set()
     for _ in range(count):
         description = reader.read_text()
         chip_id = reader.read_i32()
+        raw_flag = reader.read_i32() if extended else None
         config_type = reader.read_i32()
         rarity = reader.read_i32()
         name = reader.read_text()
@@ -390,9 +413,9 @@ def parse_autocard_chips(data: bytes) -> list[AutocardChip]:
             config_ref_id=config_ref_id,
             config_group_id=config_group_id,
             category=category,
+            raw_flag_after_id=raw_flag,
         ))
-    if reader._pos != len(data):
-        raise ValueError('autocardChip has trailing bytes')
+    reader.require_finished()
     return result
 
 
