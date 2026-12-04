@@ -24,8 +24,8 @@ def test_full_autocard_buff_layout(extended: bool) -> None:
     assert rows[0]['buff_des'] == 'Buff description'
     assert rows[0]['is_place_effect'] == 1
     if extended:
-        assert rows[0]['is_manifest_effect'] == 17
-        assert rows[0]['is_select'] == 23
+        assert rows[0].get('is_manifest_effect') == 17
+        assert rows[0].get('is_select') == 23
     else:
         assert 'is_manifest_effect' not in rows[0]
         assert 'is_select' not in rows[0]
