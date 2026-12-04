@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.10"
 
 [manifest]
@@ -1857,7 +1857,7 @@ tests = [{ name = "pytest", specifier = ">=9.0.1" }]
 
 [[package]]
 name = "seerapi-solaris"
-version = "106.12.2"
+version = "106.12.4"
 source = { editable = "packages/solaris" }
 dependencies = [
     { name = "anycrc" },
