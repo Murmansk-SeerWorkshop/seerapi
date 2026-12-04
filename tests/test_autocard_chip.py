@@ -70,16 +70,28 @@ def test_parse_and_publish_autocard_chip() -> None:
     )
 
 
-def test_extended_chip_layout_preserves_flag_without_weekly_change(tmp_path: Path) -> None:
+def test_extended_chip_layout_preserves_flag_without_weekly_change(
+    tmp_path: Path,
+) -> None:
     old = tmp_path / 'old.sqlite'
     new = tmp_path / 'new.sqlite'
     _database(old, '20261203214700', 5)
     _database(new, '20261204165006', None)
     row = parse_autocard_chips(_payload(5, raw_flag=0))[0]
-    assert (row.chip_id, row.config_type, row.rarity, row.raw_flag_after_id) == (115, 3, 1, 0)
+    assert (row.chip_id, row.config_type, row.rarity, row.raw_flag_after_id) == (
+        115,
+        3,
+        1,
+        0,
+    )
     with sqlite3.connect(new) as conn:
         replace_autocard_chip_table(conn, [row], 1.0)
-        assert json.loads(conn.execute('SELECT raw_json FROM autocard_chip').fetchone()[0])['raw_flag_after_id'] == 0
+        assert (
+            json.loads(
+                conn.execute('SELECT raw_json FROM autocard_chip').fetchone()[0]
+            )['raw_flag_after_id']
+            == 0
+        )
     state = build_release_state(new, old, 'new')
     assert not any(item.category == 'autocard_chip' for item in state.items)
 
