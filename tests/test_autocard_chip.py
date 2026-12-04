@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import sqlite3
 import struct
 import sys
+
+import pytest
 
 SCRIPT_DIRECTORY = str(Path(__file__).resolve().parents[1] / 'scripts')
 if SCRIPT_DIRECTORY not in sys.path:
@@ -26,12 +29,13 @@ def _text(value: str) -> bytes:
     return struct.pack('<H', len(raw)) + raw
 
 
-def _payload(heal: int) -> bytes:
+def _payload(heal: int, raw_flag: int | None = None) -> bytes:
     description = f'己方所有精灵恢复{heal}点生命值'
+    numbers = (115, 3, 1) if raw_flag is None else (115, raw_flag, 3, 1)
     return (
         struct.pack('<Bi', 1, 1)
         + _text(description)
-        + struct.pack('<iii', 115, 3, 1)
+        + struct.pack(f'<{len(numbers)}i', *numbers)
         + _text('复苏之风 I')
         + struct.pack('<ii', 115, 60)
         + _text('防御/续航类')
@@ -64,6 +68,40 @@ def test_parse_and_publish_autocard_chip() -> None:
         60,
         'ConfigPackage/autocardChip.bytes',
     )
+
+
+def test_extended_chip_layout_preserves_flag_without_weekly_change(
+    tmp_path: Path,
+) -> None:
+    old = tmp_path / 'old.sqlite'
+    new = tmp_path / 'new.sqlite'
+    _database(old, '20261203214700', 5)
+    _database(new, '20261204165006', None)
+    row = parse_autocard_chips(_payload(5, raw_flag=0))[0]
+    assert (row.chip_id, row.config_type, row.rarity, row.raw_flag_after_id) == (
+        115,
+        3,
+        1,
+        0,
+    )
+    with sqlite3.connect(new) as conn:
+        replace_autocard_chip_table(conn, [row], 1.0)
+        assert (
+            json.loads(
+                conn.execute('SELECT raw_json FROM autocard_chip').fetchone()[0]
+            )['raw_flag_after_id']
+            == 0
+        )
+    state = build_release_state(new, old, 'new')
+    assert not any(item.category == 'autocard_chip' for item in state.items)
+
+
+@pytest.mark.parametrize('raw_flag', [None, 0, 1])
+def test_chip_layout_rejects_truncated_and_trailing_data(raw_flag: int | None) -> None:
+    raw = _payload(5, raw_flag)
+    for malformed in (raw[:-1], raw + b'\0'):
+        with pytest.raises(ValueError, match='record layout'):
+            parse_autocard_chips(malformed)
 
 
 def test_chip_first_observation_does_not_report_all_rows(tmp_path: Path) -> None:
