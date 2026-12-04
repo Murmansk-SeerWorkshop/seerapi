@@ -8,6 +8,18 @@ PYTHON_RELEASE_WORKFLOW = ROOT / '.github/workflows/release-python.yml'
 FFDEC_ACTION = ROOT / '.github/actions/setup-ffdec/action.yml'
 
 
+def test_data_build_is_independent_of_upstream_sync() -> None:
+    workflow = DATA_BUILD_WORKFLOW.read_text(encoding='utf-8')
+    triggers, jobs = workflow.split('\njobs:\n', 1)
+
+    assert 'workflow_run' not in workflow
+    assert 'Sync Upstream' not in workflow
+    assert 'types: [api-data-published]' in triggers
+    assert '\n  schedule:' in triggers
+    assert '\n  workflow_dispatch:' in triggers
+    assert '\n  plan:\n    runs-on:' in '\n' + jobs
+
+
 def test_release_is_verified_before_state_advances_and_outcome_is_explicit() -> None:
     workflow = DATA_BUILD_WORKFLOW.read_text(encoding='utf-8')
     assert workflow.index('id: verify_release') < workflow.index(
