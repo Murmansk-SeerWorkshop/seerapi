@@ -1,0 +1,101 @@
+{
+  "generated_utc": "2026-12-08T18:03:50.210099+00:00",
+  "candidate_rows": 31,
+  "donor_types": {
+    "official_legacy_own_id": 6,
+    "desktop_reciprocal_swap": 24,
+    "official_legacy_shared_model": 1
+  },
+  "candidate_vs_baseline_and_historical_evidence": "31/31 exact recorded hashes, donor source, target hash and model",
+  "target_key_status": {
+    "inferred_not_independently_verified": 7,
+    "corroborated_as_recorded_donor_asset": 24
+  },
+  "target_key_evidence": "24 target keys occur verbatim as another row historical donor asset; remaining 7 inferred from code path naming only; no Unity manifest independently located",
+  "frozen_official_resource_replay": {
+    "performed": false,
+    "reason": "No frozen Unity bundles, manifest or original source PNG inputs located in inspected portrait evidence directories. Published corrected PNGs were excluded as donors. Historical evidence records are not replay."
+  },
+  "historical_source_evidence": "E:\\IronsBot-history-validation\\seerapi-portrait-corrections-20261207\\patches\\portrait-corrections\\evidence.json",
+  "public_legacy_probe": [
+    {
+      "display_id": 19,
+      "url": "https://seerh5.61.com/resource/assets/fightResource/pet/19.png",
+      "http_status": 200,
+      "bytes": 5644,
+      "png_bytes_sha256": "c816b1e68e088987e674540ac1a1886a17cd0b1d80be07a8e8bb11cf73d5afcc",
+      "format": "PNG",
+      "decoded_rgba_pixels_sha256": "66cc5029a35a0a77e9bac6fb3e728621ecf675027f1f951af3ffa113d3c121c9",
+      "bytes_match_expected": true,
+      "pixels_match_expected": true
+    },
+    {
+      "display_id": 92,
+      "url": "https://seerh5.61.com/resource/assets/fightResource/pet/92.png",
+      "http_status": 200,
+      "bytes": 9252,
+      "png_bytes_sha256": "4adc2f8b26f52a73dceae92be602b3c48e8476605a90807446044a03c76db0c3",
+      "format": "PNG",
+      "decoded_rgba_pixels_sha256": "9429ce0db47b45bfe6f0aa6a7c68b5708d28a96e2dcb6edd9dc974988cd870f5",
+      "bytes_match_expected": true,
+      "pixels_match_expected": true
+    },
+    {
+      "display_id": 93,
+      "url": "https://seerh5.61.com/resource/assets/fightResource/pet/93.png",
+      "http_status": 200,
+      "bytes": 3423,
+      "png_bytes_sha256": "fb27714883c02df2e4a95536980adbbeacf728fc2d36c665511611b336a2dbf5",
+      "format": "PNG",
+      "decoded_rgba_pixels_sha256": "c61b302ebe3d345b3d205e51d1db7a4dc7a78262a4b9483ba832d553feb8543a",
+      "bytes_match_expected": true,
+      "pixels_match_expected": true
+    },
+    {
+      "display_id": 1173,
+      "url": "https://seerh5.61.com/resource/assets/fightResource/pet/1173.png",
+      "http_status": 200,
+      "bytes": 18773,
+      "png_bytes_sha256": "1e49274640502960b25502da494062c668a544123939628159c8b674f6e4ebfb",
+      "format": "PNG",
+      "decoded_rgba_pixels_sha256": "51e540c10697bb3f60772fe8e476e48048bb2b0c226df7e1f2b41e7f62b3dcb0",
+      "bytes_match_expected": true,
+      "pixels_match_expected": true
+    },
+    {
+      "display_id": 1947,
+      "url": "https://seerh5.61.com/resource/assets/fightResource/pet/1947.png",
+      "http_status": 200,
+      "bytes": 18897,
+      "png_bytes_sha256": "780008c7d9af86fcb410fce5763d2637e0b452fd9b263aad21833553a58bb20b",
+      "format": "PNG",
+      "decoded_rgba_pixels_sha256": "381382d1dd10d534d2208dad7a3bb863469980fd9a72a23e7f5b28333c8b1276",
+      "bytes_match_expected": true,
+      "pixels_match_expected": true
+    },
+    {
+      "display_id": 3692,
+      "url": "https://seerh5.61.com/resource/assets/fightResource/pet/3692.png",
+      "http_status": 200,
+      "bytes": 18497,
+      "png_bytes_sha256": "6dcc884edefa36d3a4a26606db1114d4758a9ac873640eb78bcaf05a764b9bba",
+      "format": "PNG",
+      "decoded_rgba_pixels_sha256": "87abbfdbfdc774956aa02e4268bb665707073e57313f514e458585c9898b5ab1",
+      "bytes_match_expected": true,
+      "pixels_match_expected": true
+    },
+    {
+      "display_id": 15829,
+      "url": "https://seerh5.61.com/resource/assets/fightResource/pet/70.png",
+      "http_status": 200,
+      "bytes": 7491,
+      "png_bytes_sha256": "79af04fd7402a0a1cf46e4f6ffe24c09db55f26b91910880ba9c8d75958ca7cb",
+      "format": "PNG",
+      "decoded_rgba_pixels_sha256": "9b0d4174b4ba26550e9112c6a1c5d94f72d64113253c848aaa13b288d9f504fe",
+      "bytes_match_expected": true,
+      "pixels_match_expected": true
+    }
+  ],
+  "public_unity_donor_probe": "not performed: frozen bundle asset hashes do not provide a verified public bundle URL",
+  "pixel_hash_definition": "SHA256 of Pillow decoded RGBA raw pixel bytes; no dimensions included"
+}

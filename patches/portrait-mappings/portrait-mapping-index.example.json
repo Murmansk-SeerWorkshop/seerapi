@@ -1,0 +1,13 @@
+{
+  "format": "seer-portrait-mapping-index",
+  "version": 1,
+  "publication": {
+    "database_sha256": "141161730504a8701f065d4fad67a08c18655d64c2e26bbc52035f30df49f841",
+    "config_package_version": "20261207161641"
+  },
+  "mapping": {
+    "asset": "portrait-mappings.json",
+    "sha256": "45cd60f492ffedc58425cd9df44948184dd5fa860a96c1e4c05b45148de45c96",
+    "row_count": 31
+  }
+}
