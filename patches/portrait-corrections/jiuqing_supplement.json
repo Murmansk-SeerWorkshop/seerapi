@@ -1,0 +1,564 @@
+{
+  "attachments": [
+    {
+      "content": "{\"AddSeParam\":1,\"Atk\":140,\"CatchRate\":0,\"CharacterAttrParam\":0,\"Def\":110,\"DefName\":\"九青\",\"ExtraMoves\":{\"Move\":{\"ID\":36802,\"LearningLv\":76}},\"FormParam\":0,\"FreeForbidden\":1,\"FuseMaster\":0,\"FuseSub\":0,\"Gender\":2,\"GradeParam\":3,\"GrowthType\":4,\"HP\":165,\"ID\":4543,\"LearnableMoves\":{\"Move\":[{\"ID\":10047,\"LearningLv\":1},{\"ID\":22660,\"LearningLv\":5},{\"ID\":14897,\"LearningLv\":9},{\"ID\":10313,\"LearningLv\":13},{\"ID\":14935,\"LearningLv\":17},{\"ID\":36798,\"LearningLv\":21,\"Rec\":1,\"Tag\":1},{\"ID\":22662,\"LearningLv\":25},{\"ID\":14898,\"LearningLv\":29},{\"ID\":22637,\"LearningLv\":33},{\"ID\":22053,\"LearningLv\":37},{\"ID\":24558,\"LearningLv\":41},{\"ID\":36799,\"LearningLv\":45},{\"ID\":28411,\"LearningLv\":49,\"Rec\":1,\"Tag\":2},{\"ID\":36800,\"LearningLv\":53},{\"ID\":28412,\"LearningLv\":57,\"Rec\":1,\"Tag\":3},{\"ID\":36801,\"LearningLv\":61,\"Rec\":1,\"Tag\":4}]},\"PetClass\":3205,\"Resist\":1,\"SpAtk\":70,\"SpDef\":110,\"Spd\":130,\"Type\":100,\"YieldingEV\":\"0 0 0 0 0 0\",\"YieldingExp\":140}",
+      "name": "archived-monster-4543.json",
+      "sha256": "32bffe5fdd4edb58443c50c2814555b8821217f0ba4585fcf2d64e747a17020f"
+    },
+    {
+      "content": "[{\"Accuracy\":100,\"CD\":791,\"Category\":1,\"ID\":10047,\"MaxPP\":35,\"Name\":\"重击\",\"Power\":50,\"Type\":8,\"Url\":\"normal_1\"},{\"Accuracy\":100,\"AtkType\":3,\"Category\":4,\"ID\":22660,\"MaxPP\":20,\"MustHit\":1,\"Name\":\"变幻\",\"SideEffect\":426,\"SideEffectArg\":\"3 40\",\"Type\":8,\"Url\":\"pro_3\",\"info\":\"变得虚幻无常\"},{\"Accuracy\":100,\"Category\":1,\"ID\":14897,\"MaxPP\":30,\"Name\":\"惩戒\",\"Power\":60,\"SideEffect\":29,\"SideEffectArg\":50,\"Type\":16,\"Url\":\"spirit_2\"},{\"Accuracy\":100,\"CD\":166,\"Category\":2,\"ID\":10313,\"MaxPP\":25,\"Name\":\"追风沙尘\",\"Power\":60,\"SideEffect\":2,\"Type\":7,\"Url\":\"ground_2\"},{\"Accuracy\":100,\"Category\":1,\"ID\":14935,\"MaxPP\":25,\"Name\":\"灵光闪\",\"Power\":70,\"Priority\":1,\"Type\":16,\"Url\":\"spirit_1\"},{\"Accuracy\":99,\"Category\":2,\"ID\":36798,\"MaxPP\":10,\"Name\":\"生尘眷盼\",\"Power\":90,\"Priority\":3,\"SideEffect\":\"1897 842\",\"SideEffectArg\":\"2 250 2 100 50\",\"Type\":100,\"Url\":\"saint_ground_1\"},{\"Accuracy\":100,\"AtkType\":3,\"Category\":4,\"ID\":22662,\"MaxPP\":15,\"MustHit\":1,\"Name\":\"圣灵觉醒\",\"SideEffect\":58,\"SideEffectArg\":2,\"Type\":8,\"Url\":\"pro_3\",\"info\":\"觉醒了\"},{\"Accuracy\":95,\"Category\":2,\"ID\":14898,\"MaxPP\":20,\"Name\":\"五行之光\",\"Power\":100,\"SideEffect\":\"10 12 14\",\"SideEffectArg\":\"25 25 25\",\"Type\":16,\"Url\":\"spirit_2\"},{\"Accuracy\":100,\"AtkType\":3,\"Category\":4,\"ID\":22637,\"MaxPP\":5,\"MustHit\":1,\"Name\":\"禁忌魔光\",\"SideEffect\":406,\"SideEffectArg\":\"5 100 150\",\"Type\":8,\"Url\":\"pro_3\",\"info\":\"受到了创世之神的庇护\"},{\"Accuracy\":90,\"AtkType\":2,\"Category\":4,\"ID\":22053,\"MaxPP\":10,\"Name\":\"安魂曲\",\"SideEffect\":16,\"SideEffectArg\":100,\"Type\":8,\"Url\":\"pro_2\"},{\"Accuracy\":100,\"AtkType\":3,\"Category\":4,\"ID\":24558,\"MaxPP\":5,\"MustHit\":1,\"Name\":\"诛神巨阙\",\"SideEffect\":60,\"SideEffectArg\":\"2 150\",\"Type\":8,\"Url\":\"pro_3\",\"info\":\"攻击变得更加暴戾\"},{\"Accuracy\":99,\"Category\":2,\"ID\":36799,\"MaxPP\":9,\"Name\":\"永世相约\",\"Power\":9,\"SideEffect\":1454,\"SideEffectArg\":\"7 25 5 20\",\"Type\":100,\"Url\":\"saint_ground_1\"},{\"Accuracy\":95,\"AtkType\":3,\"Category\":4,\"ID\":28411,\"MaxPP\":5,\"MustHit\":1,\"Name\":\"如日方升\",\"Power\":0,\"SideEffect\":\"191 2060 854 843\",\"SideEffectArg\":\"4 3 100 7 3 100 2 2\",\"Type\":8,\"Url\":\"Pro_3\",\"info\":\"开始免疫并反弹异常状态了；一定回合内若对手使用属性技能则进入疲惫状态；令对手下次威力较高的攻击技能无效；出手变得更快了\"},{\"Accuracy\":95,\"Category\":1,\"ID\":36800,\"MaxPP\":5,\"MustHit\":1,\"Name\":\"圣钧无双陨\",\"Power\":140,\"SideEffect\":\"426 2061\",\"SideEffectArg\":\"2 100 2\",\"Type\":100,\"Url\":\"saint_ground_2\"},{\"Accuracy\":95,\"AtkType\":3,\"Category\":4,\"ID\":28412,\"MaxPP\":5,\"MustHit\":1,\"Name\":\"遂心快意\",\"Power\":0,\"SideEffect\":\"521 1020 597 693\",\"SideEffectArg\":\"1 4 3 2 100\",\"Type\":8,\"Url\":\"Pro_3\",\"info\":\"反转了自身的能力下降状态；全属性都提升了；开始慢慢吸取对手体力了；自身造成的攻击伤害提升了\"},{\"Accuracy\":99,\"Category\":2,\"ID\":36801,\"MaxPP\":5,\"Name\":\"苍灵衔乐\",\"Power\":150,\"SideEffect\":\"699 1568 852\",\"SideEffectArg\":\"30 3\",\"Type\":100,\"Url\":\"saint_ground_2\"},{\"Accuracy\":95,\"Category\":1,\"ID\":36802,\"MaxPP\":5,\"MustHit\":1,\"Name\":\"清璨星辰落\",\"Power\":160,\"SideEffect\":\"1843 933 1827 853\",\"SideEffectArg\":\"300 100 9 1 1 25 10 45\",\"Type\":100,\"Url\":\"saint_ground_3\"}]",
+      "name": "archived-skills-4543.json",
+      "sha256": "725aa6f01f45aa5f1c07a0c50a9a188d52d042e1959f7572ceb80cefcc7e04f3"
+    },
+    {
+      "name": "4543.swf",
+      "sha256": "67134f0b709d3b163cc9d6d3574be97c7643d7fc292d8379345da6917569c274",
+      "url": "https://seer.61.com/resource/pet/petInfo/4543.swf"
+    },
+    {
+      "content": "{\"analyze\":\"\",\"args\":\"3 1 1\",\"come\":\"\",\"des\":[],\"effect_id\":2145,\"icon_id\":1730,\"id\":1753,\"intensify\":0,\"is_adv\":0,\"kind\":[8,5,7],\"label\":0,\"limited_type\":0,\"pet_id\":[4543],\"specific_id\":[],\"tag\":[],\"target\":0,\"tips\":\"在战斗中自身在场期间攻击、特攻值等于其中较高的一项；|自身攻击技能命中前消除对手回合类效果，对手攻击技能命中前{吸取}对手最大{体力}的1/3；|战斗阶段结束时若当回合对手先出手则直至下回合结束自身免疫异常状态，若当回合自身先出手则直至下回合结束自身免疫能力下降状态，若当回合双方均未出手则令自身双攻、速度+1|（boss无效）\",\"to\":0,\"type\":0}",
+      "name": "official-effectIcon-1753.json",
+      "sha256": "22d8261bf527f98bf53e0299c238f23e3464ddf4aafb795c4e609c26ca99142d"
+    },
+    {
+      "content": "{\"base_stats\":[165,140,110,70,110,130],\"method\":\"人工检查 SWF 渲染的第一帧；与历史种族值、五个技能名称/威力/PP及魂印文字比对。\",\"recommended_skills\":[36798,28411,28412,36801,36802]}",
+      "name": "panel-cross-check.json",
+      "sha256": "96578e103dd8d0e969fff0bcf750a9d463efb4b2c2537603dee14e47413d98e4"
+    }
+  ],
+  "format": "seer-calculator-supplement",
+  "missing": [
+    "不模拟魂印战斗机制；额外普通技能未获仍可下载的官方面板直接验证。"
+  ],
+  "pet": {
+    "base_stats": {
+      "attack": 140,
+      "defense": 110,
+      "hp": 165,
+      "special_attack": 70,
+      "special_defense": 110,
+      "speed": 130
+    },
+    "gender": 2,
+    "id": 4543,
+    "name": "九青",
+    "resource_id": 4543,
+    "type_id": 100
+  },
+  "recommended_skills": [
+    36798,
+    28411,
+    28412,
+    36801,
+    36802
+  ],
+  "skills": [
+    {
+      "category": 1,
+      "id": 10047,
+      "is_fifth": false,
+      "learning_level": 1,
+      "max_pp": 35,
+      "name": "重击",
+      "parameters": {
+        "Accuracy": 100,
+        "CD": 791,
+        "Category": 1,
+        "ID": 10047,
+        "MaxPP": 35,
+        "Name": "重击",
+        "Power": 50,
+        "Type": 8,
+        "Url": "normal_1"
+      },
+      "power": 50,
+      "type_id": 8
+    },
+    {
+      "category": 4,
+      "id": 22660,
+      "is_fifth": false,
+      "learning_level": 5,
+      "max_pp": 20,
+      "name": "变幻",
+      "parameters": {
+        "Accuracy": 100,
+        "AtkType": 3,
+        "Category": 4,
+        "ID": 22660,
+        "MaxPP": 20,
+        "MustHit": 1,
+        "Name": "变幻",
+        "SideEffect": 426,
+        "SideEffectArg": "3 40",
+        "Type": 8,
+        "Url": "pro_3",
+        "info": "变得虚幻无常"
+      },
+      "power": 0,
+      "type_id": 8
+    },
+    {
+      "category": 1,
+      "id": 14897,
+      "is_fifth": false,
+      "learning_level": 9,
+      "max_pp": 30,
+      "name": "惩戒",
+      "parameters": {
+        "Accuracy": 100,
+        "Category": 1,
+        "ID": 14897,
+        "MaxPP": 30,
+        "Name": "惩戒",
+        "Power": 60,
+        "SideEffect": 29,
+        "SideEffectArg": 50,
+        "Type": 16,
+        "Url": "spirit_2"
+      },
+      "power": 60,
+      "type_id": 16
+    },
+    {
+      "category": 2,
+      "id": 10313,
+      "is_fifth": false,
+      "learning_level": 13,
+      "max_pp": 25,
+      "name": "追风沙尘",
+      "parameters": {
+        "Accuracy": 100,
+        "CD": 166,
+        "Category": 2,
+        "ID": 10313,
+        "MaxPP": 25,
+        "Name": "追风沙尘",
+        "Power": 60,
+        "SideEffect": 2,
+        "Type": 7,
+        "Url": "ground_2"
+      },
+      "power": 60,
+      "type_id": 7
+    },
+    {
+      "category": 1,
+      "id": 14935,
+      "is_fifth": false,
+      "learning_level": 17,
+      "max_pp": 25,
+      "name": "灵光闪",
+      "parameters": {
+        "Accuracy": 100,
+        "Category": 1,
+        "ID": 14935,
+        "MaxPP": 25,
+        "Name": "灵光闪",
+        "Power": 70,
+        "Priority": 1,
+        "Type": 16,
+        "Url": "spirit_1"
+      },
+      "power": 70,
+      "type_id": 16
+    },
+    {
+      "category": 2,
+      "id": 36798,
+      "is_fifth": false,
+      "learning_level": 21,
+      "max_pp": 10,
+      "name": "生尘眷盼",
+      "parameters": {
+        "Accuracy": 99,
+        "Category": 2,
+        "ID": 36798,
+        "MaxPP": 10,
+        "Name": "生尘眷盼",
+        "Power": 90,
+        "Priority": 3,
+        "SideEffect": "1897 842",
+        "SideEffectArg": "2 250 2 100 50",
+        "Type": 100,
+        "Url": "saint_ground_1"
+      },
+      "power": 90,
+      "type_id": 100
+    },
+    {
+      "category": 4,
+      "id": 22662,
+      "is_fifth": false,
+      "learning_level": 25,
+      "max_pp": 15,
+      "name": "圣灵觉醒",
+      "parameters": {
+        "Accuracy": 100,
+        "AtkType": 3,
+        "Category": 4,
+        "ID": 22662,
+        "MaxPP": 15,
+        "MustHit": 1,
+        "Name": "圣灵觉醒",
+        "SideEffect": 58,
+        "SideEffectArg": 2,
+        "Type": 8,
+        "Url": "pro_3",
+        "info": "觉醒了"
+      },
+      "power": 0,
+      "type_id": 8
+    },
+    {
+      "category": 2,
+      "id": 14898,
+      "is_fifth": false,
+      "learning_level": 29,
+      "max_pp": 20,
+      "name": "五行之光",
+      "parameters": {
+        "Accuracy": 95,
+        "Category": 2,
+        "ID": 14898,
+        "MaxPP": 20,
+        "Name": "五行之光",
+        "Power": 100,
+        "SideEffect": "10 12 14",
+        "SideEffectArg": "25 25 25",
+        "Type": 16,
+        "Url": "spirit_2"
+      },
+      "power": 100,
+      "type_id": 16
+    },
+    {
+      "category": 4,
+      "id": 22637,
+      "is_fifth": false,
+      "learning_level": 33,
+      "max_pp": 5,
+      "name": "禁忌魔光",
+      "parameters": {
+        "Accuracy": 100,
+        "AtkType": 3,
+        "Category": 4,
+        "ID": 22637,
+        "MaxPP": 5,
+        "MustHit": 1,
+        "Name": "禁忌魔光",
+        "SideEffect": 406,
+        "SideEffectArg": "5 100 150",
+        "Type": 8,
+        "Url": "pro_3",
+        "info": "受到了创世之神的庇护"
+      },
+      "power": 0,
+      "type_id": 8
+    },
+    {
+      "category": 4,
+      "id": 22053,
+      "is_fifth": false,
+      "learning_level": 37,
+      "max_pp": 10,
+      "name": "安魂曲",
+      "parameters": {
+        "Accuracy": 90,
+        "AtkType": 2,
+        "Category": 4,
+        "ID": 22053,
+        "MaxPP": 10,
+        "Name": "安魂曲",
+        "SideEffect": 16,
+        "SideEffectArg": 100,
+        "Type": 8,
+        "Url": "pro_2"
+      },
+      "power": 0,
+      "type_id": 8
+    },
+    {
+      "category": 4,
+      "id": 24558,
+      "is_fifth": false,
+      "learning_level": 41,
+      "max_pp": 5,
+      "name": "诛神巨阙",
+      "parameters": {
+        "Accuracy": 100,
+        "AtkType": 3,
+        "Category": 4,
+        "ID": 24558,
+        "MaxPP": 5,
+        "MustHit": 1,
+        "Name": "诛神巨阙",
+        "SideEffect": 60,
+        "SideEffectArg": "2 150",
+        "Type": 8,
+        "Url": "pro_3",
+        "info": "攻击变得更加暴戾"
+      },
+      "power": 0,
+      "type_id": 8
+    },
+    {
+      "category": 2,
+      "id": 36799,
+      "is_fifth": false,
+      "learning_level": 45,
+      "max_pp": 9,
+      "name": "永世相约",
+      "parameters": {
+        "Accuracy": 99,
+        "Category": 2,
+        "ID": 36799,
+        "MaxPP": 9,
+        "Name": "永世相约",
+        "Power": 9,
+        "SideEffect": 1454,
+        "SideEffectArg": "7 25 5 20",
+        "Type": 100,
+        "Url": "saint_ground_1"
+      },
+      "power": 9,
+      "type_id": 100
+    },
+    {
+      "category": 4,
+      "id": 28411,
+      "is_fifth": false,
+      "learning_level": 49,
+      "max_pp": 5,
+      "name": "如日方升",
+      "parameters": {
+        "Accuracy": 95,
+        "AtkType": 3,
+        "Category": 4,
+        "ID": 28411,
+        "MaxPP": 5,
+        "MustHit": 1,
+        "Name": "如日方升",
+        "Power": 0,
+        "SideEffect": "191 2060 854 843",
+        "SideEffectArg": "4 3 100 7 3 100 2 2",
+        "Type": 8,
+        "Url": "Pro_3",
+        "info": "开始免疫并反弹异常状态了；一定回合内若对手使用属性技能则进入疲惫状态；令对手下次威力较高的攻击技能无效；出手变得更快了"
+      },
+      "power": 0,
+      "type_id": 8
+    },
+    {
+      "category": 1,
+      "id": 36800,
+      "is_fifth": false,
+      "learning_level": 53,
+      "max_pp": 5,
+      "name": "圣钧无双陨",
+      "parameters": {
+        "Accuracy": 95,
+        "Category": 1,
+        "ID": 36800,
+        "MaxPP": 5,
+        "MustHit": 1,
+        "Name": "圣钧无双陨",
+        "Power": 140,
+        "SideEffect": "426 2061",
+        "SideEffectArg": "2 100 2",
+        "Type": 100,
+        "Url": "saint_ground_2"
+      },
+      "power": 140,
+      "type_id": 100
+    },
+    {
+      "category": 4,
+      "id": 28412,
+      "is_fifth": false,
+      "learning_level": 57,
+      "max_pp": 5,
+      "name": "遂心快意",
+      "parameters": {
+        "Accuracy": 95,
+        "AtkType": 3,
+        "Category": 4,
+        "ID": 28412,
+        "MaxPP": 5,
+        "MustHit": 1,
+        "Name": "遂心快意",
+        "Power": 0,
+        "SideEffect": "521 1020 597 693",
+        "SideEffectArg": "1 4 3 2 100",
+        "Type": 8,
+        "Url": "Pro_3",
+        "info": "反转了自身的能力下降状态；全属性都提升了；开始慢慢吸取对手体力了；自身造成的攻击伤害提升了"
+      },
+      "power": 0,
+      "type_id": 8
+    },
+    {
+      "category": 2,
+      "id": 36801,
+      "is_fifth": false,
+      "learning_level": 61,
+      "max_pp": 5,
+      "name": "苍灵衔乐",
+      "parameters": {
+        "Accuracy": 99,
+        "Category": 2,
+        "ID": 36801,
+        "MaxPP": 5,
+        "Name": "苍灵衔乐",
+        "Power": 150,
+        "SideEffect": "699 1568 852",
+        "SideEffectArg": "30 3",
+        "Type": 100,
+        "Url": "saint_ground_2"
+      },
+      "power": 150,
+      "type_id": 100
+    },
+    {
+      "category": 1,
+      "id": 36802,
+      "is_fifth": true,
+      "learning_level": 76,
+      "max_pp": 5,
+      "name": "清璨星辰落",
+      "parameters": {
+        "Accuracy": 95,
+        "Category": 1,
+        "ID": 36802,
+        "MaxPP": 5,
+        "MustHit": 1,
+        "Name": "清璨星辰落",
+        "Power": 160,
+        "SideEffect": "1843 933 1827 853",
+        "SideEffectArg": "300 100 9 1 1 25 10 45",
+        "Type": 100,
+        "Url": "saint_ground_3"
+      },
+      "power": 160,
+      "type_id": 100
+    }
+  ],
+  "soulmarks": [
+    {
+      "description": "在战斗中自身在场期间攻击、特攻值等于其中较高的一项；|自身攻击技能命中前消除对手回合类效果，对手攻击技能命中前{吸取}对手最大{体力}的1/3；|战斗阶段结束时若当回合对手先出手则直至下回合结束自身免疫异常状态，若当回合自身先出手则直至下回合结束自身免疫能力下降状态，若当回合双方均未出手则令自身双攻、速度+1|（boss无效）",
+      "icon_id": 1730,
+      "id": 1753,
+      "parameters": {
+        "analyze": "",
+        "args": "3 1 1",
+        "come": "",
+        "des": [],
+        "effect_id": 2145,
+        "icon_id": 1730,
+        "id": 1753,
+        "intensify": 0,
+        "is_adv": 0,
+        "kind": [
+          8,
+          5,
+          7
+        ],
+        "label": 0,
+        "limited_type": 0,
+        "pet_id": [
+          4543
+        ],
+        "specific_id": [],
+        "tag": [],
+        "target": 0,
+        "tips": "在战斗中自身在场期间攻击、特攻值等于其中较高的一项；|自身攻击技能命中前消除对手回合类效果，对手攻击技能命中前{吸取}对手最大{体力}的1/3；|战斗阶段结束时若当回合对手先出手则直至下回合结束自身免疫异常状态，若当回合自身先出手则直至下回合结束自身免疫能力下降状态，若当回合双方均未出手则令自身双攻、速度+1|（boss无效）",
+        "to": 0,
+        "type": 0
+      },
+      "pet_id": 4543
+    }
+  ],
+  "sources": [
+    {
+      "commit": "6b739dd661f68807cc3710159ba510c5ff1cfd2f",
+      "fields": [
+        "pet",
+        "skills.learning_level",
+        "skills.is_fifth",
+        "recommended_skills"
+      ],
+      "id": "archive-monster",
+      "kind": "third-party-archive",
+      "notes": "第三方 Nattsu39/seer_data 保存的官方 H5 配置自动转储，非官方仓库。固定为 2023-09-04 提交。省略 Power 的属性技能按客户端缺省值 0 归一化。",
+      "sha256": "48f44b6ca057540730ac8e407630a0ab7b9d32efd38ff90aa1247176fa901107",
+      "url": "https://raw.githubusercontent.com/Nattsu39/seer_data/6b739dd661f68807cc3710159ba510c5ff1cfd2f/resource/config/xml/monsters.json"
+    },
+    {
+      "commit": "6b739dd661f68807cc3710159ba510c5ff1cfd2f",
+      "fields": [
+        "skills"
+      ],
+      "id": "archive-skills",
+      "kind": "third-party-archive",
+      "notes": "第三方 Nattsu39/seer_data 保存的官方 H5 配置自动转储，非官方仓库。固定为 2023-09-04 提交。省略 Power 的属性技能按客户端缺省值 0 归一化。",
+      "sha256": "bee61c6769627f0a693bba2daf953110aabee452296ddb54f960d0362fe9b0e7",
+      "url": "https://raw.githubusercontent.com/Nattsu39/seer_data/6b739dd661f68807cc3710159ba510c5ff1cfd2f/resource/config/xml/moves.json"
+    },
+    {
+      "commit": null,
+      "fields": [
+        "pet.base_stats",
+        "recommended_skills",
+        "soulmarks.description"
+      ],
+      "id": "official-panel",
+      "kind": "official-original",
+      "notes": "官方介绍面板已渲染人工交叉核对：种族值合计 725；生尘眷盼、如日方升、遂心快意、苍灵衔乐、清璨星辰落；魂印文字。面板不能验证其余 12 个普通技能，后者仅据历史存档。",
+      "sha256": "67134f0b709d3b163cc9d6d3574be97c7643d7fc292d8379345da6917569c274",
+      "url": "https://seer.61.com/resource/pet/petInfo/4543.swf"
+    },
+    {
+      "commit": null,
+      "fields": [
+        "soulmarks",
+        "types"
+      ],
+      "id": "official-manifest",
+      "kind": "official-original",
+      "notes": "官方配置版本 20261130151713；配置包文件名 ab0b3a12581c780469d4a88b4f72e3fd。",
+      "sha256": "60066dab8ae9919878fa7ea8235850eba706997a103c02b95081a1f88942653c",
+      "url": "https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/PackageManifest_ConfigPackage_20261130151713.bytes"
+    },
+    {
+      "commit": null,
+      "fields": [
+        "soulmarks",
+        "types"
+      ],
+      "id": "official-bundle",
+      "kind": "official-original",
+      "notes": "从官方 Unity 包内 effectIcon.bytes 提取；该 bytes 的 SHA-256 为 06d87f0d7455b877bc2f813fa94385dac93551b5cf235face43bbddb35ec631c。记录 1753 明确关联精灵 4543，图标 1730。",
+      "sha256": "c6002a7ea640d022165792f01d31d7c5154c80284dcb1a91495bdc21b00bce88",
+      "url": "https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/ab0b3a12581c780469d4a88b4f72e3fd"
+    }
+  ],
+  "types": [
+    {
+      "id": 7,
+      "name": "地面"
+    },
+    {
+      "id": 8,
+      "name": "普通"
+    },
+    {
+      "id": 16,
+      "name": "圣灵"
+    },
+    {
+      "id": 100,
+      "name": "圣灵 地面"
+    }
+  ],
+  "version": 1
+}

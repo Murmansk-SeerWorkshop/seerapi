@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from scripts import release_v5_state
+from scripts import release_current_state
 from scripts import release_v4_state as state
 from scripts.release_effect_schema import remove_structured_pet_effects
 
@@ -40,15 +40,15 @@ def test_checkpoint_namespace_preserves_legacy(tmp_path: Path) -> None:
     root.mkdir()
     (root / 'legacy').write_text('untouched')
     (root / 'maintenance-cycle.json').write_text('verified notice history')
-    release_v5_state.select(root, saved)
+    release_current_state.select(root, saved)
     assert not (root / 'legacy').exists()
     assert (root / 'maintenance-cycle.json').read_text() == 'verified notice history'
     (root / 'checkpoint').write_text('current')
-    release_v5_state.merge(root, saved)
+    release_current_state.merge(root, saved)
     assert (root / 'legacy').read_text() == 'untouched'
-    release_v5_state.select(root, saved)
+    release_current_state.select(root, saved)
     assert (root / 'checkpoint').read_text() == 'current'
-    release_v5_state.merge(root, saved)
+    release_current_state.merge(root, saved)
 
 
 @pytest.mark.parametrize(
@@ -123,21 +123,21 @@ def test_bootstrap_requires_missing_release_not_missing_asset(
 ) -> None:
     target = tmp_path / 'previous.sqlite'
     monkeypatch.setattr(
-        release_v5_state.subprocess,
+        release_current_state.subprocess,
         'run',
         lambda *a, **k: subprocess.CompletedProcess(a, 1, '', 'HTTP 404'),
     )
-    release_v5_state.download_previous(target, 'owner/repo')
+    release_current_state.download_previous(target, 'owner/repo')
     assert not target.exists()
     monkeypatch.setattr(
-        release_v5_state.subprocess,
+        release_current_state.subprocess,
         'run',
         lambda *a, **k: subprocess.CompletedProcess(a, 0, '{"assets": []}', ''),
     )
     with pytest.raises(ValueError, match='missing'):
-        release_v5_state.download_previous(target, 'owner/repo')
+        release_current_state.download_previous(target, 'owner/repo')
     monkeypatch.setattr(
-        release_v5_state.subprocess,
+        release_current_state.subprocess,
         'run',
         lambda *a, **k: subprocess.CompletedProcess(
             a,
@@ -148,11 +148,11 @@ def test_bootstrap_requires_missing_release_not_missing_asset(
         ),
     )
     with pytest.raises(ValueError, match='verification is missing'):
-        release_v5_state.download_previous(target, 'owner/repo')
+        release_current_state.download_previous(target, 'owner/repo')
     monkeypatch.setattr(
-        release_v5_state.subprocess,
+        release_current_state.subprocess,
         'run',
         lambda *a, **k: subprocess.CompletedProcess(a, 1, '', 'HTTP 403'),
     )
     with pytest.raises(RuntimeError):
-        release_v5_state.download_previous(target, 'owner/repo')
+        release_current_state.download_previous(target, 'owner/repo')

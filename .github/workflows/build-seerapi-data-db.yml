@@ -25,12 +25,17 @@ on:
       - "scripts/client_effect_predicates.py"
       - "scripts/release_*.py"
       - "packages/**"
+      - "patches/portrait-corrections/**"
+      - "patches/portrait-mappings/**"
       - "pyproject.toml"
       - "uv.lock"
       - "scripts/check_api_data_publication.py"
       - "scripts/effect_icon_*.py"
       - "scripts/render_flash_mount_images.py"
       - "scripts/finalize_render_asset_manifest.py"
+      - "scripts/apply_portrait_snapshot.py"
+      - "scripts/verify_portrait_snapshot.py"
+      - "scripts/verify_portrait_fallbacks.py"
       - "scripts/render_asset_manifest_build.py"
       - "scripts/render_asset_repository.py"
       - ".github/actions/setup-ffdec/action.yml"
@@ -117,7 +122,7 @@ jobs:
           mode: restore
 
       - name: Select current checkpoint namespace
-        run: python scripts/release_v5_state.py select
+        run: python scripts/release_current_state.py select
 
       - name: Record planned checkpoint revision
         id: pipeline_state_ref
@@ -398,9 +403,9 @@ jobs:
           set -euo pipefail
           mkdir -p .cache/effect-icon-png .previous
           previous_db=.previous/seerapi-data.sqlite
-          python scripts/release_v5_state.py download "${previous_db}"
+          python scripts/release_current_state.py download "${previous_db}"
           if [ -s "${previous_db}" ]; then
-            python scripts/release_v5_state.py verify "${previous_db}"
+            python scripts/release_current_state.py verify "${previous_db}"
             SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR=.cache/effect-icon-png \
               python scripts/build_seerapi_data_db.py \
                 --seed-effect-icon-cache "${previous_db}"
@@ -489,7 +494,7 @@ jobs:
           mode: restore
 
       - name: Select current checkpoint namespace
-        run: python scripts/release_v5_state.py select
+        run: python scripts/release_current_state.py select
 
       - name: Verify planned checkpoint is unchanged
         env:
@@ -561,9 +566,9 @@ jobs:
         run: |
           set -euo pipefail
           previous_db="${RUNNER_TEMP}/previous-seerapi-data.sqlite"
-          python scripts/release_v5_state.py download "${previous_db}"
+          python scripts/release_current_state.py download "${previous_db}"
           if [ -s "${previous_db}" ]; then
-            python scripts/release_v5_state.py verify "${previous_db}"
+            python scripts/release_current_state.py verify "${previous_db}"
             comparison_db="${previous_db}"
             version_info="$(
               python scripts/release_version_info.py \
@@ -742,6 +747,84 @@ jobs:
             --mount-directory "${{ steps.mount_assets.outputs.directory }}" \
             --mount-repository "${GITHUB_REPOSITORY}" \
             --mount-revision "${{ steps.mount_assets.outputs.revision }}"
+
+      - name: Resolve corrected portrait snapshot
+        id: portrait_snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          repository="Murmansk-SeerWorkshop/seer-unity-assets"
+          work="${RUNNER_TEMP}/corrected-portraits"
+          mkdir -p "$work"
+          refs="$(git ls-remote "https://github.com/${repository}.git" refs/heads/portrait-corrected 'refs/tags/portrait-corrected-*')"
+          branch_sha="$(awk '$2=="refs/heads/portrait-corrected"{print $1}' <<<"${refs}")"
+          if [ -z "${branch_sha}" ]; then
+            echo "::error::Asset repository has no portrait-corrected snapshot branch; refusing to publish uncorrected portraits." >&2
+            exit 1
+          fi
+          tag="$(awk -v sha="${branch_sha}" '$1==sha && $2 ~ /^refs\/tags\/portrait-corrected-/{sub("refs/tags/","",$2); print $2}' <<<"${refs}" | sort | head -n1)"
+          if [ -z "${tag}" ]; then
+            echo "::error::portrait-corrected head ${branch_sha} is not tagged; refusing an unpinned snapshot." >&2
+            exit 1
+          fi
+          curl -fsSL --retry 3 --retry-delay 2 \
+            "https://raw.githubusercontent.com/${repository}/${branch_sha}/portrait-assets.json" \
+            --output "$work/portrait-assets.json"
+          python - "$work/portrait-assets.json" "$branch_sha" "$tag" "$work/portrait-assets-release.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          source, revision, ref, target = sys.argv[1:5]
+          payload = json.loads(Path(source).read_text(encoding="utf-8"))
+          if payload.get("format") != "seer-portrait-assets/1":
+              raise SystemExit("corrected portrait snapshot has an unknown format")
+          snapshot = payload.setdefault("snapshot", {})
+          if snapshot.get("repository") not in (None, "Murmansk-SeerWorkshop/seer-unity-assets"):
+              raise SystemExit("corrected portrait snapshot names an unexpected repository")
+          snapshot["repository"] = "Murmansk-SeerWorkshop/seer-unity-assets"
+          snapshot["ref"] = ref
+          snapshot["revision"] = revision
+          base = payload.get("source", {}).get("base_revision")
+          if not isinstance(base, str) or len(base) != 40 or base == revision:
+              raise SystemExit("corrected portrait snapshot has an invalid base revision")
+          entries = payload.get("entries")
+          if not isinstance(entries, dict):
+              raise SystemExit("corrected portrait snapshot has no entries object")
+          Path(target).write_text(
+              json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Resolved {len(entries)} corrected portraits from Murmansk-SeerWorkshop/seer-unity-assets@{revision} ({ref})")
+          PY
+          python scripts/verify_portrait_fallbacks.py "$work/portrait-assets-release.json"
+          cp "$work/portrait-assets-release.json" portrait-assets.json
+          echo "revision=${branch_sha}" >> "$GITHUB_OUTPUT"
+          echo "ref=${tag}" >> "$GITHUB_OUTPUT"
+          echo "manifest=$work/portrait-assets.json" >> "$GITHUB_OUTPUT"
+          echo "release_manifest=$work/portrait-assets-release.json" >> "$GITHUB_OUTPUT"
+
+      - name: Read back corrected portraits from public mirrors
+        run: |
+          set -euo pipefail
+          work="${RUNNER_TEMP}/corrected-portraits"
+          python scripts/verify_portrait_snapshot.py \
+            --manifest "$work/portrait-assets.json" \
+            --revision "${{ steps.portrait_snapshot.outputs.revision }}" \
+            --ref "${{ steps.portrait_snapshot.outputs.ref }}" \
+            --json-report "$work/portrait-readback.json"
+
+      - name: Bind corrected portrait revision into the database
+        run: |
+          set -euo pipefail
+          work="${RUNNER_TEMP}/corrected-portraits"
+          python scripts/apply_portrait_snapshot.py \
+            --database seerapi-data.sqlite \
+            --manifest "$work/portrait-assets-release.json" \
+            --revision "${{ steps.portrait_snapshot.outputs.revision }}" \
+            --ref "${{ steps.portrait_snapshot.outputs.ref }}" \
+            --verify-remote \
+            --json-report "$work/portrait-apply.json"
 
       - name: Validate final release contract
         id: source_quality
@@ -953,8 +1036,32 @@ jobs:
               summary.write(report)
           PY
 
+      - name: Stage verified portrait mappings
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="${RUNNER_TEMP}/portrait-mapping-publication"
+          mapping_path=patches/portrait-mappings/candidate.json
+          mapping_sha="$(git show "HEAD:$mapping_path" | sha256sum | cut -d' ' -f1)"
+          python patches/portrait-mappings/build_mapping_publication.py \
+            seerapi-data.sqlite "$mapping_path" "$mapping_sha" \
+            "$work"
+          mv "$work/seerapi-data.sqlite" seerapi-data.sqlite
+          cp "$work/portrait-mappings.json" "$work/portrait-mapping-index.json" .
+
       - name: Generate SHA256 checksum
         run: sha256sum seerapi-data.sqlite > seerapi-data.sqlite.sha256
+
+      - name: Bind pet data supplement discovery to the final database
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r database_sha _ < seerapi-data.sqlite.sha256
+          PYTHONPATH=scripts python patches/portrait-corrections/supplement_index.py \
+            seerapi-data.sqlite "$database_sha" - \
+            patches/portrait-corrections/jiuqing_supplement.json \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/seerapi-data-latest" \
+            seer-supplement-index.json --mapping-index portrait-mapping-index.json
 
       - name: Upload to Release
         id: upload_release
@@ -981,9 +1088,28 @@ jobs:
 
             Official cost time anomalies: ${{ steps.source_quality.outputs.peak_time_anomaly_count }}
             官方 cost 日期原值完整保留；若存在上述异常，对应配额时间区间不可信，未推算或修造日期。
+
+            ### 立绘映射
+
+            通过 portrait-mapping-index.json 和 portrait-mappings.json 公布按展示 ID 查找的修正规则，
+            供开发者审计；普通消费者不需要执行这些规则。
+            也可从 [api-data Pages](https://murmansk-seerworkshop.github.io/api-data/v1/data/portrait-mapping-index.json) 获取映射索引。
+            旧 portrait-corrections-index.json、portrait-corrections-manifest.json、portrait-<展示ID>.png 下载地址
+            和 SQLite 的 pet_portrait_correction 已退役。九青 4543 资料仍通过 seer-supplement-index.json 提供。
+
+            ### 校正版立绘素材
+
+            校正后的立绘在构建期直接写入变异素材快照，消费者按展示 ID 读取正常路径即可取得成品。
+            本发布的 portrait-assets.json 记录快照仓库、固定提交、tag、每个展示 ID 的路径与内容指纹；
+            数据库 render_asset_manifest 已绑定同一快照修订。消费者不需要理解供体或校正规则。
           files: |
             seerapi-data.sqlite
             seerapi-data.sqlite.sha256
+            seer-supplement-index.json
+            portrait-mapping-index.json
+            portrait-mappings.json
+            portrait-assets.json
+            patches/portrait-corrections/jiuqing_supplement.json
             effect-icon-render-report.md
 
       - name: Verify actual published database
@@ -996,6 +1122,76 @@ jobs:
           mkdir -p "$directory"
           gh release download seerapi-data-latest --repo "$GITHUB_REPOSITORY" \
             --pattern 'seerapi-data.sqlite*' --dir "$directory" --clobber
+          gh release download seerapi-data-latest --repo "$GITHUB_REPOSITORY" --dir "$directory" \
+            --pattern seer-supplement-index.json --pattern jiuqing_supplement.json \
+            --pattern portrait-mapping-index.json --pattern portrait-mappings.json \
+            --pattern portrait-assets.json
+          python patches/portrait-mappings/verify_mapping_publication.py \
+            "$directory/seerapi-data.sqlite" "$directory"
+          cmp portrait-mapping-index.json "$directory/portrait-mapping-index.json"
+          cmp portrait-mappings.json "$directory/portrait-mappings.json"
+          cmp portrait-assets.json "$directory/portrait-assets.json"
+          python scripts/verify_portrait_fallbacks.py "$directory/portrait-assets.json"
+          cmp portrait-assets.json "$directory/portrait-assets.json"
+          python - "$directory/portrait-assets.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          payload = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          snapshot = payload.get("snapshot") or {}
+          revision = snapshot.get("revision")
+          ref = snapshot.get("ref")
+          if not isinstance(revision, str) or len(revision) != 40 or not ref:
+              raise SystemExit("published portrait-assets.json is not pinned to an immutable revision")
+          if payload.get("format") != "seer-portrait-assets/1":
+              raise SystemExit("published portrait-assets.json has an unknown format")
+          if not isinstance(payload.get("entries"), dict):
+              raise SystemExit("published portrait-assets.json has no entries object")
+          Path(sys.argv[1] + ".revision").write_text(f"{revision}\n{ref}\n", encoding="utf-8")
+          PY
+          mapfile -t portrait_snapshot_ref < "$directory/portrait-assets.json.revision"
+          python scripts/verify_portrait_snapshot.py \
+            --manifest "$directory/portrait-assets.json" \
+            --revision "${portrait_snapshot_ref[0]}" \
+            --ref "${portrait_snapshot_ref[1]}" \
+            --json-report "${RUNNER_TEMP}/published-portrait-readback.json"
+          python - "$directory/seerapi-data.sqlite" "$directory/portrait-assets.json" <<'PY'
+          import json
+          import sqlite3
+          import sys
+          from pathlib import Path
+
+          database, manifest_path = sys.argv[1:3]
+          payload = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+          snapshot = payload["snapshot"]
+          repository = snapshot["repository"]
+          revision = snapshot["revision"]
+          with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as connection:
+              fallback_row = connection.execute(
+                  "SELECT value FROM seerapi_metadata WHERE key = 'render_asset_fallback_urls'"
+              ).fetchone()
+              expected_fallbacks = {
+                  "pet_body": {key: row["fallback_urls"] for key, row in payload["entries"].items()}
+              }
+              if not fallback_row or json.loads(fallback_row[0]) != expected_fallbacks:
+                  raise SystemExit("published database and portrait fallback URLs differ")
+              missing = [
+                  int(key)
+                  for key in payload["entries"]
+                  if connection.execute(
+                      "SELECT 1 FROM render_asset_manifest"
+                      " WHERE asset_kind = 'pet_body' AND asset_key = ? AND available = 1"
+                      " AND source LIKE ?",
+                      (str(key), f"{repository}@{revision}:%"),
+                  ).fetchone()
+                  is None
+              ]
+          if missing:
+              raise SystemExit(f"published database is not bound to the portrait snapshot: {missing[:5]}")
+          PY
+          cmp seer-supplement-index.json "$directory/seer-supplement-index.json"
+          cmp patches/portrait-corrections/jiuqing_supplement.json "$directory/jiuqing_supplement.json"
           cmp seerapi-data.sqlite.sha256 "$directory/seerapi-data.sqlite.sha256"
           (cd "$directory" && sha256sum --check seerapi-data.sqlite.sha256)
           python scripts/release_contract.py --database "$directory/seerapi-data.sqlite" \
@@ -1026,7 +1222,7 @@ jobs:
 
       - name: Persist verified publication checkpoint
         if: steps.verify_release.outcome == 'success'
-        run: python scripts/release_v5_state.py merge
+        run: python scripts/release_current_state.py merge
 
       - name: Advertise verified database digest
         if: steps.verify_release.outcome == 'success'

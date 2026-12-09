@@ -157,6 +157,23 @@ def test_final_release_contract_rejects_missing_required_table(tmp_path: Path) -
         finalize_release_contract(database)
 
 
+def test_final_release_contract_removes_old_schema_version(tmp_path: Path) -> None:
+    database = tmp_path / 'release.sqlite'
+    _create_release(database)
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "INSERT INTO seerapi_metadata VALUES ('seerapi_schema_contract_version', '5')",
+        )
+        connection.commit()
+
+    finalize_release_contract(database)
+    with sqlite3.connect(database) as connection:
+        assert (
+            connection.execute(
+                "SELECT value FROM seerapi_metadata WHERE key = 'seerapi_schema_contract_version'"
+            ).fetchone()
+            is None
+        )
 
 
 @pytest.mark.parametrize('missing_column', [False, True])
