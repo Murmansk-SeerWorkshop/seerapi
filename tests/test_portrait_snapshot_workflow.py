@@ -28,3 +28,16 @@ def test_workflow_verifies_published_portrait_manifest() -> None:
     assert 'cmp portrait-assets.json "$directory/portrait-assets.json"' in verify_step
     assert '--manifest "$directory/portrait-assets.json"' in verify_step
     assert 'portrait-assets.json' in text.split('- name: Upload to Release', 1)[1]
+
+
+def test_snapshot_changes_trigger_build_with_one_frozen_revision() -> None:
+    text = WORKFLOW.read_text(encoding='utf-8')
+    freeze = text.index('id: portrait_ref')
+    check = text.index('id: source_check')
+    apply = text.index('id: portrait_snapshot')
+    assert freeze < check < apply
+    assert 'PORTRAIT_REVISION: ${{ steps.portrait_ref.outputs.revision }}' in text
+    assert '"${PORTRAIT_REVISION}" != "$(cat .build-state/portrait-revision' in text
+    assert 'PORTRAIT_REVISION: ${{ needs.plan.outputs.portrait_revision }}' in text
+    assert 'ls-remote' not in text[apply : text.index('Read back corrected portraits')]
+    assert ' > .build-state/portrait-revision' in text
