@@ -25,13 +25,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      ASSETS_DIR: ${{ runner.temp }}/seer-unity-assets
-      STAGING_DIR: ${{ runner.temp }}/portrait-staging
-      STAMPED_DIR: ${{ runner.temp }}/portrait-stamped
-      REPORT_PATH: ${{ runner.temp }}/portrait-snapshot-report.json
       BASE_REVISION: ${{ inputs.base_revision }}
       CONFIG_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/
     steps:
+      - name: Set up snapshot paths
+        run: |
+          {
+            echo "ASSETS_DIR=${RUNNER_TEMP}/seer-unity-assets"
+            echo "STAGING_DIR=${RUNNER_TEMP}/portrait-staging"
+            echo "STAMPED_DIR=${RUNNER_TEMP}/portrait-stamped"
+            echo "REPORT_PATH=${RUNNER_TEMP}/portrait-snapshot-report.json"
+          } >> "$GITHUB_ENV"
+
       - name: Checkout
         uses: actions/checkout@v4
 

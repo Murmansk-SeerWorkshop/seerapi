@@ -21,6 +21,14 @@ def test_publish_workflow_is_manual_and_read_only() -> None:
     assert 'contents: write' not in text
 
 
+def test_runner_paths_are_initialized_inside_a_step() -> None:
+    text = WORKFLOW.read_text(encoding='utf-8')
+    job, steps = text.split('    steps:', 1)
+    assert '${{ runner.temp }}' not in job
+    assert 'ASSETS_DIR=${RUNNER_TEMP}/seer-unity-assets' in steps
+    assert '>> "$GITHUB_ENV"' in steps
+
+
 def test_publish_workflow_pins_the_base_revision() -> None:
     text = WORKFLOW.read_text(encoding='utf-8')
 
