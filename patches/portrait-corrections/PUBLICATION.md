@@ -1,4 +1,8 @@
-# Shared Release and API discovery
+# Portrait publication
+
+See [Current publication: weekly portrait verification](#current-publication-weekly-portrait-verification)
+for the active contract. The following legacy distribution notes are retained
+as history.
 
 The core SeerAPI database, base `pet_body` data and the correction assets
 remain separate. The calculator and other clients opt in to corrections
@@ -72,7 +76,7 @@ otherwise render the fresh official image and retain the inactive local record
 for inspection or removal. If the official image already matches the
 replacement, no overlay is necessary. A different replacement for the same ID
 requires an explicit override; importing another ID never replaces it.
-# Unified current data
+## Historical unified PNG distribution
 
 The default SQLite includes effective portrait PNGs in
 `pet_portrait_correction`, keyed by display ID. Official asset provenance in
@@ -85,3 +89,21 @@ The release carries `seer-supplement-index.json`, which binds the database
 digest, calculator-compatible projection of the existing Jiuqing restoration,
 and the existing per-display-ID portrait rules. The calculator uses one
 selection flow; it does not replace its official cache.
+## Current publication: weekly portrait verification
+
+The reviewed rules are candidates, not a list of images that must be
+overridden. Each database build checks the candidates against its frozen
+official inputs. Only verified and materialized corrections belong to the
+published mapping, SQLite mapping table, and corrected asset snapshot.
+An unproven rule stays in the candidate set for the next build. It does
+not carry its last verified image into the new release.
+
+The asset snapshot starts from the current official asset mirror, including
+when the active set is empty. Consumers must switch to the revision bound
+to the new database. A PNG cached for an older revision is not evidence
+that its correction is still valid. Missing official artwork remains missing.
+
+Game source identity, database integrity, and consistency of the published
+artifacts are still release requirements. A rule being inapplicable is not
+a failed database integrity check. The older PNG/BLOB distribution notes
+above describe the previous contract, not an operational fallback.

@@ -15,6 +15,7 @@ def build_fingerprint(repository: Path) -> str:
             '-r',
             'HEAD',
             '--',
+            '.github/workflows/portrait-subset.sh',
             'scripts',
             'packages',
             'patches/portrait-corrections',

@@ -43,7 +43,7 @@ SHA1 = re.compile(r'[0-9a-f]{40}')
 SHA256 = re.compile(r'[a-f0-9]{64}')
 CONFIG = re.compile(r'[0-9]{14}')
 REF = re.compile(r'[0-9a-f]{40}')
-TAG = re.compile(r'portrait-corrected-[0-9]{8,14}')
+TAG = re.compile(r'portrait-corrected-[0-9]{8,14}(?:-[0-9a-f]{64})?')
 IDENTITY = ('SeerAPI', 'seerapi@users.noreply.github.com')
 LIMIT = 32 * 1024 * 1024
 MAX_PIXELS = 16_000_000
@@ -328,9 +328,9 @@ def remote_ref(url: str, ref: str) -> str | None:
     return None
 
 
-def fetch_tip(repo: Path, url: str, branch: str) -> str:
+def fetch_ref(repo: Path, url: str, ref: str) -> str:
     result = subprocess.run(
-        ['git', 'fetch', '--no-tags', '--depth', '1', url, f'refs/heads/{branch}'],
+        ['git', 'fetch', '--no-tags', '--depth', '1', url, ref],
         cwd=repo,
         capture_output=True,
         check=False,
@@ -338,6 +338,10 @@ def fetch_tip(repo: Path, url: str, branch: str) -> str:
     )
     require(result.returncode == 0, 'Cannot fetch snapshot branch')
     return git_out(['rev-parse', 'FETCH_HEAD'], repo)
+
+
+def fetch_tip(repo: Path, url: str, branch: str) -> str:
+    return fetch_ref(repo, url, f'refs/heads/{branch}')
 
 
 def require_fresh_base(repo: Path, url: str, base_revision: str) -> None:
@@ -389,15 +393,14 @@ def push_snapshot(
     remote_branch: str | None,
 ) -> dict:
     require(TAG.fullmatch(tag) is not None, 'Invalid snapshot tag')
-    git_out(['update-ref', f'refs/tags/{tag}', commit], repo)
     remote_tag = remote_ref(url, f'refs/tags/{tag}')
     require(
-        remote_tag is None,
+        remote_tag is None or remote_tag == commit,
         f'Snapshot tag {tag} already exists; bump the tag before publishing',
     )
     if remote_branch == commit:
         if remote_tag != commit:
-            _push(repo, url, [f'refs/tags/{tag}:refs/tags/{tag}'], token)
+            _push(repo, url, [f'{commit}:refs/tags/{tag}'], token)
         return {'branch': 'unchanged', 'tag': 'unchanged' if remote_tag else 'created'}
     if remote_branch is not None:
         require(
@@ -406,7 +409,7 @@ def push_snapshot(
         )
     refspecs = [f'{commit}:refs/heads/{branch}']
     if remote_tag != commit:
-        refspecs.append(f'refs/tags/{tag}:refs/tags/{tag}')
+        refspecs.append(f'{commit}:refs/tags/{tag}')
     _push(repo, url, refspecs, token)
     return {'branch': 'updated', 'tag': 'unchanged' if remote_tag else 'created'}
 
@@ -495,6 +498,10 @@ def build_snapshot(
     repo: Path, staging: Path, base_revision: str, date: str | None = None
 ) -> dict:
     manifest, manifest_bytes = load_staging(staging)
+    require(
+        manifest['source']['base_revision'] == base_revision,
+        'Staged manifest was generated for a different official base revision',
+    )
     entries = manifest['entries']
     git_out(['cat-file', '-e', f'{base_revision}^{{commit}}'], repo)
     tree = build_tree(repo, base_revision, staging, entries, manifest_bytes)
@@ -560,7 +567,18 @@ def main() -> None:
     if not args.no_push:
         require_fresh_base(args.assets_repository, push_url, args.base_revision)
         branch_tip = remote_ref(push_url, f'refs/heads/{args.branch}')
-        if branch_tip is not None:
+        tag_ref = f'refs/tags/{args.tag}'
+        tagged = remote_ref(push_url, tag_ref)
+        if tagged is not None:
+            fetched = fetch_ref(args.assets_repository, push_url, tag_ref)
+            require(
+                fetched == tagged
+                and tree_of(args.assets_repository, tagged) == snapshot['tree'],
+                'Immutable snapshot tag does not match the audited tree',
+            )
+            snapshot['commit'] = tagged
+            report.update(reused=True, commit=tagged)
+        elif branch_tip is not None:
             fetch_tip(args.assets_repository, push_url, args.branch)
             if tree_of(args.assets_repository, branch_tip) == snapshot['tree']:
                 report.update(reused=True, commit=branch_tip)
@@ -575,14 +593,18 @@ def main() -> None:
                     len(snapshot['manifest']['entries']),
                 )
                 report['commit'] = snapshot['commit']
-        result = push_snapshot(
-            args.assets_repository,
-            push_url,
-            snapshot['commit'],
-            args.branch,
-            args.tag,
-            token,
-            branch_tip,
+        result = (
+            {'branch': 'unchanged', 'tag': 'unchanged'}
+            if tagged is not None
+            else push_snapshot(
+                args.assets_repository,
+                push_url,
+                snapshot['commit'],
+                args.branch,
+                args.tag,
+                token,
+                branch_tip,
+            )
         )
         report.update(pushed=True, **result)
         manifest_bytes = stamped(snapshot['manifest'], snapshot['commit'], args.tag)
