@@ -41,7 +41,7 @@ jobs:
           python-version: "3.x"
 
       - name: Install publish dependencies
-        run: python -m pip install Pillow
+        run: python -m pip install Pillow UnityPy ./packages/solaris
 
       - name: Resolve official ConfigPackage version
         id: config
@@ -95,6 +95,27 @@ jobs:
             echo "::error::Asset fork main moved to ${remote_main}; rebase the staging before publishing."
             exit 1
           fi
+
+      - name: Verify official portrait and model evidence
+        env:
+          CONFIG_PACKAGE_VERSION: ${{ steps.config.outputs.version }}
+        run: |
+          set -euo pipefail
+          default_url="https://newseer.61.com/Assets/StandaloneWindows64/DefaultPackage/"
+          default_version="$(curl -fsSL --retry 3 "${default_url}PackageManifest_DefaultPackage.version" | tr -d '[:space:]')"
+          [[ "$default_version" =~ ^[0-9]{14}$ ]]
+          cache="${RUNNER_TEMP}/portrait-official-packages"
+          config="$cache/ConfigPackage"
+          mkdir -p "$config"
+          manifest="$config/PackageManifest_ConfigPackage_${CONFIG_PACKAGE_VERSION}.bytes"
+          python scripts/http_fetch.py --output "$manifest" "${CONFIG_PACKAGE_BASE_URL}${manifest##*/}"
+          bundle="$(python -c 'from pathlib import Path; import sys; from scripts.config_package_sources import parse_package_manifest; print(next(x.file_hash for x in parse_package_manifest(Path(sys.argv[1]).read_bytes()).bundles if x.name == "pgame_configs_bytes"))' "$manifest")"
+          [[ "$bundle" =~ ^[0-9a-f]{32}$ ]]
+          python scripts/http_fetch.py --md5 "$bundle" --output "$config/$bundle" "${CONFIG_PACKAGE_BASE_URL}${bundle}"
+          PYTHONPATH=scripts python patches/portrait-corrections/refresh.py \
+            --snapshot "$STAGING_DIR/portrait-assets.json" --default-version "$default_version" \
+            --config-version "$CONFIG_PACKAGE_VERSION" --package-cache "$cache"
+          python scripts/verify_portrait_fallbacks.py --check-only "$STAGING_DIR/portrait-assets.json"
 
       - name: Publish corrected portrait snapshot
         env:
