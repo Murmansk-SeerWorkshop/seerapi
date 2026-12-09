@@ -100,6 +100,8 @@ jobs:
       pipeline_state_sha: ${{ steps.pipeline_state_ref.outputs.sha }}
       build_sha: ${{ steps.build_ref.outputs.sha }}
       generator_fingerprint: ${{ steps.source_check.outputs.generator_fingerprint }}
+      portrait_revision: ${{ steps.portrait_ref.outputs.revision }}
+      portrait_tag: ${{ steps.portrait_ref.outputs.tag }}
 
     steps:
       - name: Checkout
@@ -135,6 +137,19 @@ jobs:
         id: build_ref
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: Freeze tagged corrected portrait snapshot
+        id: portrait_ref
+        run: |
+          set -euo pipefail
+          url="https://github.com/Murmansk-SeerWorkshop/seer-unity-assets.git"
+          refs="$(git ls-remote "$url" refs/heads/portrait-corrected 'refs/tags/portrait-corrected-*')"
+          revision="$(awk '$2=="refs/heads/portrait-corrected"{print $1}' <<<"$refs")"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          tag="$(awk -v sha="$revision" '$1==sha && $2 ~ /^refs\/tags\/portrait-corrected-[0-9]+$/{sub("refs/tags/","",$2); print $2}' <<<"$refs" | sort | sed -n '1p')"
+          [[ -n "$tag" ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - name: Check data source changes
         id: source_check
         env:
@@ -146,6 +161,7 @@ jobs:
           CONFIG_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/
           DEFAULT_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/DefaultPackage/
           FLASH_MOUNT_ASSET_BASE_URL: https://seer.61.com/resource/item/cloth/swf
+          PORTRAIT_REVISION: ${{ steps.portrait_ref.outputs.revision }}
         run: |
           set -euo pipefail
           generator_fingerprint="$(python scripts/release_build_fingerprint.py)"
@@ -154,6 +170,10 @@ jobs:
           if [ "${generator_fingerprint}" != "${previous_generator_fingerprint}" ]; then
             FORCE=true
             echo "Database generator changed; rebuild required."
+          fi
+          if [ "${PORTRAIT_REVISION}" != "$(cat .build-state/portrait-revision 2>/dev/null || true)" ]; then
+            FORCE=true
+            echo "Corrected portrait snapshot changed; rebuild required."
           fi
           curl_retry=(
             python scripts/http_fetch.py
@@ -751,22 +771,17 @@ jobs:
       - name: Resolve corrected portrait snapshot
         id: portrait_snapshot
         shell: bash
+        env:
+          PORTRAIT_REVISION: ${{ needs.plan.outputs.portrait_revision }}
+          PORTRAIT_TAG: ${{ needs.plan.outputs.portrait_tag }}
         run: |
           set -euo pipefail
           repository="Murmansk-SeerWorkshop/seer-unity-assets"
           work="${RUNNER_TEMP}/corrected-portraits"
           mkdir -p "$work"
-          refs="$(git ls-remote "https://github.com/${repository}.git" refs/heads/portrait-corrected 'refs/tags/portrait-corrected-*')"
-          branch_sha="$(awk '$2=="refs/heads/portrait-corrected"{print $1}' <<<"${refs}")"
-          if [ -z "${branch_sha}" ]; then
-            echo "::error::Asset repository has no portrait-corrected snapshot branch; refusing to publish uncorrected portraits." >&2
-            exit 1
-          fi
-          tag="$(awk -v sha="${branch_sha}" '$1==sha && $2 ~ /^refs\/tags\/portrait-corrected-/{sub("refs/tags/","",$2); print $2}' <<<"${refs}" | sort | head -n1)"
-          if [ -z "${tag}" ]; then
-            echo "::error::portrait-corrected head ${branch_sha} is not tagged; refusing an unpinned snapshot." >&2
-            exit 1
-          fi
+          branch_sha="$PORTRAIT_REVISION"
+          tag="$PORTRAIT_TAG"
+          [[ "$branch_sha" =~ ^[0-9a-f]{40}$ && "$tag" =~ ^portrait-corrected-[0-9]+$ ]]
           curl -fsSL --retry 3 --retry-delay 2 \
             "https://raw.githubusercontent.com/${repository}/${branch_sha}/portrait-assets.json" \
             --output "$work/portrait-assets.json"
@@ -1063,6 +1078,22 @@ jobs:
             "https://github.com/$GITHUB_REPOSITORY/releases/download/seerapi-data-latest" \
             seer-supplement-index.json --mapping-index portrait-mapping-index.json
 
+      - name: Save last verified release generation
+        id: backup_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          backup="${RUNNER_TEMP}/previous-verified-release"
+          mkdir -p "$backup"
+          gh release view seerapi-data-latest --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$backup/notes.md"
+          gh release download seerapi-data-latest --repo "$GITHUB_REPOSITORY" --dir "$backup"/assets
+          (
+            cd "$backup"/assets
+            cmp seerapi-data.sqlite.sha256 seerapi-data-verified.sha256
+            sha256sum --check seerapi-data-verified.sha256
+          )
+
       - name: Upload to Release
         id: upload_release
         uses: softprops/action-gh-release@v2
@@ -1204,6 +1235,7 @@ jobs:
           set -e
           mkdir -p .build-state
           printf '%s\n' "${{ needs.plan.outputs.generator_fingerprint }}" > .build-state/generator-fingerprint
+          printf '%s\n' "${{ needs.plan.outputs.portrait_revision }}" > .build-state/portrait-revision
           cp .cache/official-packages/maintenance-cycle.json .build-state/maintenance-cycle.json
           printf '%s\n' "${{ needs.plan.outputs.maintenance_start }}" > .build-state/maintenance-published-start
           printf '%s\n' "${{ needs.plan.outputs.remote_sha }}" > .build-state/api-data-sha256
@@ -1225,6 +1257,7 @@ jobs:
         run: python scripts/release_current_state.py merge
 
       - name: Advertise verified database digest
+        id: advertise_release
         if: steps.verify_release.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1232,6 +1265,30 @@ jobs:
           set -euo pipefail
           cp seerapi-data.sqlite.sha256 seerapi-data-verified.sha256
           gh release upload seerapi-data-latest seerapi-data-verified.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Restore last verified release on cutover failure
+        if: ${{ failure() && steps.backup_release.outcome == 'success' && steps.upload_release.outcome != 'skipped' && steps.advertise_release.outcome != 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          backup="${RUNNER_TEMP}/previous-verified-release"
+          tag=seerapi-data-latest
+          # Restore data and discovery first, then advertise the verified digest.
+          files=()
+          for path in "$backup"/assets/*; do
+            if [ "${path##*/}" != seerapi-data-verified.sha256 ]; then files+=("$path"); fi
+          done
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+          names="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          if [ ! -f "$backup/assets/portrait-assets.json" ] && grep -Fxq portrait-assets.json <<<"$names"; then
+            gh release delete-asset "$tag" portrait-assets.json --repo "$GITHUB_REPOSITORY" --yes
+          fi
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$backup/notes.md"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$backup/assets/seerapi-data-verified.sha256"
+          restore="${RUNNER_TEMP}/restored-verified-release"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$restore"
+          diff -qr "$backup"/assets "$restore"
 
       - name: Publish verified publication checkpoint
         if: steps.verify_release.outcome == 'success'
