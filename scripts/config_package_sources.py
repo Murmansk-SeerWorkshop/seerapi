@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import struct
 
 
@@ -18,6 +18,7 @@ class BundleInfo:
 class PackageManifestData:
     bundles: tuple[BundleInfo, ...]
     assets: dict[str, BundleInfo]
+    asset_dependencies: dict[str, tuple[int, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,22 +98,22 @@ class BytesReader:
         return value - 256 if value > 127 else value
 
     def read_u16(self) -> int:
-        value = struct.unpack_from("<H", self._data, self._pos)[0]
+        value = struct.unpack_from('<H', self._data, self._pos)[0]
         self._pos += 2
         return int(value)
 
     def read_u32(self) -> int:
-        value = struct.unpack_from("<I", self._data, self._pos)[0]
+        value = struct.unpack_from('<I', self._data, self._pos)[0]
         self._pos += 4
         return int(value)
 
     def read_i32(self) -> int:
-        value = struct.unpack_from("<i", self._data, self._pos)[0]
+        value = struct.unpack_from('<i', self._data, self._pos)[0]
         self._pos += 4
         return int(value)
 
     def read_i64(self) -> int:
-        value = struct.unpack_from("<q", self._data, self._pos)[0]
+        value = struct.unpack_from('<q', self._data, self._pos)[0]
         self._pos += 8
         return int(value)
 
@@ -121,7 +122,7 @@ class BytesReader:
         end = self._pos + length
         if end > len(self._data):
             raise ValueError('truncated ConfigPackage string')
-        value = self._data[self._pos : end].decode("utf-8")
+        value = self._data[self._pos : end].decode('utf-8')
         self._pos = end
         return value
 
@@ -130,7 +131,9 @@ class BytesReader:
             raise ValueError('unexpected trailing ConfigPackage data')
 
 
-def parse_package_manifest(data: bytes) -> PackageManifestData:
+def parse_package_manifest(
+    data: bytes, *, include_dependencies: bool = False
+) -> PackageManifestData:
     reader = BytesReader(data)
     reader.read_u32()
     reader.read_text()
@@ -142,12 +145,18 @@ def parse_package_manifest(data: bytes) -> PackageManifestData:
     reader.read_text()
 
     asset_refs: list[tuple[str, int]] = []
+    asset_dependencies: dict[str, tuple[int, ...]] = {}
     asset_count = reader.read_i32()
     for _ in range(asset_count):
         asset_path = reader.read_text()
         bundle_index = reader.read_i32()
-        for _ in range(reader.read_u16()):
-            reader.read_i32()
+        dependencies = tuple(reader.read_i32() for _ in range(reader.read_u16()))
+        if include_dependencies:
+            if asset_path in asset_dependencies:
+                raise ValueError(f'Duplicate package asset: {asset_path}')
+            asset_dependencies[asset_path] = tuple(
+                dict.fromkeys((bundle_index, *dependencies))
+            )
         asset_refs.append((asset_path, bundle_index))
 
     bundles: list[BundleInfo] = []
@@ -168,7 +177,13 @@ def parse_package_manifest(data: bytes) -> PackageManifestData:
         for asset_path, bundle_index in asset_refs
         if 0 <= bundle_index < len(bundles)
     }
-    return PackageManifestData(bundles=tuple(bundles), assets=assets)
+    if include_dependencies and any(
+        not 0 <= index < len(bundles)
+        for dependencies in asset_dependencies.values()
+        for index in dependencies
+    ):
+        raise ValueError('Invalid package asset dependency index')
+    return PackageManifestData(tuple(bundles), assets, asset_dependencies)
 
 
 def parse_mintmark_quality(data: bytes) -> dict[int, int]:
