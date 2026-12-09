@@ -147,8 +147,8 @@ def load_staging(staging: Path) -> tuple[dict, bytes]:
         'Staged manifest has no frozen source identity',
     )
     entries = manifest.get('entries')
-    if not isinstance(entries, dict) or not entries:
-        raise SnapshotError('Staged manifest has no entries')
+    if not isinstance(entries, dict):
+        raise SnapshotError('Staged manifest must have an entries object')
     for key, entry in entries.items():
         if not isinstance(key, str) or not isinstance(entry, dict):
             raise SnapshotError(f'Invalid manifest entry for display ID {key!r}')

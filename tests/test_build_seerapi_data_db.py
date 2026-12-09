@@ -3526,6 +3526,7 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
         ).fetchall() == [(10, 'base'), (20, 'partner_upgrade')]
         metadata = dict(connection.execute('SELECT key,value FROM seerapi_metadata'))
         assert metadata['pet_effect_association_contract'] == '3'
+        assert 'seerapi_schema_contract_version' not in metadata
         assert metadata['pet_soulmark_display_count'] == '3'
         assert metadata['pet_soulmark_display_addition_count'] == '1'
         (effect_count,) = connection.execute(

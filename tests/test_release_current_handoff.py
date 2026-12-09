@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from scripts import release_v5_state, release_v5_bootstrap
+from scripts import release_current_state, release_v5_bootstrap
 from scripts.release_contract import schema_fingerprint
 from scripts.release_v5_bootstrap import verify_baseline
 
@@ -21,7 +21,7 @@ def test_v5_snapshot_rejects_older_contracts(tmp_path: Path, version: str) -> No
             ('seerapi_schema_contract_version', version),
         )
     with pytest.raises(ValueError, match='schema manifest mismatch'):
-        release_v5_state.verify(path)
+        release_current_state.verify(path)
 
 
 def test_v5_snapshot_rejects_unsealed_schema(tmp_path: Path) -> None:
@@ -33,7 +33,7 @@ def test_v5_snapshot_rejects_unsealed_schema(tmp_path: Path) -> None:
             ('seerapi_schema_contract_version', '5'),
         )
     with pytest.raises(ValueError, match='schema manifest mismatch'):
-        release_v5_state.verify(path)
+        release_current_state.verify(path)
 
 
 def test_v4_baseline_rejects_unbound_input(tmp_path: Path) -> None:
