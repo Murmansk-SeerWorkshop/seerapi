@@ -175,6 +175,15 @@ def main() -> None:
     require(
         len(rows) == len(entries), 'Snapshot contains an unreviewed corrected entry'
     )
+    for row in rows:
+        entry = entries[str(row['id'])]
+        replacement = row['replacement']
+        require(
+            entry['pixels_sha256'] == replacement['pixels_sha256']
+            and entry['rule'] == replacement['type']
+            and entry['donor']['id'] == replacement['source_id'],
+            f'Snapshot output or donor differs from the reviewed rule: {row["id"]}',
+        )
     if not rows:
         return
     config = args.package_cache / 'ConfigPackage'
