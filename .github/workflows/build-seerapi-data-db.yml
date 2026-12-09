@@ -25,6 +25,7 @@ on:
       - "scripts/client_effect_predicates.py"
       - "scripts/release_*.py"
       - "packages/**"
+      - ".github/workflows/portrait-subset.sh"
       - "patches/portrait-corrections/**"
       - "patches/portrait-mappings/**"
       - "pyproject.toml"
@@ -101,7 +102,7 @@ jobs:
       build_sha: ${{ steps.build_ref.outputs.sha }}
       generator_fingerprint: ${{ steps.source_check.outputs.generator_fingerprint }}
       portrait_revision: ${{ steps.portrait_ref.outputs.revision }}
-      portrait_tag: ${{ steps.portrait_ref.outputs.tag }}
+      portrait_model_version: ${{ steps.portrait_ref.outputs.model_version }}
 
     steps:
       - name: Checkout
@@ -137,18 +138,18 @@ jobs:
         id: build_ref
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Freeze tagged corrected portrait snapshot
+      - name: Freeze official portrait baseline and model version
         id: portrait_ref
         run: |
           set -euo pipefail
           url="https://github.com/Murmansk-SeerWorkshop/seer-unity-assets.git"
-          refs="$(git ls-remote "$url" refs/heads/portrait-corrected 'refs/tags/portrait-corrected-*')"
-          revision="$(awk '$2=="refs/heads/portrait-corrected"{print $1}' <<<"$refs")"
+          revision="$(git ls-remote --exit-code "$url" refs/heads/main | cut -f1)"
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-          tag="$(awk -v sha="$revision" '$1==sha && $2 ~ /^refs\/tags\/portrait-corrected-[0-9]+$/{sub("refs/tags/","",$2); print $2}' <<<"$refs" | sort | sed -n '1p')"
-          [[ -n "$tag" ]]
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if ! model="$(curl -fsSL --retry 3 "https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/PackageManifest_PetAnimPackage.version?t=$(date +%s)" | tr -d '[:space:]')" || ! [[ "$model" =~ ^[0-9]{14}$ ]]; then
+            model=unavailable
+            echo "::warning::No official model version; model-dependent portraits will be disabled."
+          fi
+          printf 'revision=%s\nmodel_version=%s\n' "$revision" "$model" >> "$GITHUB_OUTPUT"
 
       - name: Check data source changes
         id: source_check
@@ -161,6 +162,7 @@ jobs:
           CONFIG_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/
           DEFAULT_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/DefaultPackage/
           FLASH_MOUNT_ASSET_BASE_URL: https://seer.61.com/resource/item/cloth/swf
+          MODEL_VERSION: ${{ steps.portrait_ref.outputs.model_version }}
           PORTRAIT_REVISION: ${{ steps.portrait_ref.outputs.revision }}
         run: |
           set -euo pipefail
@@ -171,7 +173,7 @@ jobs:
             FORCE=true
             echo "Database generator changed; rebuild required."
           fi
-          if [ "${PORTRAIT_REVISION}" != "$(cat .build-state/portrait-revision 2>/dev/null || true)" ]; then
+          if [ "$MODEL_VERSION" != "$(cat .build-state/portrait-model-version 2>/dev/null || true)" ] || [ "${PORTRAIT_REVISION}" != "$(cat .build-state/portrait-revision 2>/dev/null || true)" ]; then
             FORCE=true
             echo "Corrected portrait snapshot changed; rebuild required."
           fi
@@ -768,78 +770,27 @@ jobs:
             --mount-repository "${GITHUB_REPOSITORY}" \
             --mount-revision "${{ steps.mount_assets.outputs.revision }}"
 
-      - name: Resolve corrected portrait snapshot
+      - name: Build and verify the active portrait subset on the frozen official baseline
         id: portrait_snapshot
-        shell: bash
         env:
-          PORTRAIT_REVISION: ${{ needs.plan.outputs.portrait_revision }}
-          PORTRAIT_TAG: ${{ needs.plan.outputs.portrait_tag }}
+          BASE_REVISION: ${{ needs.plan.outputs.portrait_revision }}
+          CONFIG_VERSION: ${{ needs.plan.outputs.remote_config_package_version }}
+          DEFAULT_VERSION: ${{ needs.plan.outputs.remote_default_package_version }}
+          MODEL_VERSION: ${{ needs.plan.outputs.portrait_model_version }}
+          PACKAGE_CACHE: .cache/official-packages
+          SEERAPI_ASSET_TOKEN: ${{ secrets.SEERAPI_ASSET_TOKEN }}
         run: |
-          set -euo pipefail
-          repository="Murmansk-SeerWorkshop/seer-unity-assets"
-          work="${RUNNER_TEMP}/corrected-portraits"
-          mkdir -p "$work"
-          branch_sha="$PORTRAIT_REVISION"
-          tag="$PORTRAIT_TAG"
-          [[ "$branch_sha" =~ ^[0-9a-f]{40}$ && "$tag" =~ ^portrait-corrected-[0-9]+$ ]]
-          curl -fsSL --retry 3 --retry-delay 2 \
-            "https://raw.githubusercontent.com/${repository}/${branch_sha}/portrait-assets.json" \
-            --output "$work/portrait-assets.json"
-          python - "$work/portrait-assets.json" "$branch_sha" "$tag" "$work/portrait-assets-release.json" <<'PY'
-          import json
-          import sys
-          from pathlib import Path
+          bash .github/workflows/portrait-subset.sh
+          cp "${RUNNER_TEMP}/corrected-portraits/portrait-assets-release.json" portrait-assets.json
 
-          source, revision, ref, target = sys.argv[1:5]
-          payload = json.loads(Path(source).read_text(encoding="utf-8"))
-          if payload.get("format") != "seer-portrait-assets/1":
-              raise SystemExit("corrected portrait snapshot has an unknown format")
-          snapshot = payload.setdefault("snapshot", {})
-          if snapshot.get("repository") not in (None, "Murmansk-SeerWorkshop/seer-unity-assets"):
-              raise SystemExit("corrected portrait snapshot names an unexpected repository")
-          snapshot["repository"] = "Murmansk-SeerWorkshop/seer-unity-assets"
-          snapshot["ref"] = ref
-          snapshot["revision"] = revision
-          base = payload.get("source", {}).get("base_revision")
-          if not isinstance(base, str) or len(base) != 40 or base == revision:
-              raise SystemExit("corrected portrait snapshot has an invalid base revision")
-          entries = payload.get("entries")
-          if not isinstance(entries, dict):
-              raise SystemExit("corrected portrait snapshot has no entries object")
-          Path(target).write_text(
-              json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-              encoding="utf-8",
-          )
-          print(f"Resolved {len(entries)} corrected portraits from Murmansk-SeerWorkshop/seer-unity-assets@{revision} ({ref})")
-          PY
-          python scripts/verify_portrait_fallbacks.py "$work/portrait-assets-release.json"
-          cp "$work/portrait-assets-release.json" portrait-assets.json
-          echo "revision=${branch_sha}" >> "$GITHUB_OUTPUT"
-          echo "ref=${tag}" >> "$GITHUB_OUTPUT"
-          echo "manifest=$work/portrait-assets.json" >> "$GITHUB_OUTPUT"
-          echo "release_manifest=$work/portrait-assets-release.json" >> "$GITHUB_OUTPUT"
-
-      - name: Read back corrected portraits from public mirrors
-        run: |
-          set -euo pipefail
-          work="${RUNNER_TEMP}/corrected-portraits"
-          python scripts/verify_portrait_snapshot.py \
-            --manifest "$work/portrait-assets.json" \
-            --revision "${{ steps.portrait_snapshot.outputs.revision }}" \
-            --ref "${{ steps.portrait_snapshot.outputs.ref }}" \
-            --json-report "$work/portrait-readback.json"
-
-      - name: Verify active portrait rules against the frozen official inputs
-        env:
-          PORTRAIT_CONFIG_VERSION: ${{ needs.plan.outputs.remote_config_package_version }}
-          PORTRAIT_DEFAULT_VERSION: ${{ needs.plan.outputs.remote_default_package_version }}
-        run: |
-          set -euo pipefail
-          PYTHONPATH=scripts python patches/portrait-corrections/refresh.py \
-            --snapshot "${RUNNER_TEMP}/corrected-portraits/portrait-assets-release.json" \
-            --default-version "$PORTRAIT_DEFAULT_VERSION" \
-            --config-version "$PORTRAIT_CONFIG_VERSION" \
-            --package-cache .cache/official-packages
+      - name: Preserve per-rule portrait decisions
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portrait-verification
+          path: |
+            ${{ runner.temp }}/corrected-portraits/*.json
+            ${{ runner.temp }}/corrected-portraits/staged/report.json
 
       - name: Bind corrected portrait revision into the database
         run: |
@@ -872,6 +823,20 @@ jobs:
             --official-package-cache-dir .cache/official-packages \
             --maintenance-state .cache/official-packages/maintenance-cycle.json \
             --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Stage verified portrait mappings
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="${RUNNER_TEMP}/portrait-mapping-publication"
+          mapping_path=patches/portrait-mappings/candidate.json
+          mapping_sha="$(git show "HEAD:$mapping_path" | sha256sum | cut -d' ' -f1)"
+          python patches/portrait-mappings/build_mapping_publication.py \
+            seerapi-data.sqlite "$mapping_path" "$mapping_sha" \
+            "$work" --snapshot-manifest portrait-assets.json
+          python patches/portrait-mappings/verify_mapping_publication.py "$work/seerapi-data.sqlite" "$work"
+          mv "$work/seerapi-data.sqlite" seerapi-data.sqlite
+          cp "$work/portrait-mappings.json" "$work/portrait-mapping-index.json" .
 
       - name: Stage versioned historical data snapshot
         if: ${{ steps.new_content.outputs.cycle_status == 'ready' }}
@@ -1063,19 +1028,6 @@ jobs:
               summary.write(report)
           PY
 
-      - name: Stage verified portrait mappings
-        shell: bash
-        run: |
-          set -euo pipefail
-          work="${RUNNER_TEMP}/portrait-mapping-publication"
-          mapping_path=patches/portrait-mappings/candidate.json
-          mapping_sha="$(git show "HEAD:$mapping_path" | sha256sum | cut -d' ' -f1)"
-          python patches/portrait-mappings/build_mapping_publication.py \
-            seerapi-data.sqlite "$mapping_path" "$mapping_sha" \
-            "$work"
-          mv "$work/seerapi-data.sqlite" seerapi-data.sqlite
-          cp "$work/portrait-mappings.json" "$work/portrait-mapping-index.json" .
-
       - name: Generate SHA256 checksum
         run: sha256sum seerapi-data.sqlite > seerapi-data.sqlite.sha256
 
@@ -1174,8 +1126,7 @@ jobs:
           cmp portrait-mapping-index.json "$directory/portrait-mapping-index.json"
           cmp portrait-mappings.json "$directory/portrait-mappings.json"
           cmp portrait-assets.json "$directory/portrait-assets.json"
-          python scripts/verify_portrait_fallbacks.py "$directory/portrait-assets.json"
-          cmp portrait-assets.json "$directory/portrait-assets.json"
+          python scripts/verify_portrait_fallbacks.py --offline "$directory/portrait-assets.json"
           python - "$directory/portrait-assets.json" <<'PY'
           import json
           import sys
@@ -1197,7 +1148,7 @@ jobs:
           python scripts/verify_portrait_snapshot.py \
             --manifest "$directory/portrait-assets.json" \
             --revision "${portrait_snapshot_ref[0]}" \
-            --ref "${portrait_snapshot_ref[1]}" \
+            --ref "${portrait_snapshot_ref[1]}" --no-compare-base \
             --json-report "${RUNNER_TEMP}/published-portrait-readback.json"
           python - "$directory/seerapi-data.sqlite" "$directory/portrait-assets.json" <<'PY'
           import json
@@ -1248,6 +1199,7 @@ jobs:
           mkdir -p .build-state
           printf '%s\n' "${{ needs.plan.outputs.generator_fingerprint }}" > .build-state/generator-fingerprint
           printf '%s\n' "${{ needs.plan.outputs.portrait_revision }}" > .build-state/portrait-revision
+          printf '%s\n' "${{ needs.plan.outputs.portrait_model_version }}" > .build-state/portrait-model-version
           cp .cache/official-packages/maintenance-cycle.json .build-state/maintenance-cycle.json
           printf '%s\n' "${{ needs.plan.outputs.maintenance_start }}" > .build-state/maintenance-published-start
           printf '%s\n' "${{ needs.plan.outputs.remote_sha }}" > .build-state/api-data-sha256
