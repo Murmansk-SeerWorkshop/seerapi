@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 from io import BytesIO
 import json
@@ -13,9 +14,12 @@ from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 from build import LIMIT, ROOT, digest
+from build_http import extract_text_assets
 from config_package_sources import BytesReader, parse_package_manifest
 from PIL import Image
 from publication import PACKAGE_VERSION, require
+
+from solaris.parse.parsers.monsters import MonstersParser
 
 OFFICIAL = 'https://newseer.61.com/Assets/StandaloneWindows64'
 MIRROR = 'Murmansk-SeerWorkshop/seer-unity-assets'
@@ -105,6 +109,113 @@ def check_aliases(rows: list[dict], aliases: dict[int, int]) -> None:
             ident in aliases and aliases[ident] == row['official_model']['id'],
             f'Official model mapping changed or missing: {ident}',
         )
+
+
+def check_snapshot_evidence(
+    rows: list[dict],
+    default_version: str,
+    model_version: str,
+    aliases: dict[int, int],
+    reference_default_version: str,
+) -> None:
+    """Check active output entries against the current package identities."""
+    if not rows:
+        return
+    check_aliases(rows, aliases)
+    previous = parse_package_manifest(
+        package('DefaultPackage', reference_default_version)
+    )
+    current = parse_package_manifest(package('DefaultPackage', default_version))
+    models = model_dependencies(
+        package('PetAnimPackage', model_version),
+        {row['official_model']['asset'] for row in rows},
+    )
+    for asset in GEOMETRY:
+        require(
+            current.assets[asset].file_hash == previous.assets[asset].file_hash,
+            f'Official camera or placement changed: {asset}',
+        )
+    for row in rows:
+        ident = row['id']
+        expected = row['apply_if']
+        require(
+            models.get(row['official_model']['asset'])
+            == expected['model_bundle_hashes'],
+            f'Official model bundle changed: {ident}',
+        )
+        original = current.assets.get(f'{BODY}{ident}.png')
+        require(
+            original is not None
+            and original.file_hash == expected['official_portrait_bundle_hash'],
+            f'Official portrait bundle changed: {ident}',
+        )
+        donor = row['replacement']['source']
+        if donor.get('package') == 'DefaultPackage':
+            bundle = current.assets.get(donor['asset'])
+            require(
+                bundle is not None and bundle.file_hash == donor['bundle_hash'],
+                f'Official donor bundle changed: {ident}',
+            )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=check_snapshot_evidence.__doc__)
+    parser.add_argument('--snapshot', required=True, type=Path)
+    parser.add_argument('--default-version', required=True)
+    parser.add_argument('--config-version', required=True)
+    parser.add_argument('--package-cache', required=True, type=Path)
+    args = parser.parse_args()
+    require(
+        PACKAGE_VERSION.fullmatch(args.config_version) is not None,
+        'Invalid frozen ConfigPackage version',
+    )
+    rules = json.loads((ROOT / 'manifest.json').read_bytes())
+    entries = json.loads(args.snapshot.read_bytes())['entries']
+    rows = [row for row in rules['corrections'] if str(row['id']) in entries]
+    require(
+        len(rows) == len(entries), 'Snapshot contains an unreviewed corrected entry'
+    )
+    if not rows:
+        return
+    config = args.package_cache / 'ConfigPackage'
+    package_manifest = parse_package_manifest(
+        (
+            config / f'PackageManifest_ConfigPackage_{args.config_version}.bytes'
+        ).read_bytes()
+    )
+    bundle = next(
+        (
+            item
+            for item in package_manifest.bundles
+            if item.name == 'pgame_configs_bytes'
+        ),
+        None,
+    )
+    if bundle is None or re.fullmatch(r'[0-9a-f]{32}', bundle.file_hash) is None:
+        raise ValueError('Missing frozen ConfigPackage bundle identity')
+    raw = (config / bundle.file_hash).read_bytes()
+    require(
+        len(raw) == bundle.file_size
+        and hashlib.md5(raw).hexdigest() == bundle.file_hash,
+        'Frozen ConfigPackage bundle failed integrity check',
+    )
+    monsters = MonstersParser().parse(
+        extract_text_assets(raw, {'monsters.bytes'})['monsters.bytes']
+    )['monsters']['monster']
+    model_version = (
+        download(
+            f'{OFFICIAL}/PetAnimPackage/PackageManifest_PetAnimPackage.version?t={time_ns()}'
+        )
+        .decode('ascii')
+        .strip()
+    )
+    check_snapshot_evidence(
+        rows,
+        args.default_version,
+        model_version,
+        {x['id']: x.get('real_id') or x['id'] for x in monsters},
+        rules['reference_manifests']['DefaultPackage'],
+    )
 
 
 def check_baseline(database: Path, manifest: Path, config_commit: str) -> None:
@@ -206,3 +317,7 @@ def check_baseline(database: Path, manifest: Path, config_commit: str) -> None:
             pixels == expected['official_portrait_pixels_sha256'],
             f'Official pixels changed; re-audit {ident} before publishing',
         )
+
+
+if __name__ == '__main__':
+    main()

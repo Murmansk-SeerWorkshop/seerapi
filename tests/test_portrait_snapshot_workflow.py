@@ -43,6 +43,16 @@ def test_snapshot_changes_trigger_build_with_one_frozen_revision() -> None:
     assert ' > .build-state/portrait-revision' in text
 
 
+def test_live_evidence_gate_precedes_database_application() -> None:
+    text = WORKFLOW.read_text(encoding='utf-8')
+    gate = text.index('Verify active portrait rules against the frozen official inputs')
+    apply = text.index('Bind corrected portrait revision into the database')
+    assert gate < apply
+    assert 'patches/portrait-corrections/refresh.py' in text[gate:apply]
+    assert '--package-cache .cache/official-packages' in text[gate:apply]
+    assert 'needs.plan.outputs.remote_default_package_version' in text[gate:apply]
+
+
 def test_failed_cutover_restores_verified_release_before_checkpoint() -> None:
     text = WORKFLOW.read_text(encoding='utf-8')
     backup = text.index('id: backup_release')
