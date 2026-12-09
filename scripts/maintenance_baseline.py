@@ -14,9 +14,9 @@ import subprocess
 from zoneinfo import ZoneInfo
 
 try:
-    from .release_v5_state import verify
+    from .release_current_state import verify
 except ImportError:
-    from release_v5_state import verify
+    from release_current_state import verify
 
 LOCAL_TZ = ZoneInfo('Asia/Shanghai')
 
