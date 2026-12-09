@@ -358,6 +358,7 @@ def test_already_correct_writes_no_entry(tmp_path: Path) -> None:
             'source_id': 1287,
             'donor': donor,
             'target': donor,
+            'evidence_target': sprite(7001),
         }
     ]
     result, output, _rules, _revision = run_build(tmp_path, specs)

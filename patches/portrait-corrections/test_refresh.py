@@ -2,6 +2,7 @@
 
 from email.message import Message
 import json
+from types import SimpleNamespace
 from urllib.error import HTTPError, URLError
 
 import pytest
@@ -24,6 +25,45 @@ def test_shared_model_must_still_be_explicitly_linked():
     check_aliases(rows, {15829: 70})
     with pytest.raises(ValueError, match='mapping changed'):
         check_aliases(rows, {15829: 15829})
+
+
+def test_snapshot_evidence_rejects_new_model_and_donor_bundle(monkeypatch):
+    donor_path = f'{refresh.BODY}1287.png'
+    paths = {asset: SimpleNamespace(file_hash='geometry') for asset in refresh.GEOMETRY}
+    paths[f'{refresh.BODY}1289.png'] = SimpleNamespace(file_hash='target')
+    paths[donor_path] = SimpleNamespace(file_hash='donor')
+    model_asset = 'Assets/Pets/1289.prefab'
+    models = {model_asset: ['model']}
+    rows = [
+        {
+            'id': 1289,
+            'official_model': {'id': 1289, 'asset': model_asset},
+            'apply_if': {
+                'official_portrait_bundle_hash': 'target',
+                'model_bundle_hashes': ['model'],
+            },
+            'replacement': {
+                'source': {
+                    'package': 'DefaultPackage',
+                    'asset': donor_path,
+                    'bundle_hash': 'donor',
+                }
+            },
+        }
+    ]
+    monkeypatch.setattr(refresh, 'package', lambda *_: b'fixture')
+    monkeypatch.setattr(
+        refresh, 'parse_package_manifest', lambda _: SimpleNamespace(assets=paths)
+    )
+    monkeypatch.setattr(refresh, 'model_dependencies', lambda *_: models)
+    args = (rows, 'current', 'models', {1289: 1289}, 'previous')
+    refresh.check_snapshot_evidence(*args)
+    paths[donor_path] = SimpleNamespace(file_hash='changed')
+    with pytest.raises(ValueError, match='donor bundle changed'):
+        refresh.check_snapshot_evidence(*args)
+    models[model_asset] = ['changed']
+    with pytest.raises(ValueError, match='model bundle changed'):
+        refresh.check_snapshot_evidence(*args)
 
 
 def test_released_manifest_must_match_reviewed_git_rows(tmp_path):
