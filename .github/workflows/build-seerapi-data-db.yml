@@ -1078,6 +1078,22 @@ jobs:
             "https://github.com/$GITHUB_REPOSITORY/releases/download/seerapi-data-latest" \
             seer-supplement-index.json --mapping-index portrait-mapping-index.json
 
+      - name: Save last verified release generation
+        id: backup_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          backup="${RUNNER_TEMP}/previous-verified-release"
+          mkdir -p "$backup"
+          gh release view seerapi-data-latest --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$backup/notes.md"
+          gh release download seerapi-data-latest --repo "$GITHUB_REPOSITORY" --dir "$backup"/assets
+          (
+            cd "$backup"/assets
+            cmp seerapi-data.sqlite.sha256 seerapi-data-verified.sha256
+            sha256sum --check seerapi-data-verified.sha256
+          )
+
       - name: Upload to Release
         id: upload_release
         uses: softprops/action-gh-release@v2
@@ -1241,6 +1257,7 @@ jobs:
         run: python scripts/release_current_state.py merge
 
       - name: Advertise verified database digest
+        id: advertise_release
         if: steps.verify_release.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1248,6 +1265,30 @@ jobs:
           set -euo pipefail
           cp seerapi-data.sqlite.sha256 seerapi-data-verified.sha256
           gh release upload seerapi-data-latest seerapi-data-verified.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Restore last verified release on cutover failure
+        if: ${{ failure() && steps.backup_release.outcome == 'success' && steps.upload_release.outcome != 'skipped' && steps.advertise_release.outcome != 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          backup="${RUNNER_TEMP}/previous-verified-release"
+          tag=seerapi-data-latest
+          # Restore data and discovery first, then advertise the verified digest.
+          files=()
+          for path in "$backup"/assets/*; do
+            if [ "${path##*/}" != seerapi-data-verified.sha256 ]; then files+=("$path"); fi
+          done
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+          names="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          if [ ! -f "$backup/assets/portrait-assets.json" ] && grep -Fxq portrait-assets.json <<<"$names"; then
+            gh release delete-asset "$tag" portrait-assets.json --repo "$GITHUB_REPOSITORY" --yes
+          fi
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$backup/notes.md"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$backup/assets/seerapi-data-verified.sha256"
+          restore="${RUNNER_TEMP}/restored-verified-release"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$restore"
+          diff -qr "$backup"/assets "$restore"
 
       - name: Publish verified publication checkpoint
         if: steps.verify_release.outcome == 'success'

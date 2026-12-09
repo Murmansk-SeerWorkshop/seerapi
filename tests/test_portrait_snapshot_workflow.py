@@ -41,3 +41,23 @@ def test_snapshot_changes_trigger_build_with_one_frozen_revision() -> None:
     assert 'PORTRAIT_REVISION: ${{ needs.plan.outputs.portrait_revision }}' in text
     assert 'ls-remote' not in text[apply : text.index('Read back corrected portraits')]
     assert ' > .build-state/portrait-revision' in text
+
+
+def test_failed_cutover_restores_verified_release_before_checkpoint() -> None:
+    text = WORKFLOW.read_text(encoding='utf-8')
+    backup = text.index('id: backup_release')
+    upload = text.index('id: upload_release')
+    restore = text.index('Restore last verified release on cutover failure')
+    assert (
+        backup
+        < upload
+        < restore
+        < text.index('Publish verified publication checkpoint')
+    )
+    assert 'sha256sum --check seerapi-data-verified.sha256' in text[backup:upload]
+    rollback = text[restore : text.index('Publish verified publication checkpoint')]
+    assert "steps.advertise_release.outcome != 'success'" in rollback
+    assert rollback.index('gh release edit') < rollback.index(
+        '--clobber "$backup/assets/seerapi-data-verified.sha256"'
+    )
+    assert 'diff -qr "$backup"/assets "$restore"' in rollback
