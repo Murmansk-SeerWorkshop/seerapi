@@ -77,7 +77,7 @@ GENERATED_RELEASE_TABLES = frozenset(
 
 
 def required_release_tables() -> frozenset[str]:
-    """Return the complete producer-owned schema required by contract."""
+    """Return the complete producer-owned schema required by the current runtime feed."""
 
     return frozenset(SQLModel.metadata.tables) | GENERATED_RELEASE_TABLES
 
@@ -142,6 +142,9 @@ def finalize_release_contract(database: Path) -> tuple[str, ...]:
             'SELECT 1 FROM pet_special_effect WHERE display_in_pet_info IS NULL OR display_in_pet_info NOT IN (0,1) LIMIT 1'
         ).fetchone():
             raise ValueError('invalid pet_special_effect.display_in_pet_info flag')
+        connection.execute(
+            "DELETE FROM seerapi_metadata WHERE key = 'seerapi_schema_contract_version'"
+        )
         fingerprint = schema_fingerprint(connection, tables)
         metadata = (
             (SCHEMA_TABLES_KEY, json.dumps(tables, separators=(',', ':'))),
