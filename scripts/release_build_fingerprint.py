@@ -17,6 +17,8 @@ def build_fingerprint(repository: Path) -> str:
             '--',
             'scripts',
             'packages',
+            'patches/portrait-corrections',
+            'patches/portrait-mappings',
             'pyproject.toml',
             'uv.lock',
             '.github/workflows/build-seerapi-data-db.yml',
