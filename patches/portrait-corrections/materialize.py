@@ -692,11 +692,11 @@ def decide(
             relative,
             f'official portrait is not a decodable PNG; re-audit {rule.id}: {exc}',
         )
+    if actual_pixels == rule.pixels_sha:
+        return already_correct(rule, original, relative)
     if actual_pixels != rule.apply_pixels:
         reason = f'official portrait changed; re-audit {rule.id}: {actual_pixels} != {rule.apply_pixels}'
         return skipped(rule, original, relative, reason)
-    if actual_pixels == rule.pixels_sha:
-        return already_correct(rule, original, relative)
 
     data, donor_sha, donor_pixels = checked_donor(rule, base, offline, cache)
     entry, donor = corrected_entry(rule, base, data, donor_sha, donor_pixels)

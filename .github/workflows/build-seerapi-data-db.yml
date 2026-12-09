@@ -829,6 +829,18 @@ jobs:
             --ref "${{ steps.portrait_snapshot.outputs.ref }}" \
             --json-report "$work/portrait-readback.json"
 
+      - name: Verify active portrait rules against the frozen official inputs
+        env:
+          PORTRAIT_CONFIG_VERSION: ${{ needs.plan.outputs.remote_config_package_version }}
+          PORTRAIT_DEFAULT_VERSION: ${{ needs.plan.outputs.remote_default_package_version }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH=scripts python patches/portrait-corrections/refresh.py \
+            --snapshot "${RUNNER_TEMP}/corrected-portraits/portrait-assets-release.json" \
+            --default-version "$PORTRAIT_DEFAULT_VERSION" \
+            --config-version "$PORTRAIT_CONFIG_VERSION" \
+            --package-cache .cache/official-packages
+
       - name: Bind corrected portrait revision into the database
         run: |
           set -euo pipefail

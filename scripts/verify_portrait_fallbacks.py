@@ -59,9 +59,12 @@ def bind_fallbacks(document: dict, fetch: Callable[[str], bytes] = _download) ->
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('manifest', type=Path)
+    parser.add_argument('--check-only', action='store_true')
     arguments = parser.parse_args()
     document = json.loads(arguments.manifest.read_bytes())
     bind_fallbacks(document)
+    if arguments.check_only:
+        return
     arguments.manifest.write_text(
         json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + '\n',
         encoding='utf-8',
