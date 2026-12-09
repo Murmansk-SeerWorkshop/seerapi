@@ -1,7 +1,9 @@
 """Fail-closed checks for rebinding a v5 portrait publication."""
 
 from email.message import Message
+import hashlib
 import json
+import sys
 from types import SimpleNamespace
 from urllib.error import HTTPError, URLError
 
@@ -94,3 +96,71 @@ def test_only_transient_download_errors_retry(monkeypatch, error, expected_attem
     with pytest.raises(type(error)):
         refresh.download('https://example.test')
     assert len(attempts) == expected_attempts
+
+
+@pytest.mark.parametrize('version', ['unavailable', '20261210211401'])
+def test_cli_portrait_failure_disables_all_but_bad_game_config_stops(
+    monkeypatch, tmp_path, version
+):
+    config = tmp_path / 'ConfigPackage'
+    config.mkdir()
+    (config / 'PackageManifest_ConfigPackage_20261210221232.bytes').write_bytes(
+        b'manifest'
+    )
+    raw = b'config'
+    h = hashlib.md5(raw).hexdigest()
+    (config / h).write_bytes(raw)
+    report = tmp_path / 'report.json'
+    monkeypatch.setattr(
+        sys,
+        'argv',
+        [
+            'refresh',
+            '--config-version',
+            '20261210221232',
+            '--default-version',
+            '20261210223319',
+            '--model-version',
+            version,
+            '--report',
+            str(report),
+            '--package-cache',
+            str(tmp_path),
+        ],
+    )
+    monkeypatch.setattr(
+        refresh,
+        'parse_package_manifest',
+        lambda *_: SimpleNamespace(
+            bundles=[
+                SimpleNamespace(
+                    name='pgame_configs_bytes', file_size=len(raw), file_hash=h
+                )
+            ]
+        ),
+    )
+    monkeypatch.setattr(
+        refresh, 'extract_text_assets', lambda *_: {'monsters.bytes': b''}
+    )
+    monkeypatch.setattr(
+        refresh,
+        'MonstersParser',
+        lambda: SimpleNamespace(parse=lambda _: {'monsters': {'monster': []}}),
+    )
+
+    def missing(*_):
+        raise FileNotFoundError('historical package')
+
+    monkeypatch.setattr(refresh, 'package', missing)
+    refresh.main()
+    data = json.loads(report.read_bytes())
+    assert data['active_ids'] == []
+    assert data['results']
+    expected = 'unavailable' if version == 'unavailable' else 'historical package'
+    assert all(
+        r['status'] == 'disabled' and expected in r['reason'] for r in data['results']
+    )
+    (config / h).write_bytes(b'bad')
+    with pytest.raises(ValueError, match='integrity'):
+        refresh.main()
+    assert not report.exists()
