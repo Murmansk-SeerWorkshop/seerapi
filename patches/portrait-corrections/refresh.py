@@ -172,7 +172,7 @@ def main() -> None:
     args = parser.parse_args()
     args.report.unlink(missing_ok=True)
     require(
-        PACKAGE_VERSION.fullmatch(args.config_version),
+        PACKAGE_VERSION.fullmatch(args.config_version) is not None,
         'Invalid frozen ConfigPackage version',
     )
     manifest, evidence, manifest_bytes, evidence_bytes = load_documents(ROOT)
@@ -208,7 +208,9 @@ def main() -> None:
     inputs = {f'ConfigPackage/{bundle.file_hash}': digest(raw)}
 
     def frozen(name, version):
-        require(PACKAGE_VERSION.fullmatch(version), 'Invalid official version')
+        require(
+            PACKAGE_VERSION.fullmatch(version) is not None, 'Invalid official version'
+        )
         path = args.package_cache / name / f'PackageManifest_{name}_{version}.bytes'
         data = path.read_bytes() if path.is_file() else package(name, version)
         inputs[f'{name}/{path.name}'] = digest(data)
@@ -218,7 +220,7 @@ def main() -> None:
         import UnityPy
 
         require(
-            re.fullmatch('[0-9a-f]{32}', bundle.file_hash),
+            re.fullmatch('[0-9a-f]{32}', bundle.file_hash) is not None,
             'Invalid placement bundle hash',
         )
         path = args.package_cache / 'DefaultPackage' / bundle.file_hash

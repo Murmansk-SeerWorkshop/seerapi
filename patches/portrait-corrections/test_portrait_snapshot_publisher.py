@@ -119,16 +119,18 @@ def test_withdrawal_restores_official_bytes(tmp_path, assets):
         snapshot.build_snapshot(repo, staging, old['commit'])
 
 
-def test_tag_retry_is_idempotent(monkeypatch):
+def test_tag_retry_is_idempotent(monkeypatch, tmp_path: Path):
     tag = 'portrait-corrected-' + CONFIG + '-' + 'e' * 64
     commit = 'a' * 40
     monkeypatch.setattr(snapshot, 'remote_ref', lambda *_: commit)
-    assert snapshot.push_snapshot(None, '', commit, 'corrected', tag, None, commit) == {
+    assert snapshot.push_snapshot(
+        tmp_path, '', commit, 'corrected', tag, None, commit
+    ) == {
         'branch': 'unchanged',
         'tag': 'unchanged',
     }
     with pytest.raises(snapshot.SnapshotError, match='already exists'):
-        snapshot.push_snapshot(None, '', 'b' * 40, 'corrected', tag, None, commit)
+        snapshot.push_snapshot(tmp_path, '', 'b' * 40, 'corrected', tag, None, commit)
 
 
 def test_tree_diff_rejects_unlisted_paths(

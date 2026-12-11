@@ -806,6 +806,8 @@ def build(
     reference = evidence.get('reference_manifests')
     resolved_config = config or str((reference or {}).get('DefaultPackage'))
     active = set(rules)
+    verification: dict[str, Any] = {}
+    verification_bytes = b''
     if verification_report is not None:
         verification_bytes = verification_report.read_bytes()
         verification = json.loads(verification_bytes)
@@ -818,9 +820,12 @@ def build(
 
     cache: dict[str, bytes] = {}
     decisions = []
+    bind_verified = None
     if verification_report is not None:
         sys.path.insert(0, str(ROOT.parents[1] / 'scripts'))
         from verify_portrait_fallbacks import bind_fallbacks
+
+        bind_verified = bind_fallbacks
 
     def independent_source(url: str) -> bytes:
         if url not in cache:
@@ -832,8 +837,8 @@ def build(
     for rule_id in sorted(active):
         try:
             decision = decide(rules[rule_id], proofs[rule_id], base, offline, cache)
-            if verification_report is not None and decision.entry is not None:
-                bind_fallbacks(
+            if bind_verified is not None and decision.entry is not None:
+                bind_verified(
                     {'entries': {str(rule_id): decision.entry}}, independent_source
                 )
         except (OSError, HTTPException, ValueError, RuntimeError) as exc:

@@ -88,7 +88,7 @@ def test_subset_index_manifest_and_database(tmp_path, monkeypatch, count):
     assert [r['display_id'] for r in published] == [r['display_id'] for r in rows]
     assert all(r['materialized']['png_bytes_sha256'] == 'd' * 64 for r in published)
     if rows:
-        entry['pixels_sha256'] = '0' * 64
+        snapshot['entries'][str(rows[-1]['display_id'])]['pixels_sha256'] = '0' * 64
         with pytest.raises(ValueError, match='Snapshot output mismatch'):
             publication.project_mapping(payload, snapshot)
         snapshot['entries'] = {}

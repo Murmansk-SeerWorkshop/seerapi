@@ -7,6 +7,7 @@ never touch the network or a real asset checkout.
 
 from __future__ import annotations
 
+from email.message import Message
 import io
 import json
 import os
@@ -753,7 +754,9 @@ def test_one_bad_donor_does_not_mask_verified_peer(tmp_path, monkeypatch, failur
         if failure == 'timeout':
             raise TimeoutError('timeout')
         if failure == '404':
-            raise materialize.urllib.error.HTTPError(url, 404, 'Not Found', {}, None)
+            raise materialize.urllib.error.HTTPError(
+                url, 404, 'Not Found', Message(), None
+            )
         return sprite(66) if failure == 'wrong_bytes' else b'not PNG'
 
     monkeypatch.setattr(materialize, 'fetch', failing_source)

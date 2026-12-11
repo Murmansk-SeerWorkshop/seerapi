@@ -57,6 +57,7 @@ def build(
 ) -> None:
     payload = mapping.read_bytes()
     output_hashes = load_output_hashes(payload, expected_digest)
+    snapshot = None
     if snapshot_manifest is not None:
         snapshot = json.loads(snapshot_manifest.read_bytes())
         payload = project_mapping(payload, snapshot)
@@ -67,7 +68,7 @@ def build(
     shutil.copyfile(source, database)
     with sqlite3.connect(database) as db:
         db.execute('BEGIN IMMEDIATE')
-        if snapshot_manifest is not None:
+        if snapshot is not None:
             meta = dict(db.execute('SELECT key, value FROM seerapi_metadata'))
             for key, expected in (
                 ('config_package_version', snapshot['source']['config']),
