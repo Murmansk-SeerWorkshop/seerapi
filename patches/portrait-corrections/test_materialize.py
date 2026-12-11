@@ -646,6 +646,133 @@ def test_repeated_runs_are_byte_identical(tmp_path: Path) -> None:
     assert 'body/1289.png' in first
 
 
+def test_verification_subset_then_empty(tmp_path, monkeypatch):
+    specs = swap_specs()
+    for spec in specs:
+        spec['replacement'] = spec['donor']
+    repository, revision, rules_dir = build_fixture(tmp_path, specs)
+    monkeypatch.setattr(materialize, 'fetch', lambda _: swap_specs()[0]['donor'])
+    output = tmp_path / 'baked'
+    report = tmp_path / 'verification.json'
+    for active in ([1289], []):
+        data = {
+            'format': 'seer-portrait-verification',
+            'version': 1,
+            'config_version': DEFAULT_MANIFEST,
+            'active_ids': active,
+            'default_version': DEFAULT_MANIFEST,
+            'model_version': PET_ANIM_MANIFEST,
+            'manifest_sha256': materialize.sha256_of(
+                (rules_dir / 'manifest.json').read_bytes()
+            ),
+            'evidence_sha256': materialize.sha256_of(
+                (rules_dir / 'evidence.json').read_bytes()
+            ),
+            'results': [
+                {'id': ident, 'status': 'verified' if ident in active else 'disabled'}
+                for ident in (1289, 1287)
+            ],
+        }
+        report.write_text(json.dumps(data))
+        materialize.build(
+            rules_dir=rules_dir,
+            assets=repository,
+            revision=revision,
+            output=output,
+            verification_report=report,
+        )
+        assert set(read_document(output)['entries']) == set(map(str, active))
+        assert {p.stem for p in (output / 'body').iterdir()} == set(map(str, active))
+        if active:
+            assert read_document(output)['entries']['1289']['fallback_urls']
+
+            def timeout(_):
+                raise TimeoutError('donor timeout')
+
+            monkeypatch.setattr(materialize, 'fetch', timeout)
+            materialize.build(
+                rules_dir=rules_dir,
+                assets=repository,
+                revision=revision,
+                output=output,
+                verification_report=report,
+            )
+            assert not read_document(output)['entries']
+            outcomes = json.loads((output / 'report.json').read_bytes())[
+                'verification'
+            ]['results']
+            assert [
+                (r['materialization'], r['materialization_reason']) for r in outcomes
+            ] == [('verified_not_baked', 'donor timeout'), ('disabled', None)]
+    data['active_ids'] = [1287]
+    with pytest.raises(ValueError, match='inconsistent'):
+        materialize.verified_subset(data, DEFAULT_MANIFEST, {1287, 1289})
+
+
+@pytest.mark.parametrize(
+    'failure', ['404', 'timeout', 'corrupt', 'missing', 'wrong_bytes']
+)
+def test_one_bad_donor_does_not_mask_verified_peer(tmp_path, monkeypatch, failure):
+    specs = [
+        {
+            'id': i,
+            'source_id': i,
+            'type': 'official_legacy_own_id',
+            'donor': sprite(i),
+            'target': sprite(i + 1),
+        }
+        for i in (19, 92)
+    ]
+    repository, revision, rules_dir = build_fixture(tmp_path, specs, use_git=False)
+    report = tmp_path / 'verification.json'
+    report.write_text(
+        json.dumps(
+            {
+                'format': 'seer-portrait-verification',
+                'version': 1,
+                'default_version': DEFAULT_MANIFEST,
+                'config_version': DEFAULT_MANIFEST,
+                'model_version': PET_ANIM_MANIFEST,
+                'active_ids': [19, 92],
+                'results': [{'id': s['id'], 'status': 'verified'} for s in specs],
+                'manifest_sha256': materialize.sha256_of(
+                    (rules_dir / 'manifest.json').read_bytes()
+                ),
+                'evidence_sha256': materialize.sha256_of(
+                    (rules_dir / 'evidence.json').read_bytes()
+                ),
+            }
+        )
+    )
+    if failure == 'missing':
+        (repository / BODY / '19.png').unlink()
+
+    def failing_source(url):
+        if url.endswith('/92.png'):
+            return specs[1]['donor']
+        if failure == 'timeout':
+            raise TimeoutError('timeout')
+        if failure == '404':
+            raise materialize.urllib.error.HTTPError(url, 404, 'Not Found', {}, None)
+        return sprite(66) if failure == 'wrong_bytes' else b'not PNG'
+
+    monkeypatch.setattr(materialize, 'fetch', failing_source)
+    output = tmp_path / 'baked'
+    materialize.build(
+        rules_dir=rules_dir,
+        assets=repository,
+        revision=revision,
+        output=output,
+        verification_report=report,
+    )
+    assert list(read_document(output)['entries']) == ['92']
+    results = json.loads((output / 'report.json').read_bytes())['verification'][
+        'results'
+    ]
+    assert [r['materialization'] for r in results] == ['verified_not_baked', 'baked']
+    assert results[0]['materialization_reason']
+
+
 def test_retracted_rule_removes_stale_body(tmp_path: Path) -> None:
     specs = swap_specs()
     repository, revision, rules_dir = build_fixture(tmp_path, specs)

@@ -30,6 +30,7 @@ import argparse
 from collections.abc import Mapping
 from dataclasses import dataclass
 import hashlib
+from http.client import HTTPException
 import io
 import json
 import os
@@ -199,16 +200,18 @@ class Base:
 
     def read(self, relative: str) -> bytes | None:
         if self.git:
-            spec = f'{self.revision}:{relative}'
-            exists = subprocess.run(
-                ['git', '-C', str(self.path), 'cat-file', '-e', spec],
-                capture_output=True,
-                check=False,
+            # An unavailable promised blob is not evidence that the official path is absent.
+            listing = run_git(
+                str(self.path), 'ls-tree', '-z', self.revision, '--', relative
             )
-            if exists.returncode != 0:
+            if not listing:
                 return None
-            object_id = run_git(str(self.path), 'rev-parse', spec).decode().strip()
-            data = run_git(str(self.path), 'cat-file', 'blob', spec)
+            header, name = listing.removesuffix(b'\0').split(b'\t', 1)
+            mode, kind, blob = header.decode('ascii').split()
+            if name.decode() != relative or kind != 'blob' or mode != '100644':
+                raise ValueError(f'Invalid official portrait path: {relative}')
+            object_id = blob
+            data = run_git(str(self.path), 'cat-file', 'blob', object_id)
             if blob_sha1(data) != object_id:
                 raise ValueError(f'blob sha1 mismatch for {relative}: {object_id}')
             return data
@@ -222,6 +225,7 @@ class Base:
             return None
         result = subprocess.run(
             ['git', '-C', str(self.path), 'cat-file', '-e', object_id],
+            env={**os.environ, 'GIT_NO_LAZY_FETCH': '1'},
             capture_output=True,
             check=False,
         )
@@ -519,6 +523,8 @@ def fetch(url: str) -> bytes:
     for attempt in range(ATTEMPTS):
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+                if response.geturl() != url:
+                    raise ValueError(f'Unexpected redirect for portrait donor: {url}')
                 data = response.read(LIMIT + 1)
         except urllib.error.HTTPError as exc:
             last_error = exc
@@ -754,6 +760,37 @@ def publish(staging: Path, output: Path) -> None:
             shutil.rmtree(retired, ignore_errors=True)
 
 
+def verified_subset(report: dict, config: str, known: set[int]) -> set[int]:
+    if (report.get('format'), report.get('version'), report.get('config_version')) != (
+        'seer-portrait-verification',
+        1,
+        config,
+    ):
+        raise ValueError('Verification report does not match this configuration')
+    active = report['active_ids']
+    results = report['results']
+    if not isinstance(active, list) or not isinstance(results, list):
+        raise ValueError('Invalid verification report lists')
+    statuses = {}
+    for row in results:
+        ident = row['id']
+        if (
+            type(ident) is not int
+            or ident in statuses
+            or row['status'] not in ('verified', 'disabled')
+        ):
+            raise ValueError('Invalid verification result')
+        statuses[ident] = row['status']
+    if (
+        statuses.keys() != known
+        or any(type(i) is not int for i in active)
+        or len(active) != len(set(active))
+        or set(active) != {i for i, status in statuses.items() if status == 'verified'}
+    ):
+        raise ValueError('Incomplete or inconsistent verification report')
+    return set(active)
+
+
 def build(
     *,
     rules_dir: Path = ROOT,
@@ -762,18 +799,51 @@ def build(
     output: Path,
     config: str | None = None,
     offline: bool = False,
+    verification_report: Path | None = None,
 ) -> dict[str, Any]:
     manifest, evidence, manifest_bytes, evidence_bytes = load_documents(rules_dir)
     rules, proofs = checked_rules(manifest, evidence)
     reference = evidence.get('reference_manifests')
     resolved_config = config or str((reference or {}).get('DefaultPackage'))
+    active = set(rules)
+    if verification_report is not None:
+        verification_bytes = verification_report.read_bytes()
+        verification = json.loads(verification_bytes)
+        active = verified_subset(verification, resolved_config, active)
+        if verification.get('manifest_sha256') != sha256_of(
+            manifest_bytes
+        ) or verification.get('evidence_sha256') != sha256_of(evidence_bytes):
+            raise ValueError('Verification report does not match the rule evidence')
     base = Base.open(assets, revision)
 
     cache: dict[str, bytes] = {}
-    decisions = [
-        decide(rules[rule_id], proofs[rule_id], base, offline, cache)
-        for rule_id in sorted(rules)
-    ]
+    decisions = []
+    if verification_report is not None:
+        sys.path.insert(0, str(ROOT.parents[1] / 'scripts'))
+        from verify_portrait_fallbacks import bind_fallbacks
+
+    def independent_source(url: str) -> bytes:
+        if url not in cache:
+            if offline:
+                raise ValueError('Offline: independent portrait source is unavailable')
+            cache[url] = fetch(url)
+        return cache[url]
+
+    for rule_id in sorted(active):
+        try:
+            decision = decide(rules[rule_id], proofs[rule_id], base, offline, cache)
+            if verification_report is not None and decision.entry is not None:
+                bind_fallbacks(
+                    {'entries': {str(rule_id): decision.entry}}, independent_source
+                )
+        except (OSError, HTTPException, ValueError, RuntimeError) as exc:
+            if verification_report is None:
+                raise
+            record = {'display_id': rule_id, 'decision': 'skipped', 'reason': str(exc)}
+            decision = Decision(
+                rule_id, 'skipped', 'unverified', str(exc), None, None, record
+            )
+        decisions.append(decision)
     entries = {str(d.display_id): d.entry for d in decisions if d.entry is not None}
     changed = [d for d in decisions if d.entry is not None]
     missing = [d for d in decisions if d.target == 'missing']
@@ -818,6 +888,34 @@ def build(
         if any(d.display_id == 15829 for d in missing)
         else [],
     }
+    if verification_report is not None:
+        by_id = {d.display_id: d for d in decisions}
+        document['source'].update(
+            default_version=verification['default_version'],
+            model_version=verification['model_version'],
+            verification_sha256=sha256_of(verification_bytes),
+        )
+        report['verification'] = {
+            'sha256': sha256_of(verification_bytes),
+            'results': [
+                {
+                    **row,
+                    'materialization': (
+                        'disabled'
+                        if row['id'] not in active
+                        else 'baked'
+                        if by_id[row['id']].entry is not None
+                        else 'verified_not_baked'
+                    ),
+                    'materialization_reason': (
+                        by_id[row['id']].reason
+                        if row['id'] in active
+                        else row.get('reason')
+                    ),
+                }
+                for row in verification['results']
+            ],
+        }
     index = {
         'changed': [
             {
@@ -911,6 +1009,7 @@ def main(argv: list[str] | None = None) -> int:
         default=ROOT,
         help='directory holding manifest/evidence',
     )
+    parser.add_argument('--verification-report', type=Path)
     arguments = parser.parse_args(argv)
     try:
         result = build(
@@ -920,6 +1019,7 @@ def main(argv: list[str] | None = None) -> int:
             output=arguments.output,
             config=arguments.config,
             offline=arguments.offline,
+            verification_report=arguments.verification_report,
         )
     except (ValueError, RuntimeError, OSError) as exc:
         sys.stderr.write(f'error: {exc}\n')

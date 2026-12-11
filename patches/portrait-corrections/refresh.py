@@ -16,7 +16,9 @@ from urllib.request import urlopen
 from build import LIMIT, ROOT, digest
 from build_http import extract_text_assets
 from config_package_sources import BytesReader, parse_package_manifest
+from materialize import checked_rules, load_documents
 from PIL import Image
+from placement_verification import verify_rows
 from publication import PACKAGE_VERSION, require
 
 from solaris.parse.parsers.monsters import MonstersParser
@@ -159,33 +161,23 @@ def check_snapshot_evidence(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=check_snapshot_evidence.__doc__)
-    parser.add_argument('--snapshot', required=True, type=Path)
+    parser = argparse.ArgumentParser(
+        description='Verify portrait rules before materialization'
+    )
+    parser.add_argument('--report', required=True, type=Path)
     parser.add_argument('--default-version', required=True)
     parser.add_argument('--config-version', required=True)
+    parser.add_argument('--model-version')
     parser.add_argument('--package-cache', required=True, type=Path)
     args = parser.parse_args()
+    args.report.unlink(missing_ok=True)
     require(
-        PACKAGE_VERSION.fullmatch(args.config_version) is not None,
+        PACKAGE_VERSION.fullmatch(args.config_version),
         'Invalid frozen ConfigPackage version',
     )
-    rules = json.loads((ROOT / 'manifest.json').read_bytes())
-    entries = json.loads(args.snapshot.read_bytes())['entries']
-    rows = [row for row in rules['corrections'] if str(row['id']) in entries]
-    require(
-        len(rows) == len(entries), 'Snapshot contains an unreviewed corrected entry'
-    )
-    for row in rows:
-        entry = entries[str(row['id'])]
-        replacement = row['replacement']
-        require(
-            entry['pixels_sha256'] == replacement['pixels_sha256']
-            and entry['rule'] == replacement['type']
-            and entry['donor']['id'] == replacement['source_id'],
-            f'Snapshot output or donor differs from the reviewed rule: {row["id"]}',
-        )
-    if not rows:
-        return
+    manifest, evidence, manifest_bytes, evidence_bytes = load_documents(ROOT)
+    checked_rules(manifest, evidence)
+    rows = manifest['corrections']
     config = args.package_cache / 'ConfigPackage'
     package_manifest = parse_package_manifest(
         (
@@ -211,20 +203,128 @@ def main() -> None:
     monsters = MonstersParser().parse(
         extract_text_assets(raw, {'monsters.bytes'})['monsters.bytes']
     )['monsters']['monster']
-    model_version = (
-        download(
-            f'{OFFICIAL}/PetAnimPackage/PackageManifest_PetAnimPackage.version?t={time_ns()}'
+    model_version = args.model_version or 'unavailable'
+    reference = manifest['reference_manifests']
+    inputs = {f'ConfigPackage/{bundle.file_hash}': digest(raw)}
+
+    def frozen(name, version):
+        require(PACKAGE_VERSION.fullmatch(version), 'Invalid official version')
+        path = args.package_cache / name / f'PackageManifest_{name}_{version}.bytes'
+        data = path.read_bytes() if path.is_file() else package(name, version)
+        inputs[f'{name}/{path.name}'] = digest(data)
+        return data
+
+    def load_bundle(bundle):
+        import UnityPy
+
+        require(
+            re.fullmatch('[0-9a-f]{32}', bundle.file_hash),
+            'Invalid placement bundle hash',
         )
-        .decode('ascii')
-        .strip()
+        path = args.package_cache / 'DefaultPackage' / bundle.file_hash
+        raw = (
+            path.read_bytes()
+            if path.is_file()
+            else download(f'{OFFICIAL}/DefaultPackage/{bundle.file_hash}')
+        )
+        require(
+            len(raw) == bundle.file_size
+            and hashlib.md5(raw).hexdigest() == bundle.file_hash,
+            'Official placement bundle integrity mismatch',
+        )
+        inputs[f'DefaultPackage/{bundle.file_hash}'] = digest(raw)
+        return UnityPy.load(BytesIO(raw))
+
+    def font_only(bundle):
+        env = load_bundle(bundle)
+        if not env.container or not all(
+            k.lower().startswith('assets/game/font/') for k in env.container
+        ):
+            return False
+        for obj in env.objects:
+            kind = obj.type.name
+            if kind == 'MonoScript':
+                if obj.read_typetree().get('m_ClassName') != 'TMP_FontAsset':
+                    return False
+            elif kind == 'MonoBehaviour':
+                script = obj.read().m_Script
+                if script.m_FileID or script.read().m_ClassName != 'TMP_FontAsset':
+                    return False
+            elif kind not in {'Font', 'Texture2D', 'Material', 'AssetBundle'}:
+                return False
+        return True
+
+    def read_tree(manifest, asset):
+        env = load_bundle(manifest.assets[asset])
+        matches = [
+            obj
+            for key, obj in env.container.items()
+            if key.casefold() == asset.casefold()
+        ]
+        require(len(matches) == 1, 'Missing or ambiguous official placement asset')
+        return matches[0].read_typetree()
+
+    # Only portrait-specific evidence acquisition/decoding is recoverable.
+    # The frozen game config and the reviewed documents above remain hard gates.
+    try:
+        if args.model_version is None:
+            model_version = (
+                download(
+                    f'{OFFICIAL}/PetAnimPackage/PackageManifest_PetAnimPackage.version?t={time_ns()}'
+                )
+                .decode('ascii')
+                .strip()
+            )
+        require(model_version != 'unavailable', 'Official PetAnimPackage unavailable')
+        wanted = {r['official_model']['asset'] for r in rows}
+        results = verify_rows(
+            rows,
+            {x['id']: x.get('real_id') or x['id'] for x in monsters},
+            parse_package_manifest(
+                frozen('DefaultPackage', reference['DefaultPackage']),
+                include_dependencies=True,
+            ),
+            parse_package_manifest(
+                frozen('DefaultPackage', args.default_version),
+                include_dependencies=True,
+            ),
+            model_dependencies(frozen('PetAnimPackage', model_version), wanted),
+            model_dependencies(
+                frozen('PetAnimPackage', reference['PetAnimPackage']), wanted
+            ),
+            GEOMETRY,
+            read_tree,
+            BODY,
+            font_only,
+        )
+    except Exception as error:
+        results = [
+            {
+                'id': r['id'],
+                'status': 'disabled',
+                'reason': f'Portrait evidence unavailable: {type(error).__name__}: {error}',
+            }
+            for r in rows
+        ]
+    report = {
+        'format': 'seer-portrait-verification',
+        'version': 1,
+        'default_version': args.default_version,
+        'config_version': args.config_version,
+        'model_version': model_version,
+        'reference_versions': reference,
+        'official_inputs_sha256': inputs,
+        'manifest_sha256': digest(manifest_bytes),
+        'evidence_sha256': digest(evidence_bytes),
+        'active_ids': sorted(r['id'] for r in results if r['status'] == 'verified'),
+        'results': results,
+    }
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    temp = args.report.with_suffix(f'.{time_ns()}.tmp')
+    temp.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8'
     )
-    check_snapshot_evidence(
-        rows,
-        args.default_version,
-        model_version,
-        {x['id']: x.get('real_id') or x['id'] for x in monsters},
-        rules['reference_manifests']['DefaultPackage'],
-    )
+    temp.replace(args.report)
 
 
 def check_baseline(database: Path, manifest: Path, config_commit: str) -> None:

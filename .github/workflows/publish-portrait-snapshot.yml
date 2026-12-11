@@ -2,17 +2,6 @@ name: Publish Corrected Portrait Snapshot
 
 on:
   workflow_dispatch:
-    inputs:
-      base_revision:
-        description: "Pinned Murmansk-SeerWorkshop/seer-unity-assets commit the corrected snapshot forks from"
-        required: true
-        default: "6d92239f381309df9d2d6f319e946dafdd8a0f70"
-        type: string
-      tag:
-        description: "Tag to publish (default: portrait-corrected-<official ConfigPackage version>)"
-        required: false
-        type: string
-
 concurrency:
   group: portrait-snapshot-publish
   cancel-in-progress: false
@@ -25,18 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      BASE_REVISION: ${{ inputs.base_revision }}
       CONFIG_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/
     steps:
-      - name: Set up snapshot paths
-        run: |
-          {
-            echo "ASSETS_DIR=${RUNNER_TEMP}/seer-unity-assets"
-            echo "STAGING_DIR=${RUNNER_TEMP}/portrait-staging"
-            echo "STAMPED_DIR=${RUNNER_TEMP}/portrait-stamped"
-            echo "REPORT_PATH=${RUNNER_TEMP}/portrait-snapshot-report.json"
-          } >> "$GITHUB_ENV"
-
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -62,50 +41,16 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "Official ConfigPackage version: ${version}"
 
-      - name: Clone pinned asset tree
-        run: |
-          set -euo pipefail
-          [[ "${BASE_REVISION}" =~ ^[0-9a-f]{40}$ ]]
-          git clone --filter=blob:none --no-checkout \
-            https://github.com/Murmansk-SeerWorkshop/seer-unity-assets.git "${ASSETS_DIR}"
-          git -C "${ASSETS_DIR}" fetch --depth 1 origin "${BASE_REVISION}"
-
-      - name: Materialize corrected portrait staging
-        run: |
-          set -euo pipefail
-          python patches/portrait-corrections/materialize.py \
-            --assets "${ASSETS_DIR}" \
-            --revision "${BASE_REVISION}" \
-            --output "${STAGING_DIR}" \
-            --config "${{ steps.config.outputs.version }}"
-
-      - name: Verify staging config and fork tip
-        run: |
-          set -euo pipefail
-          python - "${STAGING_DIR}/portrait-assets.json" "${{ steps.config.outputs.version }}" <<'PY'
-          import json
-          import sys
-
-          manifest = json.load(open(sys.argv[1], encoding="utf-8"))
-          config = manifest.get("source", {}).get("config")
-          if config != sys.argv[2]:
-              sys.exit(f"materialized config {config} does not match {sys.argv[2]}")
-          with open(sys.argv[1].replace("portrait-assets.json", "report.json"), encoding="utf-8") as stream:
-              report = json.load(stream)
-          if report["counts"]["skipped"]:
-              sys.exit("Some portrait rules could not be verified; refusing to publish")
-          PY
-          remote_main="$(git ls-remote https://github.com/Murmansk-SeerWorkshop/seer-unity-assets.git refs/heads/main | awk '{print $1}')"
-          if [ "${remote_main}" != "${BASE_REVISION}" ]; then
-            echo "::error::Asset fork main moved to ${remote_main}; rebase the staging before publishing."
-            exit 1
-          fi
-
-      - name: Verify official portrait and model evidence
+      - name: Freeze official inputs and prepare package cache
         env:
           CONFIG_PACKAGE_VERSION: ${{ steps.config.outputs.version }}
         run: |
           set -euo pipefail
+          base="$(git ls-remote --exit-code https://github.com/Murmansk-SeerWorkshop/seer-unity-assets.git refs/heads/main | cut -f1)"
+          if ! model="$(curl -fsSL --retry 3 "https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/PackageManifest_PetAnimPackage.version?t=$(date +%s)" | tr -d '[:space:]')" || ! [[ "$model" =~ ^[0-9]{14}$ ]]; then
+            model=unavailable
+            echo "::warning::No official model version; model-dependent portraits will be disabled."
+          fi
           default_url="https://newseer.61.com/Assets/StandaloneWindows64/DefaultPackage/"
           default_version="$(curl -fsSL --retry 3 "${default_url}PackageManifest_DefaultPackage.version" | tr -d '[:space:]')"
           [[ "$default_version" =~ ^[0-9]{14}$ ]]
@@ -117,41 +62,19 @@ jobs:
           bundle="$(python -c 'from pathlib import Path; import sys; from scripts.config_package_sources import parse_package_manifest; print(next(x.file_hash for x in parse_package_manifest(Path(sys.argv[1]).read_bytes()).bundles if x.name == "pgame_configs_bytes"))' "$manifest")"
           [[ "$bundle" =~ ^[0-9a-f]{32}$ ]]
           python scripts/http_fetch.py --md5 "$bundle" --output "$config/$bundle" "${CONFIG_PACKAGE_BASE_URL}${bundle}"
-          PYTHONPATH=scripts python patches/portrait-corrections/refresh.py \
-            --snapshot "$STAGING_DIR/portrait-assets.json" --default-version "$default_version" \
-            --config-version "$CONFIG_PACKAGE_VERSION" --package-cache "$cache"
-          python scripts/verify_portrait_fallbacks.py --check-only "$STAGING_DIR/portrait-assets.json"
+          printf 'BASE_REVISION=%s\nCONFIG_VERSION=%s\nMODEL_VERSION=%s\nDEFAULT_VERSION=%s\nPACKAGE_CACHE=%s\n' \
+            "$base" "$CONFIG_PACKAGE_VERSION" "$model" "$default_version" "$cache" >> "$GITHUB_ENV"
 
-      - name: Publish corrected portrait snapshot
+      - name: Build and verify the active portrait subset
         env:
-          GH_TOKEN: ${{ github.token }}
           SEERAPI_ASSET_TOKEN: ${{ secrets.SEERAPI_ASSET_TOKEN }}
-          REQUESTED_TAG: ${{ inputs.tag }}
-        run: |
-          set -euo pipefail
-          tag="${REQUESTED_TAG}"
-          if [ -z "${tag}" ]; then
-            tag="portrait-corrected-${{ steps.config.outputs.version }}"
-          fi
-          mkdir -p "${STAMPED_DIR}"
-          existing="$(git ls-remote --tags https://github.com/Murmansk-SeerWorkshop/seer-unity-assets.git "refs/tags/${tag}" | awk '{print $1}')"
-          if [ -n "${existing}" ]; then
-            echo "::error::Snapshot tag ${tag} already exists; bump the tag before publishing."
-            exit 1
-          fi
-          python patches/portrait-corrections/snapshot.py \
-            --staging "${STAGING_DIR}" \
-            --assets-repository "${ASSETS_DIR}" \
-            --base-revision "${BASE_REVISION}" \
-            --branch portrait-corrected \
-            --tag "${tag}" \
-            --report "${REPORT_PATH}" \
-            --published-manifest "${STAMPED_DIR}/portrait-assets.json"
+        run: bash .github/workflows/portrait-subset.sh
 
       - name: Upload snapshot artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: portrait-snapshot
           path: |
-            ${{ runner.temp }}/portrait-snapshot-report.json
-            ${{ runner.temp }}/portrait-stamped/portrait-assets.json
+            ${{ runner.temp }}/corrected-portraits/*.json
+            ${{ runner.temp }}/corrected-portraits/staged/report.json

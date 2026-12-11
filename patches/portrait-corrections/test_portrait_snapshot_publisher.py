@@ -62,7 +62,10 @@ def make_staging(
             'ref': 'portrait-corrected-20261207',
             'revision': revision,
         },
-        'source': {'config': CONFIG, 'base_revision': '0' * 40},
+        'source': {
+            'config': CONFIG,
+            'base_revision': run(repo, 'rev-parse', 'HEAD').decode().strip(),
+        },
         'entries': {
             str(ident): {
                 'path': f'{snapshot.BODY}{ident}.png',
@@ -99,6 +102,33 @@ def test_snapshot_commit_is_deterministic_and_minimal(
     assert run(repo, 'show', '-s', '--format=%s', first['commit']).decode().strip() == (
         f'feat(assets): publish corrected pet portraits for {CONFIG}'
     )
+
+
+def test_withdrawal_restores_official_bytes(tmp_path, assets):
+    repo, base = assets
+    staging, manifest = make_staging(tmp_path, repo, ident=1)
+    old = snapshot.build_snapshot(repo, staging, base)
+    path = snapshot.BODY + '1.png'
+    original = run(repo, 'show', f'{base}:{path}')
+    assert run(repo, 'show', f'{old["commit"]}:{path}') != original
+    manifest['entries'] = {}
+    (staging / snapshot.MANIFEST_PATH).write_bytes(snapshot.canonical_json(manifest))
+    new = snapshot.build_snapshot(repo, staging, base)
+    assert run(repo, 'show', f'{new["commit"]}:{path}') == original
+    with pytest.raises(snapshot.SnapshotError, match='different official base'):
+        snapshot.build_snapshot(repo, staging, old['commit'])
+
+
+def test_tag_retry_is_idempotent(monkeypatch):
+    tag = 'portrait-corrected-' + CONFIG + '-' + 'e' * 64
+    commit = 'a' * 40
+    monkeypatch.setattr(snapshot, 'remote_ref', lambda *_: commit)
+    assert snapshot.push_snapshot(None, '', commit, 'corrected', tag, None, commit) == {
+        'branch': 'unchanged',
+        'tag': 'unchanged',
+    }
+    with pytest.raises(snapshot.SnapshotError, match='already exists'):
+        snapshot.push_snapshot(None, '', 'b' * 40, 'corrected', tag, None, commit)
 
 
 def test_tree_diff_rejects_unlisted_paths(
