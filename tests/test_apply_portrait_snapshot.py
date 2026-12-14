@@ -23,7 +23,7 @@ SPEC.loader.exec_module(applier)
 
 BASE = 'a' * 40
 REVISION = 'b' * 40
-REPO = 'Murmansk-Seer/seer-unity-assets'
+REPO = 'Murmansk-SeerWorkshop/seer-unity-assets'
 CORRECTED_SHA256 = 'c' * 64
 NEW_SHA256 = 'd' * 64
 PIXELS_1289 = '1' * 64
@@ -78,7 +78,7 @@ def _database(tmp_path: Path, *, revision: str = BASE) -> sqlite3.Connection:
                     {
                         'default': {'repository': REPO, 'revision': revision},
                         'mount': {
-                            'repository': 'Murmansk-Seer/seerapi',
+                            'repository': 'Murmansk-SeerWorkshop/seerapi',
                             'revision': 'm' * 40,
                         },
                     },

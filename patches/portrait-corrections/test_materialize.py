@@ -319,7 +319,7 @@ def test_desktop_swap_carries_donor_bytes(tmp_path: Path) -> None:
     document = read_document(output)
     assert document['format'] == 'seer-portrait-assets/1'
     assert document['snapshot'] == {
-        'repository': 'Murmansk-Seer/seer-unity-assets',
+        'repository': 'Murmansk-SeerWorkshop/seer-unity-assets',
         'ref': None,
         'revision': None,
         'tree': None,

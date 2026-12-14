@@ -24,7 +24,7 @@ from publication import PACKAGE_VERSION, require
 from solaris.parse.parsers.monsters import MonstersParser
 
 OFFICIAL = 'https://newseer.61.com/Assets/StandaloneWindows64'
-MIRROR = 'Murmansk-Seer/seer-unity-assets'
+MIRROR = 'Murmansk-SeerWorkshop/seer-unity-assets'
 BODY = 'Assets/Art/Ui/assets/pet/body/'
 GEOMETRY = (
     'Assets/Game/UI/petBag/mainPanel/MainPanelMiddlePart.prefab',
@@ -354,7 +354,7 @@ def check_baseline(database: Path, manifest: Path, config_commit: str) -> None:
         )
     if not rows:
         return  # Explicit retirement has no substitutions to apply.
-    raw_config = f'https://raw.githubusercontent.com/Murmansk-Seer/config-sources/{config_commit}/unity'
+    raw_config = f'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/config-sources/{config_commit}/unity'
     version = download(f'{raw_config}/.version').decode('ascii').strip()
     require(
         version == metadata['config_package_version'],

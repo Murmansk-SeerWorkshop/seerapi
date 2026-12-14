@@ -14,7 +14,7 @@ from refresh import ROOT, check_aliases, check_baseline, source_revision
 
 def test_source_requires_the_official_repository_exact_id_and_pinned_blob():
     commit, blob = 'a' * 40, 'b' * 40
-    source = f'Murmansk-Seer/seer-unity-assets@{commit}:newseer/assets/art/ui/assets/pet/body/823.png#blob:{blob}'
+    source = f'Murmansk-SeerWorkshop/seer-unity-assets@{commit}:newseer/assets/art/ui/assets/pet/body/823.png#blob:{blob}'
     assert source_revision(source, 823) == commit
     with pytest.raises(ValueError, match='Missing pinned'):
         source_revision(source, 824)

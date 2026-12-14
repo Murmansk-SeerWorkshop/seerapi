@@ -120,7 +120,7 @@ jobs:
           }
 
       - name: Restore verified pipeline checkpoint
-        uses: Murmansk-Seer/.github/.github/actions/pipeline-state@e50f91b8dc44002ce0e15cad50e88f2bd34d6210
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/pipeline-state@e50f91b8dc44002ce0e15cad50e88f2bd34d6210
         with:
           mode: restore
 
@@ -142,7 +142,7 @@ jobs:
         id: portrait_ref
         run: |
           set -euo pipefail
-          url="https://github.com/Murmansk-Seer/seer-unity-assets.git"
+          url="https://github.com/Murmansk-SeerWorkshop/seer-unity-assets.git"
           revision="$(git ls-remote --exit-code "$url" refs/heads/main | cut -f1)"
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           if ! model="$(curl -fsSL --retry 3 "https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/PackageManifest_PetAnimPackage.version?t=$(date +%s)" | tr -d '[:space:]')" || ! [[ "$model" =~ ^[0-9]{14}$ ]]; then
@@ -511,7 +511,7 @@ jobs:
           fetch-depth: 0
 
       - name: Restore planned pipeline checkpoint
-        uses: Murmansk-Seer/.github/.github/actions/pipeline-state@e50f91b8dc44002ce0e15cad50e88f2bd34d6210
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/pipeline-state@e50f91b8dc44002ce0e15cad50e88f2bd34d6210
         with:
           mode: restore
 
@@ -646,11 +646,11 @@ jobs:
           additions_path="${RUNNER_TEMP}/api-data-history-additions.json"
           python scripts/http_fetch.py \
             -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            'https://api.github.com/repos/Murmansk-Seer/api-data/contents/.build-state/publication.json?ref=pipeline-state' \
+            'https://api.github.com/repos/Murmansk-SeerWorkshop/api-data/contents/.build-state/publication.json?ref=pipeline-state' \
             | python -c 'import base64,json,sys; open(sys.argv[1],"wb").write(base64.b64decode(json.load(sys.stdin)["content"]))' "$state_path"
           index_revision="$(python -c 'import json,re,sys; d=json.load(open(sys.argv[1])); r=d.get("source_history_index_revision", ""); assert re.fullmatch("[0-9a-f]{40}",r), "Await a verified indexed API rebuild"; print(r)' "$state_path")"
           python scripts/http_fetch.py \
-            "https://raw.githubusercontent.com/Murmansk-Seer/api-data/${index_revision}/data/v1/source-history-index.json" \
+            "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/api-data/${index_revision}/data/v1/source-history-index.json" \
             --output "$index_path"
           python scripts/build_source_history_additions.py \
             --index "$index_path" --publication-state "$state_path" \
@@ -815,7 +815,7 @@ jobs:
           somua_files="$(python -c 'from seerapi_models.somua import SOMUA_RESOURCES; print(" ".join(SOMUA_RESOURCES))')"
           for filename in .version pvpCostMode_cost.json activityTimeUpdateConfig.json moves.json ActivityCenter.json autocardContent.json autocardRole.json autocardNature.json autocardBuff.json ${somua_files}; do
             python scripts/http_fetch.py \
-              "https://raw.githubusercontent.com/Murmansk-Seer/config-sources/${CONFIG_SOURCE_COMMIT}/unity/${filename}" \
+              "https://raw.githubusercontent.com/Murmansk-SeerWorkshop/config-sources/${CONFIG_SOURCE_COMMIT}/unity/${filename}" \
               --output "${source_dir}/unity/${filename}"
           done
           python scripts/release_contract.py --database seerapi-data.sqlite \
@@ -1068,9 +1068,9 @@ jobs:
           body: |
             SeerAPI runtime data database.
 
-            This database is built from the Murmansk-Seer/api-data SQLite plus
+            This database is built from the Murmansk-SeerWorkshop/api-data SQLite plus
             runtime extension tables parsed from official Seer Unity
-            ConfigPackage data, Murmansk-Seer/seer-unity-config-parser JSON,
+            ConfigPackage data, Murmansk-SeerWorkshop/seer-unity-config-parser JSON,
             and weekly preview metadata.
 
             Last build commit: ${{ needs.plan.outputs.build_sha }}
@@ -1088,7 +1088,7 @@ jobs:
 
             通过 portrait-mapping-index.json 和 portrait-mappings.json 公布按展示 ID 查找的修正规则，
             供开发者审计；普通消费者不需要执行这些规则。
-            也可从 [api-data Pages](https://murmansk-seer.github.io/api-data/v1/data/portrait-mapping-index.json) 获取映射索引。
+            也可从 [api-data Pages](https://murmansk-seerworkshop.github.io/api-data/v1/data/portrait-mapping-index.json) 获取映射索引。
             旧 portrait-corrections-index.json、portrait-corrections-manifest.json、portrait-<展示ID>.png 下载地址
             和 SQLite 的 pet_portrait_correction 已退役。九青 4543 资料仍通过 seer-supplement-index.json 提供。
 
@@ -1256,7 +1256,7 @@ jobs:
 
       - name: Publish verified publication checkpoint
         if: steps.verify_release.outcome == 'success'
-        uses: Murmansk-Seer/.github/.github/actions/pipeline-state@e50f91b8dc44002ce0e15cad50e88f2bd34d6210
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/pipeline-state@e50f91b8dc44002ce0e15cad50e88f2bd34d6210
         with:
           mode: publish
 
@@ -1269,7 +1269,7 @@ jobs:
       failed: ${{ steps.report.outputs.failed }}
     steps:
       - id: report
-        uses: Murmansk-Seer/.github/.github/actions/report-update@f83131a6f07754a48611946af1494e3b516b4571
+        uses: Murmansk-SeerWorkshop/.github/.github/actions/report-update@f83131a6f07754a48611946af1494e3b516b4571
         env:
           GH_TOKEN: ${{ github.token }}
         with:

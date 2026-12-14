@@ -52,7 +52,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 BODY = 'newseer/assets/art/ui/assets/pet/body'
-REPOSITORY = 'Murmansk-Seer/seer-unity-assets'
+REPOSITORY = 'Murmansk-SeerWorkshop/seer-unity-assets'
 FORMAT = 'seer-portrait-assets/1'
 DESKTOP_ASSET_PREFIX = 'Assets/Art/Ui/assets/pet/body/'
 LEGACY_URL_PREFIX = 'https://seerh5.61.com/resource/assets/fightResource/pet/'

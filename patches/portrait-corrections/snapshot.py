@@ -1,7 +1,7 @@
 """Build, publish and read back a corrected portrait snapshot commit.
 
 The corrected portraits live as ordinary Git blobs in
-``Murmansk-Seer/seer-unity-assets``. The snapshot tree is built from the audited
+``Murmansk-SeerWorkshop/seer-unity-assets``. The snapshot tree is built from the audited
 ``base_revision`` and differs from it only by the audited body PNGs and the root
 ``portrait-assets.json`` manifest. Subsequent publications append to the
 corrected branch so earlier published trees remain reachable.
@@ -34,7 +34,7 @@ from PIL import Image
 FORMAT = 'seer-portrait-assets/1'
 MANIFEST_PATH = 'portrait-assets.json'
 BODY = 'newseer/assets/art/ui/assets/pet/body/'
-REPOSITORY = 'Murmansk-Seer/seer-unity-assets'
+REPOSITORY = 'Murmansk-SeerWorkshop/seer-unity-assets'
 DATA_BRANCH = 'main'
 RAW = 'https://raw.githubusercontent.com/{repository}/{ref}/{path}'
 JSDELIVR = 'https://cdn.jsdelivr.net/gh/{repository}@{ref}/{path}'

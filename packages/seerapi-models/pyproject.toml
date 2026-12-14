@@ -24,8 +24,8 @@ requires-python = ">=3.10"
 dependencies = ["pydantic>=2.12.5", "sqlmodel>=0.0.45"]
 
 [project.urls]
-Homepage = "https://github.com/Murmansk-Seer/seerapi"
-Repository = "https://github.com/Murmansk-Seer/seerapi"
+Homepage = "https://github.com/Murmansk-SeerWorkshop/seerapi"
+Repository = "https://github.com/Murmansk-SeerWorkshop/seerapi"
 
 [tool.uv.build-backend]
 module-root = ""

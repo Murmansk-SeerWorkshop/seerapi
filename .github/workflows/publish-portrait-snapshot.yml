@@ -46,7 +46,7 @@ jobs:
           CONFIG_PACKAGE_VERSION: ${{ steps.config.outputs.version }}
         run: |
           set -euo pipefail
-          base="$(git ls-remote --exit-code https://github.com/Murmansk-Seer/seer-unity-assets.git refs/heads/main | cut -f1)"
+          base="$(git ls-remote --exit-code https://github.com/Murmansk-SeerWorkshop/seer-unity-assets.git refs/heads/main | cut -f1)"
           if ! model="$(curl -fsSL --retry 3 "https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/PackageManifest_PetAnimPackage.version?t=$(date +%s)" | tr -d '[:space:]')" || ! [[ "$model" =~ ^[0-9]{14}$ ]]; then
             model=unavailable
             echo "::warning::No official model version; model-dependent portraits will be disabled."

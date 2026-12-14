@@ -17,8 +17,8 @@ import time
 from typing import Any
 from urllib.parse import urlsplit
 
-RELEASE_URL = 'https://api.github.com/repos/Murmansk-Seer/api-data/releases/tags/latest'
-ASSET_URL = 'https://api.github.com/repos/Murmansk-Seer/api-data/releases/assets/'
+RELEASE_URL = 'https://api.github.com/repos/Murmansk-SeerWorkshop/api-data/releases/tags/latest'
+ASSET_URL = 'https://api.github.com/repos/Murmansk-SeerWorkshop/api-data/releases/assets/'
 ASSET_NAME = 'seerapi-data.sqlite'
 TOTAL_ATTEMPTS = 3
 SHA256_PATTERN = re.compile(r'sha256:([0-9a-f]{64})\Z')

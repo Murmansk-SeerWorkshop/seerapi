@@ -8,7 +8,7 @@ done
 [[ "$MODEL_VERSION" == unavailable || "$MODEL_VERSION" =~ ^[0-9]{14}$ ]]
 work="$RUNNER_TEMP/corrected-portraits"
 mkdir -p "$work"
-url=https://github.com/Murmansk-Seer/seer-unity-assets.git
+url=https://github.com/Murmansk-SeerWorkshop/seer-unity-assets.git
 git clone --filter=blob:none --no-checkout --depth 1 --branch main "$url" "$work/assets"
 test "$(git -C "$work/assets" rev-parse HEAD)" = "$BASE_REVISION"
 PYTHONPATH=scripts python patches/portrait-corrections/refresh.py \

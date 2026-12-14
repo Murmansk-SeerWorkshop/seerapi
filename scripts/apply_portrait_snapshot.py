@@ -46,7 +46,7 @@ else:
 FORMAT = 'seer-portrait-assets/1'
 SHA1_PATTERN = re.compile(r'^[0-9a-f]{40}$')
 SHA256_PATTERN = re.compile(r'^[0-9a-f]{64}$')
-ASSET_REPOSITORY = 'Murmansk-Seer/seer-unity-assets'
+ASSET_REPOSITORY = 'Murmansk-SeerWorkshop/seer-unity-assets'
 LEGACY_CORRECTION_TABLE = 'pet_portrait_correction'
 DEFAULT_SNAPSHOT_KIND = 'default'
 PET_BODY_KIND = 'pet_body'

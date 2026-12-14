@@ -2139,7 +2139,7 @@ def test_render_asset_manifest_metadata_publishes_immutable_asset_snapshot() -> 
             json.dumps(
                 {
                     'default': {
-                        'repository': 'Murmansk-Seer/seer-unity-assets',
+                        'repository': 'Murmansk-SeerWorkshop/seer-unity-assets',
                         'revision': 'a' * 40,
                     }
                 },
