@@ -5,6 +5,7 @@ fork-only files are retained, but never substituted for a failed required parser
 """
 
 from collections.abc import Mapping
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -73,12 +74,61 @@ RETIRED_UNITY_SOURCES = frozenset(
     }
 )
 
+LEGACY_TABLES = frozenset(
+    {
+        'autoCardRecom.bytes',
+        'autocardCondition.bytes',
+        'autocardEffect.bytes',
+        'autoCardbook.bytes',
+    }
+)
+CRITICAL_TABLES = frozenset(
+    {
+        'monsters.bytes',
+        'moves.bytes',
+        'buff.bytes',
+        'achievements.bytes',
+        'autocardBuff.bytes',
+        'autocardSeason.bytes',
+        'pvp_expert_seasonrank.bytes',
+        'autoCardBuffWiki.bytes',
+    }
+)
+_HISTORICAL_BUNDLE_SHA256 = (
+    '6ffa46b114e399ebabbda5772af41f3f5f31767417bed62e94378e1a5fc9932f'
+)
 
-def _current_parsers():
+
+def _inventory_retired_sources(
+    assets: Mapping[str, bytes], bundle_data: bytes
+) -> frozenset[str]:
+    present = LEGACY_TABLES & assets.keys()
+    if present and present != LEGACY_TABLES:
+        raise ValueError('Legacy Unity tables are only partially present')
+    missing = CRITICAL_TABLES - assets.keys()
+    historical_wiki = (
+        present == LEGACY_TABLES
+        and missing == {'autoCardBuffWiki.bytes'}
+        and hashlib.sha256(bundle_data).hexdigest() == _HISTORICAL_BUNDLE_SHA256
+    )
+    if missing and not historical_wiki:
+        raise ValueError(f'Unity snapshot missing critical files: {sorted(missing)}')
+    return LEGACY_TABLES if not present else frozenset()
+
+
+class _ParsedSnapshot(dict[str, Any]):
+    def __init__(self, retired: frozenset[str], complete_inventory: bool) -> None:
+        super().__init__()
+        self.retired = retired
+        self.complete_inventory = complete_inventory
+
+
+def _current_parsers(retired: frozenset[str] = frozenset()):
+    retired = RETIRED_UNITY_SOURCES | retired
     return [
         parser
         for parser in import_parser_classes()
-        if parser.source_config_filename() not in RETIRED_UNITY_SOURCES
+        if parser.source_config_filename() not in retired
     ]
 
 
@@ -86,16 +136,28 @@ def required_unity_sources() -> set[str]:
     return {parser.source_config_filename() for parser in _current_parsers()}
 
 
-def parse_unity_snapshot(assets: Mapping[str, bytes]) -> dict[str, Any]:
+def parse_unity_snapshot(
+    assets: Mapping[str, bytes],
+    *,
+    bundle_data: bytes | None = None,
+    complete_inventory: bool = False,
+) -> dict[str, Any]:
     """Export every registered official table; fail closed on any missing input."""
-    parsers = _current_parsers()
+    if complete_inventory and bundle_data is None:
+        raise ValueError('Complete inventory requires the verified bundle bytes')
+    retired = (
+        _inventory_retired_sources(assets, bundle_data)
+        if complete_inventory and bundle_data is not None
+        else frozenset()
+    )
+    parsers = _current_parsers(retired)
     outputs = [parser.parsed_config_filename() for parser in parsers]
     if len(outputs) != len(set(outputs)):
         raise ValueError('Duplicate Unity parser output filenames')
     missing = {parser.source_config_filename() for parser in parsers} - assets.keys()
     if missing:
         raise ValueError(f'Unity snapshot missing required files: {sorted(missing)}')
-    snapshot = {}
+    snapshot: dict[str, Any] = _ParsedSnapshot(retired, complete_inventory)
     for parser in parsers:
         source = parser.source_config_filename()
         try:
@@ -129,14 +191,20 @@ def publish_unity_snapshot(
         raise ValueError(f'Invalid Unity snapshot version: {version!r}')
     if not re.fullmatch(r'[0-9a-f]{40}', parser_revision):
         raise ValueError('Unity snapshot requires an immutable parser commit SHA')
-    expected = {parser.parsed_config_filename() for parser in _current_parsers()}
+    retired = snapshot.retired if isinstance(snapshot, _ParsedSnapshot) else frozenset()
+    expected = {parser.parsed_config_filename() for parser in _current_parsers(retired)}
+    retired_outputs = {name.removesuffix('.bytes') + '.json' for name in retired}
+    if isinstance(snapshot, _ParsedSnapshot) and snapshot.complete_inventory:
+        retired_outputs.add('autoCardbook.json')
     if set(snapshot) != expected:
         raise ValueError(
             f'Incomplete Unity snapshot: missing={sorted(expected - snapshot.keys())}, '
             f'unexpected={sorted(snapshot.keys() - expected)}'
         )
     files = dict(extra_files or {})
-    if set(files) & (expected | {'.version', '.somua-version', '.parser-revision'}):
+    if set(files) & (
+        expected | retired_outputs | {'.version', '.somua-version', '.parser-revision'}
+    ):
         raise ValueError('Extra snapshot files cannot replace parsed tables or markers')
     for filename, parsed in snapshot.items():
         files[filename] = (
@@ -162,6 +230,8 @@ def publish_unity_snapshot(
             shutil.copytree(output_dir, staging)
         else:
             staging.mkdir()
+        for filename in retired_outputs:
+            (staging / filename).unlink(missing_ok=True)
         for filename, data in files.items():
             (staging / filename).write_bytes(data)
         (staging / '.parse-status.json').unlink(missing_ok=True)
