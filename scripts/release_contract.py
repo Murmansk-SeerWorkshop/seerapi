@@ -12,7 +12,7 @@ import sqlite3
 
 from autocard_sources import json_data_rows, normalize_autocard_row
 from official_update_timing import release_summary, validate_published_timing
-from release_peak_sources import validate_official_peak_source, verified_peak_source_url
+from release_peak_sources import validate_official_peak_source, verified_peak_source
 from sqlmodel import Session, SQLModel, create_engine
 
 import seerapi_models  # noqa: F401
@@ -50,6 +50,7 @@ GENERATED_RELEASE_TABLES = frozenset(
         'new_content_source_category',
         'new_content_source_snapshot',
         'peak_cost_pool',
+        'peak_master_vote',
         'pet_partner_group',
         'pet_form_resource',
         'pet_form_member',
@@ -269,12 +270,14 @@ def main() -> None:
         version = (
             (args.official_source_dir / 'unity' / '.version').read_text('utf-8').strip()
         )
+        peak_url, vote_rows = verified_peak_source(
+            args.official_package_cache_dir, version
+        )
         validate_official_peak_source(
             connection,
             args.official_source_dir,
-            expected_source_url=verified_peak_source_url(
-                args.official_package_cache_dir, version
-            ),
+            expected_source_url=peak_url,
+            expected_vote_rows=vote_rows,
         )
         validate_published_timing(connection, args.maintenance_state)
         validate_autocard_source(connection, args.official_source_dir)

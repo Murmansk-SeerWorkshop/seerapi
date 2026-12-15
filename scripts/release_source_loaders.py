@@ -183,7 +183,11 @@ class ReleaseSourceLoader:
         assets = extract_text_assets(
             bundle_data,
             self._config.config_text_assets
-            | {'Activity_TimeUpdateConfig.bytes', 'pvpCostMode_cost.bytes'}
+            | {
+                'Activity_TimeUpdateConfig.bytes',
+                'pvpCostMode_cost.bytes',
+                'pvpCostMode_vote.bytes',
+            }
             | AUTOCARD_TEXT_ASSETS
             | {'pet_skin_poly.bytes', 'petCompositio.bytes'}
             | CLIENT_EFFECT_ASSETS,
@@ -220,6 +224,7 @@ class ReleaseSourceLoader:
             peak=parse_official_peak(
                 assets['Activity_TimeUpdateConfig.bytes'],
                 assets['pvpCostMode_cost.bytes'],
+                assets['pvpCostMode_vote.bytes'],
             ),
             pet_form_resources=parse_pet_form_resources(assets['pet_skin_poly.bytes']),
             pet_form_members=parse_pet_form_members(assets['petCompositio.bytes']),

@@ -58,7 +58,7 @@ def costs(season=20261016, month=1020261016, pets='700001') -> bytes:
 
 
 def test_common_season_and_cost_rotation_remain_distinct() -> None:
-    data = parse_official_peak(activity(), costs())
+    data = parse_official_peak(activity(), costs(), b'\0')
     assert data.start.strftime('%Y%m%d') == '20261016'
     assert data.end.strftime('%Y%m%d') == '20270108'
     assert data.pools[0].end.strftime('%Y%m%d') == '20261023'
@@ -68,7 +68,7 @@ def test_common_season_and_cost_rotation_remain_distinct() -> None:
 @pytest.mark.parametrize('payload', [costs(season=20260904), costs(month=1020261309)])
 def test_inconsistent_package_cannot_publish(payload: bytes) -> None:
     with pytest.raises(ValueError, match=r'inconsistent|invalid'):
-        parse_official_peak(activity(), payload)
+        parse_official_peak(activity(), payload, b'\0')
 
 
 def test_publication_replaces_stale_season_and_pool_with_utc_storage() -> None:
@@ -82,13 +82,13 @@ def test_publication_replaces_stale_season_and_pool_with_utc_storage() -> None:
         INSERT INTO peak_season VALUES(1,'old','old');
     """)
     with conn:
-        publish(conn, parse_official_peak(activity(), costs()))
+        publish(conn, parse_official_peak(activity(), costs(), b'\0'))
     row = conn.execute('SELECT start_time,end_time FROM peak_season').fetchone()
     assert datetime.fromisoformat(row[0]) == datetime(2026, 10, 16, 2)
     assert datetime.fromisoformat(row[1]) == datetime(2027, 1, 8, 2)
     assert conn.execute('SELECT peak_cost_pool_id FROM pet').fetchone() == (35,)
     with pytest.raises(ValueError, match='unpublished pet'), conn:
-        publish(conn, parse_official_peak(activity(), costs(pets='700002')))
+        publish(conn, parse_official_peak(activity(), costs(pets='700002'), b'\0'))
     assert conn.execute('SELECT peak_cost_pool_id FROM pet').fetchone() == (35,)
     conn.close()
 
@@ -105,7 +105,7 @@ def official_database(tmp_path, rows=None):
         json.dumps({'root': {'item': [SEASON]}}), encoding='utf-8'
     )
     (source / '.version').write_text(VERSION)
-    data = parse_official_peak_records([SEASON], rows)
+    data = parse_official_peak_records([SEASON], rows, [])
     conn = sqlite3.connect(':memory:')
     conn.executescript(
         'CREATE TABLE peak_season(id INTEGER,start_time TEXT,end_time TEXT); CREATE TABLE peak_cost_pool(id INTEGER,cost INTEGER,name TEXT,start_time TEXT,end_time TEXT); CREATE TABLE pet(id INTEGER PRIMARY KEY,peak_cost_pool_id INTEGER);'
@@ -126,6 +126,105 @@ def official_database(tmp_path, rows=None):
         conn.close()
 
 
+# Public ConfigPackage 20261211145553, bundle da133bcec918b3ede2aadca5261a6b79.
+MASTER = bytes.fromhex(
+    '01020000000000000001000000320033355F333537373B32305F343933305F333331313B'
+    '31305F343439365F333432353B365F343837355F343336315F333730354A0032305F3335'
+    '37373B31305F333938365F333738385F333433325F333331313B365F343933335F343933'
+    '305F343439365F333739375F333432353B305F343837355F343336315F3337303520CE2D'
+    '6B010000000000000054293501A01E126B007B196B01000000050000003100343933333B'
+    '343931313B343339343B343338363B343238373B333938363B333739373B333739313B33'
+    '3738383B3334333200000000020000002C0032305F343637373B31305F343132353B365F'
+    '343636315F333938333B305F343633355F333639375F333637304B0033355F343637373B'
+    '32305F343335345F343132355F333733393B31305F343636315F333938335F333838365F'
+    '333430373B365F343633355F343539395F343432315F333639375F3336373020CE2D6B01'
+    '0000000000000054293501A01E126B007B196B02000000050000003B00343931323B3438'
+    '36363B343831363B343632303B343539393B343434343B343432313B343335343B333838'
+    '363B333733393B333430373B33323337'
+)
+
+
+def test_master_vote_projection(tmp_path):
+    data = parse_official_peak(activity(), costs(), MASTER)
+    up, down = data.votes
+    assert up[:5] == (
+        1,
+        20261204,
+        1,
+        '2026-12-04 02:00:00.000000',
+        '2026-12-09 16:00:00.000000',
+    )
+    assert down[:3] == (2, 20261204, 2)
+    assert json.loads(up[5])[:3] == [4933, 4911, 4394]
+    assert len(json.loads(down[5])) == 12
+    with official_database(tmp_path) as (conn, baseline):
+        assert not conn.execute('SELECT * FROM peak_master_vote').fetchall()
+        rows = list(data.vote_rows)
+        rows.extend(
+            dict(
+                r, subkey=20261211, time1=r['time1'] + 604800, time2=r['time2'] + 604800
+            )
+            for r in data.vote_rows
+        )
+        publish(conn, parse_official_peak_records([SEASON], baseline.source_rows, rows))
+        assert conn.execute('SELECT count(*) FROM peak_master_vote').fetchone()[0] == 4
+        validate_official_peak_source(
+            conn, tmp_path, expected_source_url=SOURCE, expected_vote_rows=rows
+        )
+        conn.execute("UPDATE peak_master_vote SET candidate_ids_json='[]'")
+        with pytest.raises(ValueError, match='Master votes'):
+            validate_official_peak_source(
+                conn, tmp_path, expected_source_url=SOURCE, expected_vote_rows=rows
+            )
+
+
+@pytest.mark.parametrize(
+    'changes',
+    [
+        {'type': 1},
+        {'time2': 0},
+        {'subkey': 0},
+        {'votepet': '1;1'},
+        {'votepet': '1;;2'},
+        {'time1': 1796349601},
+    ],
+)
+def test_invalid_master_group(changes):
+    up, down = parse_official_peak(activity(), costs(), MASTER).vote_rows
+    with pytest.raises(ValueError, match='master vote'):
+        parse_official_peak_records([SEASON], REAL_ROWS, [up, dict(down, **changes)])
+
+
+def test_master_vote_requires_one_consistent_pair_per_round():
+    first = parse_official_peak(activity(), costs(), MASTER)
+    up, down = first.vote_rows
+    with pytest.raises(ValueError, match='Incomplete'):
+        parse_official_peak_records([SEASON], REAL_ROWS, [up])
+    with pytest.raises(ValueError, match='Overlapping'):
+        parse_official_peak_records(
+            [SEASON], REAL_ROWS, [up, down, dict(up, subkey=2), dict(down, subkey=2)]
+        )
+    assert not parse_official_peak(activity(), costs(), b'\x01\0\0\0\0').votes
+
+
+def test_master_vote_empty_publication_requires_evidence(tmp_path):
+    with official_database(tmp_path) as (conn, _):
+        assert not conn.execute('SELECT 1 FROM peak_master_vote').fetchall()
+        conn.execute("DELETE FROM seerapi_metadata WHERE key='peak_master_vote_source'")
+        with pytest.raises(ValueError, match='peak_master_vote_source'):
+            validate_official_peak_source(
+                conn, tmp_path, expected_source_url=SOURCE, expected_vote_rows=[]
+            )
+
+
+@pytest.mark.parametrize(
+    'payload', [MASTER[:-1], MASTER + b'x', b'', b'\x01' + b'\xff' * 4, b'\0x', b'\x02']
+)
+def test_invalid_master_binary(payload):
+    with pytest.raises((ValueError, IndexError)):
+        parse_official_peak(activity(), costs(), payload)
+
+
 def test_real_current_cost_rows_are_preserved_not_fixed_or_omitted(tmp_path):
     with official_database(tmp_path) as (conn, data):
         assert len(data.source_rows) == 5
@@ -141,7 +240,9 @@ def test_real_current_cost_rows_are_preserved_not_fixed_or_omitted(tmp_path):
         assert raw['source'] == SOURCE
         assert raw['config_version'] == VERSION
         assert (
-            validate_official_peak_source(conn, tmp_path, expected_source_url=SOURCE)
+            validate_official_peak_source(
+                conn, tmp_path, expected_source_url=SOURCE, expected_vote_rows=[]
+            )
             == 4
         )
 
@@ -206,7 +307,9 @@ def test_source_contract_rejects_tampering(tmp_path, tamper):
                 'UPDATE seerapi_metadata SET value=? WHERE key=?', ('forged', key)
             )
         with pytest.raises(ValueError, match=r'differs|differ'):
-            validate_official_peak_source(conn, tmp_path, expected_source_url=SOURCE)
+            validate_official_peak_source(
+                conn, tmp_path, expected_source_url=SOURCE, expected_vote_rows=[]
+            )
 
 
 def test_corrected_official_dates_clear_stale_anomaly_markers(tmp_path):
@@ -215,9 +318,11 @@ def test_corrected_official_dates_clear_stale_anomaly_markers(tmp_path):
         (tmp_path / 'unity/pvpCostMode_cost.json').write_text(
             json.dumps({'item': corrected})
         )
-        publish(conn, parse_official_peak_records([SEASON], corrected))
+        publish(conn, parse_official_peak_records([SEASON], corrected, []))
         assert (
-            validate_official_peak_source(conn, tmp_path, expected_source_url=SOURCE)
+            validate_official_peak_source(
+                conn, tmp_path, expected_source_url=SOURCE, expected_vote_rows=[]
+            )
             == 0
         )
         assert (
@@ -244,13 +349,13 @@ def test_corrected_official_dates_clear_stale_anomaly_markers(tmp_path):
 def test_other_source_errors_remain_fatal(change):
     with pytest.raises(ValueError, match=r'.+'):
         parse_official_peak_records(
-            [SEASON], [dict(REAL_ROWS[0], **change), *REAL_ROWS[1:]]
+            [SEASON], [dict(REAL_ROWS[0], **change), *REAL_ROWS[1:]], []
         )
 
 
 def test_zero_length_range_is_explicitly_marked():
     row = dict(REAL_ROWS[0], time='2026_11_13 10:00:00')
-    data = parse_official_peak_records([SEASON], [row])
+    data = parse_official_peak_records([SEASON], [row], [])
     assert data.pools[0].start == data.pools[0].end
     assert data.time_anomalies[0]['code'] == 'invalid_time_range'
 
@@ -260,7 +365,7 @@ def test_zero_length_range_is_explicitly_marked():
 )
 def test_malformed_wire_data_is_not_a_time_anomaly(raw):
     with pytest.raises((ValueError, IndexError), match=r'.+'):
-        parse_official_peak(activity(), raw)
+        parse_official_peak(activity(), raw, b'\0')
 
 
 def test_duplicate_ids_costs_and_cross_pool_pet_assignments_remain_fatal():
@@ -271,5 +376,5 @@ def test_duplicate_ids_costs_and_cross_pool_pet_assignments_remain_fatal():
     ):
         with pytest.raises(ValueError, match='duplicate'):
             parse_official_peak_records(
-                [SEASON], [REAL_ROWS[0], dict(REAL_ROWS[1], **change)]
+                [SEASON], [REAL_ROWS[0], dict(REAL_ROWS[1], **change)], []
             )
