@@ -37,10 +37,17 @@ class PvpCostModeVoteParser(BaseParser[PvpCostModeVoteConfig]):
         reader = BytesReader(data)
         result: PvpCostModeVoteConfig = {'item': []}
 
+        if not data or data[0] not in (0, 1):
+            raise ValueError('pvpCostMode_vote: invalid presence flag')
         if not reader.ReadBoolean():
+            if not reader.eof():
+                raise ValueError('pvpCostMode_vote: trailing data')
             return result
 
         count = reader.ReadSignedInt()
+        # Ten int32 fields and three uint16 string lengths at minimum.
+        if count < 0 or count > reader.remaining() // 46:
+            raise ValueError('pvpCostMode_vote: invalid record count')
         for _ in range(count):
             item: PvpCostModeVoteInfo = {
                 'adjust': reader.ReadSignedInt(),
@@ -59,4 +66,6 @@ class PvpCostModeVoteParser(BaseParser[PvpCostModeVoteConfig]):
             }
             result['item'].append(item)
 
+        if not reader.eof():
+            raise ValueError('pvpCostMode_vote: trailing data')
         return result
