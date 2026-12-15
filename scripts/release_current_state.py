@@ -29,8 +29,13 @@ def verify(path: Path) -> None:
         except ImportError:
             from release_contract import required_release_tables, schema_fingerprint
 
+        # Only the input snapshot can predate the master vote projection.
+        # release_contract still requires the full schema for publication.
+        required = required_release_tables()
+        if 'peak_master_vote_source' not in metadata:
+            required = required - {'peak_master_vote'}
         if (
-            not required_release_tables() <= set(tables)
+            not required <= set(tables)
             or json.loads(metadata.get('seerapi_schema_tables', '[]')) != list(tables)
             or metadata.get('seerapi_schema_fingerprint')
             != schema_fingerprint(conn, tables)

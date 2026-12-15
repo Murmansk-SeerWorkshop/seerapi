@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Peak season and cost pools from the same verified official ConfigPackage."""
+"""Peak season, cost pools and master votes from one verified ConfigPackage."""
 
 from __future__ import annotations
 
@@ -7,22 +7,29 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
+from itertools import pairwise
 import json
 from pathlib import Path
 import re
 import sqlite3
-from typing import Any
+from typing import Any, NamedTuple
 
 from solaris.parse.bytes_reader import BytesReader
 from solaris.parse.parsers.activity_time_update_config import (
     ActivityTimeUpdateConfigParser,
 )
 from solaris.parse.parsers.pvp_cost_mode_cost import PvpCostModeCostParser
+from solaris.parse.parsers.pvp_cost_mode_vote import (
+    PvpCostModeVoteInfo,
+    PvpCostModeVoteParser,
+)
 from solaris.utils import CN_TZ, parse_unity_datetime
 
 if __package__:
+    from .build_http import extract_text_assets
     from .release_metadata import replace_release_metadata
 else:
+    from build_http import extract_text_assets
     from release_metadata import replace_release_metadata
 
 
@@ -35,6 +42,16 @@ class OfficialCostPool:
     pets: tuple[int, ...]
 
 
+class MasterVoteGroup(NamedTuple):
+    id: int
+    subkey: int
+    type: int
+    start_time: str
+    end_time: str
+    candidate_ids_json: str
+    vote_number: int
+
+
 @dataclass(frozen=True)
 class OfficialPeakData:
     start: datetime
@@ -42,9 +59,13 @@ class OfficialPeakData:
     pools: tuple[OfficialCostPool, ...]
     source_rows: tuple[dict[str, Any], ...]
     time_anomalies: tuple[dict[str, Any], ...]
+    vote_rows: tuple[dict[str, Any], ...]
+    votes: tuple[MasterVoteGroup, ...]
 
 
-def parse_official_peak(activity: bytes, costs: bytes) -> OfficialPeakData:
+def parse_official_peak(
+    activity: bytes, costs: bytes, votes: bytes
+) -> OfficialPeakData:
     reader = BytesReader(costs)
     if reader.ReadBoolean():
         count = reader.ReadSignedInt()
@@ -64,12 +85,16 @@ def parse_official_peak(activity: bytes, costs: bytes) -> OfficialPeakData:
         )
     records = ActivityTimeUpdateConfigParser().parse(activity)['root']['item']
     return parse_official_peak_records(
-        records, PvpCostModeCostParser().parse(costs)['item']
+        records,
+        PvpCostModeCostParser().parse(costs)['item'],
+        PvpCostModeVoteParser().parse(votes)['item'],
     )
 
 
 def parse_official_peak_records(
-    records: Sequence[Mapping[str, Any]], cost_records: Sequence[Mapping[str, Any]]
+    records: Sequence[Mapping[str, Any]],
+    cost_records: Sequence[Mapping[str, Any]],
+    vote_records: Sequence[Mapping[str, Any]],
 ) -> OfficialPeakData:
     seasons = [item for item in records if item['id'] == 1]
     if len(seasons) != 1:
@@ -166,7 +191,60 @@ def parse_official_peak_records(
         tuple(pools),
         tuple(dict(row) for row in cost_records),
         tuple(anomalies),
+        tuple(dict(row) for row in vote_records),
+        _master_votes(vote_records),
     )
+
+
+def _master_votes(
+    rows: Sequence[Mapping[str, Any]],
+) -> tuple[MasterVoteGroup, ...]:
+    groups: set[tuple[int, int]] = set()
+    windows: dict[int, tuple[int, int]] = {}
+    result: list[MasterVoteGroup] = []
+    for row in rows:
+        if any(
+            type(row.get(k)) is not int
+            for k in ('id', 'subkey', 'type', 'time1', 'time2', 'votenumber')
+        ):
+            raise ValueError('Invalid master vote integer')
+        ident, key, kind = row['id'], row['subkey'], row['type']
+        start, end = row['time1'], row['time2']
+        if (
+            min(ident, key, start) <= 0
+            or end <= start
+            or kind not in (1, 2)
+            or row['votenumber'] < 0
+        ):
+            raise ValueError('Invalid master vote group')
+        window = start, end
+        if (key, kind) in groups or windows.setdefault(key, window) != window:
+            raise ValueError('Duplicate or inconsistent master vote group')
+        groups.add((key, kind))
+        raw = row.get('votepet')
+        if not isinstance(raw, str) or not re.fullmatch(
+            r'[1-9][0-9]*(;[1-9][0-9]*)*', raw
+        ):
+            raise ValueError('Invalid master vote candidates')
+        ids = [int(v) for v in raw.split(';')]
+        if len(set(ids)) != len(ids):
+            raise ValueError('Duplicate master vote candidate')
+        result.append(
+            MasterVoteGroup(
+                ident,
+                key,
+                kind,
+                _sql_time(datetime.fromtimestamp(start, timezone.utc)),
+                _sql_time(datetime.fromtimestamp(end, timezone.utc)),
+                json.dumps(ids, separators=(',', ':')),
+                row['votenumber'],
+            )
+        )
+    if any((key, kind) not in groups for key in windows for kind in (1, 2)):
+        raise ValueError('Incomplete master vote round')
+    if any(a[1] > b[0] for a, b in pairwise(sorted(windows.values()))):
+        raise ValueError('Overlapping master vote rounds')
+    return tuple(result)
 
 
 def peak_source_metadata(
@@ -180,7 +258,25 @@ def peak_source_metadata(
         allow_nan=False,
     )
     digest = hashlib.sha256(raw.encode()).hexdigest()
+    vote_raw = json.dumps(
+        data.vote_rows,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(',', ':'),
+        allow_nan=False,
+    )
     return {
+        'peak_master_vote_source': json.dumps(
+            {
+                'schema_version': 1,
+                'config_version': version,
+                'source': source,
+                'sha256': hashlib.sha256(vote_raw.encode()).hexdigest(),
+                'rows': data.vote_rows,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+        ),
         'peak_cost_pool_source': json.dumps(
             {
                 'schema_version': 1,
@@ -204,7 +300,10 @@ def peak_source_metadata(
     }
 
 
-def verified_peak_source_url(cache: Path, version: str) -> str:
+def verified_peak_source(
+    cache: Path, version: str
+) -> tuple[str, list[PvpCostModeVoteInfo]]:
+    """Read the vote evidence from the pinned bundle, never from a live URL."""
     if not re.fullmatch(r'[0-9]{14}', version):
         raise ValueError('Invalid frozen ConfigPackage version')
     if __package__:
@@ -225,14 +324,21 @@ def verified_peak_source_url(cache: Path, version: str) -> str:
     raw = (root / bundle.file_hash).read_bytes()
     if len(raw) != bundle.file_size or hashlib.md5(raw).hexdigest() != bundle.file_hash:
         raise ValueError('Frozen official ConfigPackage bundle failed integrity check')
-    return (
+    url = (
         'https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/'
         + bundle.file_hash
     )
+    parser = PvpCostModeVoteParser()
+    name = parser.source_config_filename()
+    return url, parser.parse(extract_text_assets(raw, {name})[name])['item']
 
 
 def validate_official_peak_source(
-    conn: sqlite3.Connection, source_dir: Path, *, expected_source_url: str
+    conn: sqlite3.Connection,
+    source_dir: Path,
+    *,
+    expected_source_url: str,
+    expected_vote_rows: Sequence[Mapping[str, Any]],
 ) -> int:
     root = source_dir / 'unity'
     data = parse_official_peak_records(
@@ -240,6 +346,7 @@ def validate_official_peak_source(
             'item'
         ],
         json.loads((root / 'pvpCostMode_cost.json').read_text('utf-8'))['item'],
+        expected_vote_rows,
     )
     metadata = dict(conn.execute('SELECT key,value FROM seerapi_metadata'))
     version = (root / '.version').read_text('utf-8').strip()
@@ -254,6 +361,11 @@ def validate_official_peak_source(
     for key, value in expected.items():
         if key not in metadata or json.loads(metadata[key]) != json.loads(value):
             raise ValueError(f'{key} differs from frozen official source')
+    actual_votes = conn.execute(
+        'SELECT id,subkey,type,start_time,end_time,candidate_ids_json,vote_number FROM peak_master_vote ORDER BY subkey,type'
+    ).fetchall()
+    if actual_votes != sorted(data.votes, key=lambda r: (r.subkey, r.type)):
+        raise ValueError('Master votes differ from frozen official source')
     actual_pools = set(
         conn.execute('SELECT id,cost,name,start_time,end_time FROM peak_cost_pool')
     )
@@ -294,6 +406,16 @@ def replace_official_peak(
     source_version: str,
     source_url: str,
 ) -> None:
+    conn.execute("""CREATE TABLE IF NOT EXISTS peak_master_vote(
+        id INTEGER NOT NULL, subkey INTEGER NOT NULL, type INTEGER NOT NULL,
+        start_time TEXT NOT NULL, end_time TEXT NOT NULL,
+        candidate_ids_json TEXT NOT NULL, vote_number INTEGER NOT NULL,
+        PRIMARY KEY(subkey,type))""")
+    conn.execute('DELETE FROM peak_master_vote')
+    conn.executemany(
+        'INSERT INTO peak_master_vote(id,subkey,type,start_time,end_time,candidate_ids_json,vote_number) VALUES(?,?,?,?,?,?,?)',
+        data.votes,
+    )
     conn.execute('DELETE FROM peak_season')
     conn.execute(
         'INSERT INTO peak_season(id,start_time,end_time) VALUES(1,?,?)',
