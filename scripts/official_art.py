@@ -17,6 +17,7 @@ else:
 
 def verified_rows(data, paths):
     import UnityPy
+    from UnityPy.classes import Texture2D
 
     rows = {}
     ambiguous = set()
@@ -28,7 +29,10 @@ def verified_rows(data, paths):
         if path in rows:
             ambiguous.add(path)
             continue
-        image = obj.deref_parse_as_object().image.convert('RGBA')
+        texture = obj.deref_parse_as_object()
+        if not isinstance(texture, Texture2D):
+            continue
+        image = texture.image.convert('RGBA')
         output = BytesIO()
         image.save(output, format='PNG')
         png = output.getvalue()
