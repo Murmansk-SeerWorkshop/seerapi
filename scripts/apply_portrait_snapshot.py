@@ -411,11 +411,17 @@ def apply_snapshot(
                 for entry in inserted_entries
             ],
         )
+        if __package__:
+            from .official_art import build_art
+        else:
+            from official_art import build_art
+        art = build_art(entries, metadata.get('effect_icon_unity_package_version', ''))
         connection.executemany(
             'INSERT INTO seerapi_metadata (key, value) VALUES (?, ?) '
             'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
             [
                 (RENDER_ASSET_MANIFEST_REVISION_KEY, manifest_revision),
+                ('official_art_v1', art),
                 (
                     RENDER_ASSET_MANIFEST_REPOSITORIES_KEY,
                     json.dumps(repositories, separators=(',', ':'), sort_keys=True),

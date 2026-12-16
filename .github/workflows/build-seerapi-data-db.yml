@@ -16,6 +16,8 @@ on:
       - "scripts/new_content_index_*.py"
       - "scripts/new_content_field_changes.py"
       - "scripts/official_preview_cycle.py"
+      - "scripts/official_art*.py"
+      - "scripts/official_art_*.json"
       - "scripts/preview_cycle_*.py"
       - "scripts/maintenance_*.py"
       - "scripts/preview_window_dll.py"
@@ -793,9 +795,15 @@ jobs:
             ${{ runner.temp }}/corrected-portraits/staged/report.json
 
       - name: Bind corrected portrait revision into the database
+        env:
+          BASE_REVISION: ${{ needs.plan.outputs.portrait_revision }}
         run: |
           set -euo pipefail
           work="${RUNNER_TEMP}/corrected-portraits"
+          # Materialize only the pinned heads from the existing no-checkout clone.
+          # A re-encoded Unity texture cannot be verified by PNG byte hash alone.
+          test "$(git -C "$work/assets" rev-parse HEAD)" = "$BASE_REVISION"
+          git -C "$work/assets" restore --source="$BASE_REVISION" --worktree -- newseer/assets/art/ui/assets/pet/head
           python scripts/apply_portrait_snapshot.py \
             --database seerapi-data.sqlite \
             --manifest "$work/portrait-assets-release.json" \

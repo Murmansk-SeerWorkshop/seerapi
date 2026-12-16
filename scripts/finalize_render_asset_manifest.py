@@ -136,10 +136,15 @@ def finalize_manifest(
             manifest.entries,
             updated_at=time.time(),
         )
+        if __package__:
+            from .official_art import build_art
+        else:
+            from official_art import build_art
+        art = build_art(manifest.entries, metadata.get('effect_icon_unity_package_version', ''))
         connection.executemany(
             "INSERT INTO seerapi_metadata (key, value) VALUES (?, ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            sorted(manifest.metadata.items()),
+            sorted({**manifest.metadata, "official_art_v1": art}.items()),
         )
         connection.executemany(
             "DELETE FROM seerapi_metadata WHERE key = ?",
