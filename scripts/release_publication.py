@@ -291,6 +291,13 @@ def publish_release_tables(
             autocard_data=release.autocard_data,
             weekly_preview_probe=release.weekly_preview_probe,
         )
+        if __package__:
+            from .official_art import build_art
+        else:
+            from official_art import build_art
+        metadata['official_art_v1'] = build_art(
+            render_manifest_build.entries, metadata.get('effect_icon_unity_package_version', '')
+        )
         replace_release_metadata(conn, metadata)
         conn.commit()
 
