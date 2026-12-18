@@ -10,6 +10,7 @@ from ..bytes_reader import BytesReader
 class ItemItem(TypedDict):
     """配置项"""
 
+    args_type: int
     class_name: str
     dec: str
     des: str
@@ -66,6 +67,7 @@ class SignIconFightParser(BaseParser[_SignIconFightConfig]):
                 # 按照 C# 代码的顺序严格读取字段
                 des = reader.ReadUTFBytesWithLength()
                 num_des = reader.ReadUTFBytesWithLength()
+                args_type = reader.ReadSignedInt()
                 class_name = reader.ReadUTFBytesWithLength()
                 dec = reader.ReadUTFBytesWithLength()
 
@@ -122,6 +124,7 @@ class SignIconFightParser(BaseParser[_SignIconFightConfig]):
 
                 # 构建配置项
                 item: ItemItem = {
+                    'args_type': args_type,
                     'class_name': class_name,
                     'dec': dec,
                     'des': des,
