@@ -1,5 +1,18 @@
 # Client effect associations
 
+## Official binary format policy
+
+Maintain only the latest verified official binary layout. Use the client's
+Parse order, not property declaration order. Do not retry older layouts or
+ignore decoding errors. Keep historical SQLite snapshots as weekly comparison
+baselines; replaying old raw bytes requires the matching historical parser.
+
+For ConfigPackage 20261217215615, DefaultPackage 20261217215224 GameLogic
+SHA-256 `a022e1b27880ae69431b9696b97a84d882c6091e383802cd4e2353ee6af6bb52`,
+`core.config.signIcon_fight.IItemItem.Parse` (0x0601832e) reads
+`NumDes`, then signed Int32 `argsType`, then `className`. Preserve
+`args_type` in JSON without inferring semantics or changing existing status IDs.
+
 ## Goal and evidence
 
 Use public client configuration as a generic display-reference source, never a
