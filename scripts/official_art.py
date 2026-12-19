@@ -17,20 +17,20 @@ else:
 
 def verified_rows(data, paths):
     import UnityPy
-    from UnityPy.classes import Texture2D
+    from UnityPy.classes import Sprite, Texture2D
 
     rows = {}
     ambiguous = set()
     sha = hashlib.sha256(data).hexdigest()
     for path, obj in UnityPy.load(data).container.items():
         path = path.lower()
-        if path not in paths or obj.type.name != 'Texture2D':
+        if path not in paths or obj.type.name not in {'Texture2D', 'Sprite'}:
             continue
         if path in rows:
             ambiguous.add(path)
             continue
         texture = obj.deref_parse_as_object()
-        if not isinstance(texture, Texture2D):
+        if not isinstance(texture, (Texture2D, Sprite)):
             continue
         image = texture.image.convert('RGBA')
         output = BytesIO()

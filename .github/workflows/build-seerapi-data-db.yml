@@ -800,10 +800,12 @@ jobs:
         run: |
           set -euo pipefail
           work="${RUNNER_TEMP}/corrected-portraits"
-          # Materialize only the pinned heads from the existing no-checkout clone.
+          # Read pinned heads and element icons from the existing no-checkout clone.
           # A re-encoded Unity texture cannot be verified by PNG byte hash alone.
           test "$(git -C "$work/assets" rev-parse HEAD)" = "$BASE_REVISION"
-          git -C "$work/assets" restore --source="$BASE_REVISION" --worktree -- newseer/assets/art/ui/assets/pet/head
+          git -C "$work/assets" restore --source="$BASE_REVISION" --worktree -- \
+            newseer/assets/art/ui/assets/pet/head \
+            newseer/assets/art/ui/assets/pettype
           python scripts/apply_portrait_snapshot.py \
             --database seerapi-data.sqlite \
             --manifest "$work/portrait-assets-release.json" \
