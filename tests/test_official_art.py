@@ -8,6 +8,24 @@ import pytest
 from scripts import official_art
 
 
+def test_verified_sprite_uses_extracted_region(monkeypatch):
+    unity = pytest.importorskip('UnityPy')
+    from PIL import Image
+
+    class Sprite:
+        image = Image.new('RGBA', (3, 2), 'blue')
+
+    path = 'assets/art/ui/assets/pettype/1.png'
+    obj = SimpleNamespace(
+        type=SimpleNamespace(name='Sprite'), deref_parse_as_object=Sprite
+    )
+    monkeypatch.setattr(unity.classes, 'Sprite', Sprite)
+    monkeypatch.setattr(unity, 'load', lambda _: SimpleNamespace(container={path: obj}))
+    rows, ambiguous = official_art.verified_rows(b'fixture', {path})
+    assert not ambiguous
+    assert rows[path][2:] == (3, 2, hashlib.sha256(Sprite.image.tobytes()).hexdigest())
+
+
 def test_version_and_coverage(tmp_path, monkeypatch):
     version = '20261216000000'
     data = b'fixture'
