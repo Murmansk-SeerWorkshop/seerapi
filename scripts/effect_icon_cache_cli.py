@@ -215,6 +215,15 @@ def seed_effect_icon_png_cache_from_database(
                     "not seeding it"
                 )
                 return 0
+            missing = conn.execute(
+                "SELECT value FROM seerapi_metadata WHERE key='effect_icon_flash_not_found_ids'"
+            ).fetchone()
+            if missing and config.incremental:
+                root = config.cache_dir / cache_version
+                root.mkdir(parents=True, exist_ok=True)
+                for token in str(missing[0]).split(","):
+                    if token.isdecimal():
+                        (root / f"{int(token)}.missing").touch()
             columns = {
                 row[1] for row in conn.execute(f"PRAGMA table_info({icon_table})")
             }
@@ -277,6 +286,10 @@ def export_effect_icon_png_cache_shard(
     target_dir = output_dir / cache_version
     target_dir.mkdir(parents=True, exist_ok=True)
     for icon_id in icon_ids:
+        missing = config.cache_dir / cache_version / f"{icon_id}.missing"
+        if missing.is_file():
+            shutil.copy2(missing, target_dir / missing.name)
+            continue
         source_path = effect_icon_png_cache_path(icon_id, config=config)
         metadata_path = effect_icon_png_cache_metadata_path(icon_id, config=config)
         if not source_path.is_file() or not metadata_path.is_file():
