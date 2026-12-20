@@ -298,6 +298,7 @@ def main() -> None:
             read_tree,
             BODY,
             font_only,
+            load_bundle,
         )
     except Exception as error:
         results = [
@@ -308,6 +309,10 @@ def main() -> None:
             }
             for r in rows
         ]
+    if rows and not any(r['status'] == 'verified' for r in results):
+        print(  # noqa: T201
+            '::warning::No reviewed portrait corrections verified; inspect verification.json'
+        )
     report = {
         'format': 'seer-portrait-verification',
         'version': 1,

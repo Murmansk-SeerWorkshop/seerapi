@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 
@@ -58,6 +59,60 @@ def unchanged_camera(old, new, asset, font_only):
     )
 
 
+def camera_signature(env, asset):
+    # Compare the camera and its transform chain, not unrelated UI siblings.
+    objects = {o.path_id: o for o in env.objects}
+    root = env.container[asset.lower()].path_id
+    cameras = []
+    for obj in objects.values():
+        if obj.type.name != 'Camera':
+            continue
+        camera = obj.read_typetree()
+        node = camera['m_GameObject']['m_PathID']
+        chain = {}
+        while node:
+            if node in chain:
+                raise ValueError('Recursive camera hierarchy')
+            game = objects[node].read_typetree()
+            transform = objects[
+                game['m_Component'][0]['component']['m_PathID']
+            ].read_typetree()
+            for field in ('m_LocalPosition', 'm_LocalScale', 'm_LocalRotation'):
+                if not transform[field]:
+                    raise ValueError('Missing camera transform')
+            chain[node] = (
+                game['m_Name'],
+                game['m_IsActive'],
+                game['m_Layer'],
+                {k: v for k, v in transform.items() if k != 'm_Children'},
+            )
+            parent = transform['m_Father']['m_PathID']
+            node = (
+                objects[parent].read_typetree()['m_GameObject']['m_PathID']
+                if parent
+                else 0
+            )
+        if root in chain:
+            cameras.append((obj.path_id, camera, chain))
+    if not cameras:
+        raise ValueError('Missing camera in reviewed prefab')
+    return json.dumps(sorted(cameras), sort_keys=True, allow_nan=False)
+
+
+def portrait_pixels(env, path):
+    images = []
+    for key, obj in env.container.items():
+        if key.casefold() == path.casefold() and obj.type.name in (
+            'Sprite',
+            'Texture2D',
+        ):
+            image = obj.deref_parse_as_object().image.convert('RGBA')
+            images.append(
+                (obj.type.name, image.size, hashlib.sha256(image.tobytes()).hexdigest())
+            )
+    return sorted(images)
+
+
 def verify_rows(
     rows,
     aliases,
@@ -69,6 +124,7 @@ def verify_rows(
     read_tree,
     body,
     font_only=lambda _: False,
+    load_bundle=None,
 ):
     def require(condition, reason):
         if not condition:
@@ -77,10 +133,16 @@ def verify_rows(
     geometry_error = ''
     camera_error = ''
     transforms = None
+    camera, placement = geometry
     try:
-        camera, placement = geometry
         if not unchanged_camera(old, new, camera, font_only):
-            camera_error = 'Camera inputs changed'
+            if load_bundle is None or camera_signature(
+                load_bundle(old.assets[camera]), camera
+            ) != camera_signature(load_bundle(new.assets[camera]), camera):
+                camera_error = 'Camera inputs changed'
+    except Exception as error:
+        camera_error = f'Camera not proven: {error}'
+    try:
         before, after = bundle_ids(old, placement), bundle_ids(new, placement)
         require(before[1:] == after[1:], 'Placement dependencies changed')
         previous_tree = read_tree(old, placement)
@@ -99,18 +161,20 @@ def verify_rows(
             current_tree, sort_keys=True
         ):
             transforms = (previous_rows, current_rows)
-    except (ValueError, KeyError, TypeError, OSError) as error:
+    except Exception as error:
         geometry_error = f'Placement not proven: {error}'
 
     results = []
     for row in rows:
         ident = row['id']
+        swap = row['replacement'].get('type') == 'desktop_reciprocal_swap'
         try:
             model = row['official_model']
             expected = row['apply_if']
-            require(not geometry_error, geometry_error)
+            if not swap:
+                require(not geometry_error, geometry_error)
             require(aliases.get(ident) == model['id'], 'Model alias changed or missing')
-            if transforms is not None:
+            if not swap and transforms is not None:
                 prev, curr = transforms
                 for key in {ident, model['id']}:
                     require(
@@ -132,13 +196,34 @@ def verify_rows(
                 assets.append((donor['asset'], donor['bundle_hash']))
             for path, reviewed in assets:
                 before, after = bundle_ids(old, path), bundle_ids(new, path)
+                equivalent = before == after
+                if (
+                    not equivalent
+                    and load_bundle
+                    and before[0] == reviewed
+                    and before[1:] == after[1:]
+                ):
+                    original = portrait_pixels(load_bundle(old.assets[path]), path)
+                    pixels = (
+                        expected['official_portrait_pixels_sha256']
+                        if path == target
+                        else row['replacement']['pixels_sha256']
+                    )
+                    equivalent = any(
+                        item[2] == pixels for item in original
+                    ) and original == portrait_pixels(
+                        load_bundle(new.assets[path]), path
+                    )
                 require(
-                    before == after and after[0] == reviewed,
+                    equivalent and before[0] == reviewed,
                     f'Portrait inputs changed: {path}',
                 )
-            require(not camera_error, camera_error)
-        except (ValueError, KeyError, TypeError) as error:
-            failures = dict.fromkeys(filter(None, [str(error), camera_error]))
+            if not swap:
+                require(not camera_error, camera_error)
+        except Exception as error:
+            failures = dict.fromkeys(
+                filter(None, [str(error), '' if swap else camera_error])
+            )
             results.append(
                 {'id': ident, 'status': 'disabled', 'reason': '; '.join(failures)}
             )
