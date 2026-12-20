@@ -215,6 +215,34 @@ def _cache_matches_asset(
     return isinstance(cached_length, int) and cached_length == check.content_length
 
 
+def published_flash_check(
+    icon_id: int, url: str, *, config: EffectIconBuildConfig, logger: logging.Logger
+) -> EffectIconAssetCheck | None:
+    if (config.cache_dir / config.cache_version / f"{icon_id}.missing").is_file():
+        return EffectIconAssetCheck(icon_id, url, False, 404, "", None, "")
+    try:
+        path = effect_icon_png_cache_metadata_path(icon_id, config=config)
+        metadata = json.loads(path.read_text(encoding="utf-8"))
+        length = metadata["asset_content_length"]
+        if (
+            metadata["icon_id"] != icon_id
+            or metadata["renderer_version"] != config.cache_version
+            or not isinstance(length, int)
+            or length <= 0
+        ):
+            return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    check = EffectIconAssetCheck(
+        icon_id, url, True, 200, "application/x-shockwave-flash", length, ""
+    )
+    return (
+        check
+        if load_effect_icon_png_cache(icon_id, check, config=config, logger=logger)
+        else None
+    )
+
+
 def load_effect_icon_png_cache(
     icon_id: int,
     check: EffectIconAssetCheck,
@@ -442,8 +470,7 @@ def render_effect_icon_png_assets(
         missing_icon_ids = [
             icon_id
             for icon_id, check in checks.items()
-            if (check.available or check.status == 0)
-            and not renders[icon_id].available
+            if (check.available or check.status == 0) and not renders[icon_id].available
         ]
         if missing_icon_ids:
             preview = ", ".join(str(icon_id) for icon_id in missing_icon_ids[:10])

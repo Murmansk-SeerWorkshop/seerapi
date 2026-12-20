@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 import io
 import logging
+import sqlite3
 from typing import BinaryIO, Protocol
 from urllib.parse import urljoin
 
@@ -182,6 +183,52 @@ def fetch_unity_effect_icon_png_sources(
     )
 
 
+def _published_unity_pngs(
+    sources: dict[int, UnityEffectIconPngSource], config: EffectIconBuildConfig
+) -> dict[int, bytes]:
+    db = config.previous_database
+    if (
+        not config.incremental
+        or db is None
+        or not db.is_file()
+        or not db.stat().st_size
+    ):
+        return {}
+    result: dict[int, bytes] = {}
+    conn = sqlite3.connect(db.resolve().as_uri() + '?mode=ro', uri=True)
+    try:
+        version = conn.execute(
+            "SELECT value FROM seerapi_metadata WHERE key='effect_icon_png_cache_version'"
+        ).fetchone()
+        if version != (config.cache_version,):
+            return {}
+        for i, url, data in conn.execute(
+            'SELECT icon_id, icon_asset_url, unity_icon_png FROM soulmark_icon WHERE unity_icon_png IS NOT NULL'
+        ):
+            source = sources.get(i)
+            if (
+                source is None
+                or not source.bundle.file_hash
+                or url != unity_effect_icon_source_url(source)
+            ):
+                continue
+            try:
+                if isinstance(data, bytes) and visible_png_pixel_count(
+                    data, config=config
+                ):
+                    result[i] = data
+            except ValueError:
+                continue
+    except sqlite3.Error as exc:
+        logging.getLogger(__name__).warning('Unity cache not available: %s', exc)
+    finally:
+        conn.close()
+    logging.getLogger(__name__).info(
+        'Unity PNGs reused: %d/%d', len(result), len(sources)
+    )
+    return result
+
+
 def load_unity_effect_icon_png_assets(
     icon_ids: set[int],
     *,
@@ -229,19 +276,23 @@ def load_unity_effect_icon_png_assets(
     for source in sources.values():
         sources_by_bundle_url.setdefault(source.bundle_url, []).append(source)
 
+    cached = _published_unity_pngs(sources, config)
     for bundle_url, bundle_sources in sources_by_bundle_url.items():
-        source_icon_ids = {source.icon_id for source in bundle_sources}
+        source_icon_ids = {source.icon_id for source in bundle_sources} - cached.keys()
         try:
-            pngs, extraction_errors = extract_unity_effect_icon_pngs(
-                download_bytes(bundle_url), source_icon_ids, config=config
-            )
+            if source_icon_ids:
+                pngs, extraction_errors = extract_unity_effect_icon_pngs(
+                    download_bytes(bundle_url), source_icon_ids, config=config
+                )
+            else:
+                pngs, extraction_errors = {}, {}
         except Exception as error:
             pngs = {}
             extraction_errors = {
                 icon_id: _short_error(error) for icon_id in source_icon_ids
             }
         for source in bundle_sources:
-            png_data = pngs.get(source.icon_id)
+            png_data = cached.get(source.icon_id) or pngs.get(source.icon_id)
             source_url = unity_effect_icon_source_url(source)
             if png_data is None:
                 error = extraction_errors.get(

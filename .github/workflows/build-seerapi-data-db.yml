@@ -368,6 +368,48 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - name: Install Flash cache reader dependencies
+        if: steps.source_check.outputs.skip != 'true'
+        run: python -m pip install -e packages/seerapi-models -e packages/solaris UnityPy Pillow
+
+      - name: Restore previously published icon PNGs
+        if: steps.source_check.outputs.skip != 'true'
+        env:
+          SEERAPI_ICON_INCREMENTAL: ${{ steps.source_check.outputs.full_effect_icon_refresh == 'true' && '0' || '1' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p .cache/effect-icon-png .previous
+          touch .previous/EMPTY .cache/effect-icon-png/EMPTY
+          previous_db=.previous/seerapi-data.sqlite
+          python scripts/release_current_state.py download "${previous_db}"
+          if [ -s "${previous_db}" ]; then
+            python scripts/release_current_state.py verify "${previous_db}"
+            SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR=.cache/effect-icon-png \
+              python scripts/build_seerapi_data_db.py \
+                --seed-effect-icon-cache "${previous_db}"
+          else
+            echo "No previous SeerAPI data release available; rendering the full icon cache."
+          fi
+
+      - name: Share verified previous database with final build
+        if: steps.source_check.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: previous-release
+          path: .previous
+          include-hidden-files: true
+          retention-days: 1
+
+      - name: Share Flash seed with repair workers
+        if: steps.source_check.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: flash-seed
+          path: .cache/effect-icon-png
+          include-hidden-files: true
+          retention-days: 1
+
       - name: Read official preview window from game DLL
         id: preview_cycle
         continue-on-error: true
@@ -386,6 +428,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: packages/solaris
+      SEERAPI_ICON_INCREMENTAL: ${{ needs.plan.outputs.full_effect_icon_refresh == 'true' && '0' || '1' }}
     # Normal runs seed the last release and only repair missing or invalid
     # icons. A cold first release may need to render the full icon set.
     timeout-minutes: 180
@@ -420,22 +463,11 @@ jobs:
           name: official-config-package
           path: .cache/official-packages
 
-      - name: Restore previously published icon PNGs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir -p .cache/effect-icon-png .previous
-          previous_db=.previous/seerapi-data.sqlite
-          python scripts/release_current_state.py download "${previous_db}"
-          if [ -s "${previous_db}" ]; then
-            python scripts/release_current_state.py verify "${previous_db}"
-            SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR=.cache/effect-icon-png \
-              python scripts/build_seerapi_data_db.py \
-                --seed-effect-icon-cache "${previous_db}"
-          else
-            echo "No previous SeerAPI data release available; rendering the full icon cache."
-          fi
+      - name: Restore shared Flash seed
+        uses: actions/download-artifact@v4
+        with:
+          name: flash-seed
+          path: .cache/effect-icon-png
 
       - name: Plan effect icon PNG repairs
         id: effect_icon_cache_plan
@@ -568,8 +600,22 @@ jobs:
             --sha256 "${EXPECTED_API_DATA_SHA}" \
             --output "${RUNNER_TEMP}/api-data.sqlite"
 
+      - name: Restore previous release from plan
+        uses: actions/download-artifact@v4
+        with:
+          name: previous-release
+          path: .previous
+
+      - name: Verify previous release before reusing Unity PNGs
+        run: |
+          if [ -s .previous/seerapi-data.sqlite ]; then
+            python scripts/release_current_state.py verify .previous/seerapi-data.sqlite
+          fi
+
       - name: Build SeerAPI database
         env:
+          SEERAPI_ICON_PREVIOUS_DB: .previous/seerapi-data.sqlite
+          SEERAPI_ICON_INCREMENTAL: ${{ needs.plan.outputs.full_effect_icon_refresh == 'true' && '0' || '1' }}
           SEERAPI_DATA_UPSTREAM_SEERAPI_PATH: ${{ runner.temp }}/api-data.sqlite
           SEERAPI_DATA_VERIFIED_GAME_DLL_HASH: ${{ needs.plan.outputs.preview_dll_sha256 }}
           SEERAPI_DATA_STATUS_PREDICATES: ${{ needs.plan.outputs.status_predicates }}
@@ -589,8 +635,7 @@ jobs:
           CYCLE_STATUS: ${{ needs.plan.outputs.maintenance_status }}
         run: |
           set -euo pipefail
-          previous_db="${RUNNER_TEMP}/previous-seerapi-data.sqlite"
-          python scripts/release_current_state.py download "${previous_db}"
+          previous_db=.previous/seerapi-data.sqlite
           if [ -s "${previous_db}" ]; then
             python scripts/release_current_state.py verify "${previous_db}"
             comparison_db="${previous_db}"
