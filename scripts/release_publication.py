@@ -242,6 +242,9 @@ def publish_release_tables(
         replace_soulmark_icon_tables(
             conn,
             soulmark_icons=soulmark_icons,
+            flash_pngs=effect_icon_resolution.flash_pngs,
+            unity_pngs=effect_icon_resolution.unity_pngs,
+            flash_lengths=effect_icon_resolution.flash_lengths,
             asset_checks=asset_checks,
             png_renders=png_renders,
             render_issues=render_issues,
@@ -296,7 +299,8 @@ def publish_release_tables(
         else:
             from official_art import build_art
         metadata['official_art_v1'] = build_art(
-            render_manifest_build.entries, metadata.get('effect_icon_unity_package_version', '')
+            render_manifest_build.entries,
+            metadata.get('effect_icon_unity_package_version', ''),
         )
         replace_release_metadata(conn, metadata)
         conn.commit()

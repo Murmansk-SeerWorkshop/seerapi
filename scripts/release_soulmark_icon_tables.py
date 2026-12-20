@@ -32,6 +32,9 @@ def replace_soulmark_icon_tables(
     png_renders: dict[int, EffectIconPngRender],
     render_issues: Iterable[SoulmarkIconRenderIssue],
     now: float,
+    flash_pngs: dict[int, bytes] | None = None,
+    unity_pngs: dict[int, bytes] | None = None,
+    flash_lengths: dict[int, int | None] | None = None,
 ) -> None:
     """Replace release-owned icon rows and failed-render diagnostics."""
     icon_rows = [
@@ -53,6 +56,9 @@ def replace_soulmark_icon_tables(
             png_renders[icon_id].error,
             "ConfigPackage/effectIcon.bytes",
             now,
+            (flash_pngs or {}).get(icon_id),
+            (unity_pngs or {}).get(icon_id),
+            (flash_lengths or {}).get(icon_id),
         )
         for soulmark_id, pet_id, effect_id, icon_id in soulmark_icons
     ]
@@ -77,6 +83,9 @@ def replace_soulmark_icon_tables(
             icon_png_error TEXT NOT NULL,
             source TEXT NOT NULL,
             updated_at REAL NOT NULL,
+            flash_icon_png BLOB,
+            unity_icon_png BLOB,
+            flash_asset_content_length INTEGER,
             PRIMARY KEY (soulmark_id, pet_id, effect_id, icon_id)
         )
         """
@@ -89,9 +98,10 @@ def replace_soulmark_icon_tables(
                 icon_asset_available, icon_asset_status, icon_asset_content_type,
                 icon_asset_content_length, icon_asset_error, icon_png,
                 icon_png_available, icon_png_content_type, icon_png_content_length,
-                icon_png_error, source, updated_at
+                icon_png_error, source, updated_at, flash_icon_png, unity_icon_png,
+                flash_asset_content_length
             )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         icon_rows,
     )
@@ -153,3 +163,39 @@ def replace_soulmark_icon_tables(
 def effect_icon_runtime_asset_url(check: EffectIconAssetCheck) -> str | None:
     """Keep retryable icon URLs while omitting confirmed missing assets."""
     return check.url if check.available or check.status == 0 else None
+
+
+def verify_dual_icons(conn: sqlite3.Connection) -> None:
+    """Check the final artifact, not just the source resolution in memory."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    metadata = dict(conn.execute("SELECT key, value FROM seerapi_metadata"))
+    primary = metadata["effect_icon_primary_source"]
+    if primary not in {"flash", "unity"}:
+        raise ValueError("Unknown soulmark icon preference")
+    seen: dict[str, set[int]] = {"flash": set(), "unity": set()}
+    for icon_id, selected, available, flash, unity in conn.execute(
+        "SELECT icon_id, icon_png, icon_png_available, flash_icon_png, unity_icon_png FROM soulmark_icon"
+    ):
+        expected = (flash or unity) if primary == "flash" else (unity or flash)
+        if selected != expected or available != int(expected is not None):
+            raise ValueError(f"Incorrect soulmark selection: {icon_id}")
+        for kind, data in (("flash", flash), ("unity", unity)):
+            if data is not None:
+                with Image.open(BytesIO(data), formats=["PNG"]) as image:
+                    image.load()
+                seen[kind].add(icon_id)
+    for kind, ids in seen.items():
+        if not ids or len(ids) != int(
+            metadata[f"effect_icon_{kind}_png_available_count"]
+        ):
+            raise ValueError(f"Invalid {kind} soulmark coverage: {len(ids)}")
+
+
+if __name__ == "__main__":
+    import sys
+
+    with sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True) as database:
+        verify_dual_icons(database)

@@ -151,27 +151,19 @@ def validate_effect_icon_cache_cli_arguments(
         parser.error(
             "--effect-icon-shard-plan-output requires --plan-effect-icon-shard"
         )
-    if (
-        arguments.render_effect_icon_shard is not None
-        and (
-            arguments.effect_icon_repair_ids is None
-            or arguments.effect_icon_shard_ids is None
-        )
+    if arguments.render_effect_icon_shard is not None and (
+        arguments.effect_icon_repair_ids is None
+        or arguments.effect_icon_shard_ids is None
     ):
         parser.error(
             "--render-effect-icon-shard requires --effect-icon-shard-ids "
             "and --effect-icon-repair-ids"
         )
-    if (
-        arguments.plan_effect_icon_shard is not None
-        and (
-            arguments.effect_icon_repair_ids is not None
-            or arguments.effect_icon_shard_ids is not None
-        )
+    if arguments.plan_effect_icon_shard is not None and (
+        arguments.effect_icon_repair_ids is not None
+        or arguments.effect_icon_shard_ids is not None
     ):
-        parser.error(
-            "effect icon ID snapshots require --render-effect-icon-shard"
-        )
+        parser.error("effect icon ID snapshots require --render-effect-icon-shard")
 
 
 def write_effect_icon_cache_shard_plan(
@@ -223,17 +215,21 @@ def seed_effect_icon_png_cache_from_database(
                     "not seeding it"
                 )
                 return 0
+            columns = {
+                row[1] for row in conn.execute(f"PRAGMA table_info({icon_table})")
+            }
+            if "flash_icon_png" in columns:
+                png, length = "flash_icon_png", "flash_asset_content_length"
+                condition = "1"
+            else:
+                # Legacy selected PNGs may come from Unity, never seed those as SWF.
+                png, length = "icon_png", "icon_asset_content_length"
+                condition = "icon_png_available = 1 AND icon_asset_content_type = 'application/x-shockwave-flash'"
             rows = conn.execute(
                 f"""
-                SELECT
-                    icon_id,
-                    icon_png,
-                    icon_asset_content_length,
-                    icon_asset_content_type
+                SELECT icon_id, {png}, {length}, 'application/x-shockwave-flash'
                 FROM {icon_table}
-                WHERE icon_png_available = 1
-                  AND icon_png IS NOT NULL
-                  AND icon_asset_content_length IS NOT NULL
+                WHERE {condition} AND {png} IS NOT NULL AND {length} IS NOT NULL
                 GROUP BY icon_id
                 """
             ).fetchall()
@@ -354,7 +350,9 @@ def plan_effect_icon_png_cache_shard(
     )
     checks, renders = inspect_icons(set(shard_icon_ids))
     if refresh and set(shard_icon_ids).difference(checks):
-        raise ValueError("Full effect icon refresh requires a check for every shard icon")
+        raise ValueError(
+            "Full effect icon refresh requires a check for every shard icon"
+        )
     repair_icon_ids = tuple(
         icon_id
         for icon_id in shard_icon_ids
@@ -397,9 +395,7 @@ def _validate_effect_icon_shard_index(shard_index: int, shard_count: int) -> Non
     if shard_count <= 0:
         raise ValueError("Effect icon shard count must be positive")
     if shard_index < 0 or shard_index >= shard_count:
-        raise ValueError(
-            f"Effect icon shard index must be in 0..{shard_count - 1}"
-        )
+        raise ValueError(f"Effect icon shard index must be in 0..{shard_count - 1}")
 
 
 def _effect_icon_requires_repair(
