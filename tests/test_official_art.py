@@ -101,6 +101,11 @@ def test_missing_bundle_keeps_only_blob_verified_pixels(tmp_path, monkeypatch):
         2,
         hashlib.sha256(image.tobytes()).hexdigest(),
     ]
+    path.unlink()
+    warm = official_art.build_art(
+        [entry], '20261216000000', tmp_path, verified_pixels=result['references']
+    )
+    assert json.loads(warm) == result
     Image.new('RGBA', (3, 2), 'blue').save(path)
     assert not json.loads(official_art.build_art([entry], '20261216000000', tmp_path))[
         'references'
