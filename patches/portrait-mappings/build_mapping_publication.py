@@ -9,7 +9,7 @@ import sqlite3
 import sys
 
 from mapping_registry import hex_digest, load_output_hashes
-from verify_mapping_publication import database_sha256, verify
+from verify_mapping_publication import mapping_index_bytes, verify
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
 from release_contract import finalize_release_contract
@@ -135,9 +135,6 @@ def build(
             "INSERT INTO seerapi_metadata VALUES ('portrait_mapping_sha256', ?)",
             (expected_digest,),
         )
-        version = db.execute(
-            "SELECT value FROM seerapi_metadata WHERE key='config_package_version'"
-        ).fetchone()[0]
         db.commit()
         db.execute('VACUUM')
         if db.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
@@ -145,22 +142,9 @@ def build(
         if db.execute('PRAGMA foreign_key_check').fetchone() is not None:
             raise ValueError('Candidate database failed foreign key check')
     finalize_release_contract(database)
-    index = {
-        'format': 'seer-portrait-mapping-index',
-        'version': 1,
-        'publication': {
-            'database_sha256': database_sha256(database),
-            'config_package_version': version,
-        },
-        'mapping': {
-            'asset': 'portrait-mappings.json',
-            'sha256': expected_digest,
-            'row_count': len(rows),
-        },
-    }
     (output / 'portrait-mappings.json').write_bytes(payload)
     (output / 'portrait-mapping-index.json').write_bytes(
-        (json.dumps(index, indent=2) + '\n').encode('ascii')
+        mapping_index_bytes(database, payload)
     )
     verify(database, output)
 

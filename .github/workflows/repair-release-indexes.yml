@@ -1,0 +1,44 @@
+name: Verify and repair SeerAPI release indexes
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  check-publisher:
+    if: github.repository == 'Murmansk-SeerWorkshop/seerapi' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      idle: ${{ steps.check.outputs.idle }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          idle=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-seerapi-data-db.yml/runs?branch=main&per_page=100" \
+            --jq 'all(.workflow_runs[]; .status == "completed")')
+          echo "idle=$idle" >> "$GITHUB_OUTPUT"
+
+  repair:
+    needs: check-publisher
+    if: needs.check-publisher.outputs.idle == 'true'
+    permissions:
+      contents: write
+    concurrency:
+      group: seerapi-data-build
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install Pillow==12.0.0
+      - name: Compare verified release assets and repair only invalid indexes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python patches/portrait-mappings/repair_indexes.py --apply
