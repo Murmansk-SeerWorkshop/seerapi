@@ -17,11 +17,14 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import hashlib
 import json
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
+from time import monotonic
 
 if __package__:
     from .build_seerapi_data_db import (
@@ -262,11 +265,88 @@ def _source_parts(source: str) -> tuple[str, str] | None:
     return path.split(':', 1)[1], blob
 
 
+def prior_metadata(path: Path | None, full: bool) -> dict[str, str]:
+    if full or path is None or not path.is_file() or not path.stat().st_size:
+        return {}
+    conn = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)
+    try:
+        return _read_metadata(conn)
+    finally:
+        conn.close()
+
+
+def verification_keys(snapshot: PortraitSnapshot, evidence: bytes) -> dict[str, str]:
+    # This proof covers only the prepublication Git tree check. The independent
+    # mirror readback and current official rule evaluation always run.
+    scripts = Path(__file__).parent
+    digest = hashlib.sha256(evidence)
+    for file in (
+        Path(__file__),
+        scripts / 'verify_portrait_snapshot.py',
+        scripts.parent / 'patches/portrait-corrections/refresh.py',
+        scripts.parent / 'patches/portrait-corrections/materialize.py',
+    ):
+        digest.update(hashlib.sha256(file.read_bytes()).digest())
+    keys = {}
+    for entry in snapshot.entries:
+        item = replace(snapshot, entries=(entry,)).normalized()
+        proof = digest.copy()
+        proof.update(json.dumps(item, sort_keys=True).encode())
+        keys[entry.display_id] = proof.hexdigest()
+    return keys
+
+
+def reference_plan(sources, previous, snapshot):
+    """Only immutable head/type blobs can supply previously decoded pixels."""
+    try:
+        refs = json.loads(previous.get('official_art_v1', '{}')).get('references', {})
+    except (ValueError, AttributeError, TypeError):
+        refs = {}
+    if (
+        not isinstance(refs, dict)
+        or previous.get('portrait_asset_base_revision') != snapshot.base_revision
+    ):
+        refs = {}
+    hits, paths = {}, set()
+    for source in sources:
+        new = _rewrite_source(
+            source,
+            repository=snapshot.repository,
+            old_revision=snapshot.base_revision,
+            new_revision=snapshot.revision,
+        )
+        if not new:
+            continue
+        path, sep, blob = new.partition(':')[2].partition('#blob:')
+        if (
+            not sep
+            or not SHA1_PATTERN.fullmatch(blob)
+            or not re.fullmatch(
+                r'newseer/assets/art/ui/assets/(?:pet/head|pettype)/[a-zA-Z0-9_-]+\.png',
+                path,
+            )
+        ):
+            continue
+        pixels = refs.get(new)
+        if (
+            isinstance(pixels, list)
+            and len(pixels) == 3
+            and all(type(n) is int and n > 0 for n in pixels[:2])
+            and isinstance(pixels[2], str)
+            and SHA256_PATTERN.fullmatch(pixels[2])
+        ):
+            hits[new] = pixels
+        else:
+            paths.add(path)
+    return hits, sorted(paths)
+
+
 def apply_snapshot(
     connection: sqlite3.Connection,
     snapshot: PortraitSnapshot,
     *,
     release_revision: str,
+    verified_pixels=None,
 ) -> ApplyResult:
     """Rewrite every default-snapshot row onto the corrected snapshot commit."""
 
@@ -415,7 +495,17 @@ def apply_snapshot(
             from .official_art import build_art
         else:
             from official_art import build_art
-        art = build_art(entries, metadata.get('effect_icon_unity_package_version', ''))
+        art = build_art(
+            entries,
+            metadata.get('effect_icon_unity_package_version', ''),
+            verified_pixels=verified_pixels,
+        )
+        if verified_pixels is not None:
+            facts = json.loads(art)
+            if not verified_pixels.keys() <= (
+                facts['references'].keys() | facts['rows'].keys()
+            ):
+                raise PortraitSnapshotError('Lost previously verified pixel references')
         connection.executemany(
             'INSERT INTO seerapi_metadata (key, value) VALUES (?, ?) '
             'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
@@ -495,6 +585,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         '--ref', help='stamp this ref/tag name when the tree manifest has none'
     )
     parser.add_argument('--json-report', type=Path)
+    parser.add_argument('--previous', type=Path)
+    parser.add_argument('--assets', type=Path)
+    parser.add_argument('--evidence', type=Path)
+    parser.add_argument('--full', action='store_true')
     parser.add_argument(
         '--verify-remote',
         action='store_true',
@@ -502,6 +596,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     snapshot = load_snapshot(args.manifest, revision=args.revision, ref=args.ref)
+    previous = prior_metadata(args.previous, args.full)
+    keys = {}
+    started = monotonic()
     if args.verify_remote:
         from urllib.request import Request, urlopen
 
@@ -514,14 +611,69 @@ def main(argv: Sequence[str] | None = None) -> int:
             with urlopen(request, timeout=120) as response:
                 return json.loads(response.read().decode('utf-8'))
 
-        verify_remote_tree(snapshot, download_json=download_json)
+        pending = snapshot.entries
+        if args.evidence:
+            keys = verification_keys(snapshot, args.evidence.read_bytes())
+            try:
+                old = json.loads(previous.get('portrait_tree_proofs_v1', '{}'))
+            except ValueError:
+                old = {}
+            if isinstance(old, dict):
+                pending = tuple(
+                    e for e in pending if old.get(e.display_id) != keys[e.display_id]
+                )
+        verify_remote_tree(
+            replace(snapshot, entries=pending), download_json=download_json
+        )
+        print(  # noqa: T201 - CI timing
+            f'Git tree: checked {len(pending)}/{len(snapshot.entries)} in {monotonic() - started:.2f}s',
+            flush=True,
+        )
     with sqlite3.connect(args.database) as connection:
+        hits = None
+        if args.assets:
+            started = monotonic()
+            sources = connection.execute(
+                'SELECT DISTINCT source FROM render_asset_manifest WHERE available=1'
+            )
+            hits, paths = reference_plan((r[0] for r in sources), previous, snapshot)
+            if paths:
+                subprocess.run(
+                    [
+                        'git',
+                        '-C',
+                        str(args.assets),
+                        'restore',
+                        '--source=' + snapshot.base_revision,
+                        '--worktree',
+                        '--pathspec-from-file=-',
+                        '--pathspec-file-nul',
+                    ],
+                    input=b'\0'.join(p.encode() for p in paths),
+                    check=True,
+                )
+            print(  # noqa: T201 - CI timing
+                f'References: reused {len(hits)}, restored {len(paths)} in {monotonic() - started:.2f}s',
+                flush=True,
+            )
+        started = monotonic()
         release_revision = dict(
             connection.execute('SELECT key, value FROM seerapi_metadata')
         ).get('config_package_version', '')
         if not release_revision:
             raise PortraitSnapshotError('database has no config_package_version')
-        result = apply_snapshot(connection, snapshot, release_revision=release_revision)
+        result = apply_snapshot(
+            connection,
+            snapshot,
+            release_revision=release_revision,
+            verified_pixels=hits,
+        )
+        if keys:
+            connection.execute(
+                "INSERT OR REPLACE INTO seerapi_metadata(key,value) VALUES ('portrait_tree_proofs_v1',?)",
+                (json.dumps(keys, sort_keys=True),),
+            )
+        print(f'Database binding: {monotonic() - started:.2f}s', flush=True)  # noqa: T201
     report = {
         'snapshot': {'ref': snapshot.ref, 'revision': snapshot.revision},
         'base_revision': snapshot.base_revision,

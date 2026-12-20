@@ -60,6 +60,52 @@ def _manifest_payload(
     }
 
 
+def test_incremental_reference_plan_requires_exact_blob_and_valid_pixels(tmp_path):
+    snapshot = applier.PortraitSnapshot.from_payload(_manifest_payload())
+    path = 'newseer/assets/art/ui/assets/pet/head/1289.png'
+    source = f'{REPO}@{BASE}:{path}#blob:{BLOB_1289}'
+    bound = source.replace(BASE, REVISION)
+    pixels = [200, 200, PIXELS_1289]
+    db = tmp_path / 'previous.sqlite'
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            'CREATE TABLE seerapi_metadata(key TEXT PRIMARY KEY,value TEXT)'
+        )
+        connection.executemany(
+            'INSERT INTO seerapi_metadata VALUES (?,?)',
+            [
+                ('portrait_asset_base_revision', BASE),
+                ('official_art_v1', json.dumps({'references': {bound: pixels}})),
+            ],
+        )
+    prior = applier.prior_metadata(db, full=False)
+    assert applier.reference_plan([source], prior, snapshot) == ({bound: pixels}, [])
+    for invalid in (
+        applier.prior_metadata(db, full=True),
+        {**prior, 'official_art_v1': 'broken'},
+        {**prior, 'portrait_asset_base_revision': 'changed'},
+        {
+            **prior,
+            'official_art_v1': json.dumps({'references': {bound: [0, 0, 'bad']}}),
+        },
+    ):
+        assert applier.reference_plan([source], invalid, snapshot) == ({}, [path])
+    assert applier.reference_plan(
+        [source.replace(BLOB_1289, BLOB_15829)], prior, snapshot
+    ) == ({}, [path])
+
+
+def test_proof_changes_with_evidence_or_output():
+    snapshot = applier.PortraitSnapshot.from_payload(_manifest_payload())
+    keys = applier.verification_keys(snapshot, b'original')
+    assert keys == applier.verification_keys(snapshot, b'original')
+    assert keys != applier.verification_keys(snapshot, b'changed')
+    changed = applier.PortraitSnapshot.from_payload(
+        _manifest_payload(revision='1' * 40)
+    )
+    assert keys != applier.verification_keys(changed, b'original')
+
+
 def _database(tmp_path: Path, *, revision: str = BASE) -> sqlite3.Connection:
     connection = sqlite3.connect(tmp_path / 'seerapi-data.sqlite')
     connection.execute(

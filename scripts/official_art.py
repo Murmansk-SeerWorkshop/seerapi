@@ -92,7 +92,7 @@ def reference_pixels(source, roots):
     return None
 
 
-def build_art(entries, version, directory=None):
+def build_art(entries, version, directory=None, *, verified_pixels=None):
     cache = Path(
         os.getenv('SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR')
         or '.cache/official-packages'
@@ -144,8 +144,12 @@ def build_art(entries, version, directory=None):
         ):
             continue
         path = path.removeprefix('newseer/').lower()
-        if source not in references and (pixels := reference_pixels(source, roots)):
-            references[source] = pixels
+        if source not in references:
+            pixels = (verified_pixels or {}).get(source) or reference_pixels(
+                source, roots
+            )
+            if pixels:
+                references[source] = pixels
         if path in conflicts:
             counts[entry.asset_kind]['missing'] -= 1
             counts[entry.asset_kind]['ambiguous'] += 1
