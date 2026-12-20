@@ -27,7 +27,7 @@ def tree(ids):
     }
 
 
-def run(a, b, after=None):
+def run(a, b, after=None, *, swap=False, loader=None, changed_camera=False):
     old, new = fixture('old'), after or fixture('new')
     rows = [
         {
@@ -41,6 +41,16 @@ def run(a, b, after=None):
         }
         for i in [1, 2]
     ]
+    if swap:
+        rows[0]['replacement']['type'] = 'desktop_reciprocal_swap'
+    if changed_camera:
+        new.bundles[0].file_hash = 'other'
+    for manifest in (old, new):
+        manifest.assets = {
+            path: manifest.bundles[i]
+            for path, (i,) in manifest.asset_dependencies.items()
+        }
+    rows[1]['apply_if']['official_portrait_pixels_sha256'] = 'reviewed'
     return verify_rows(
         rows,
         {1: 1, 2: 2},
@@ -51,7 +61,39 @@ def run(a, b, after=None):
         ('camera', 'placement'),
         lambda m, _: a if m is old else b,
         'body/',
+        load_bundle=loader,
     )
+
+
+def test_camera_changes_only_block_projection_dependent_rules(monkeypatch):
+    monkeypatch.setattr(
+        'placement_verification.camera_signature', lambda bundle, _: bundle.file_hash
+    )
+    results = run(
+        tree([1, 2]), tree([1, 2]), swap=True, loader=lambda b: b, changed_camera=True
+    )
+    assert [r['status'] for r in results] == ['verified', 'disabled']
+    monkeypatch.setattr('placement_verification.camera_signature', lambda *_: 'same')
+    assert all(
+        r['status'] == 'verified'
+        for r in run(
+            tree([1, 2]), tree([1, 2]), loader=lambda b: b, changed_camera=True
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    ('digest', 'status'), [('reviewed', 'verified'), ('different', 'disabled')]
+)
+def test_repacked_portrait_requires_reviewed_pixels(monkeypatch, digest, status):
+    monkeypatch.setattr(
+        'placement_verification.portrait_pixels',
+        lambda bundle, _: [
+            ('Sprite', (10, 10), 'reviewed' if bundle.file_hash == '2' else digest)
+        ],
+    )
+    results = run(tree([1, 2]), None, fixture('old', 'repacked'), loader=lambda b: b)
+    assert [r['status'] for r in results] == ['verified', status]
 
 
 def test_changed_row_only_disables_affected_pet():
