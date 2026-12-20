@@ -16,6 +16,29 @@ def database_sha256(database: Path) -> str:
     return digest.hexdigest()
 
 
+def mapping_index_bytes(database: Path, payload: bytes) -> bytes:
+    with closing(
+        sqlite3.connect(database.resolve().as_uri() + '?mode=ro', uri=True)
+    ) as db:
+        version = db.execute(
+            "SELECT value FROM seerapi_metadata WHERE key='config_package_version'"
+        ).fetchone()[0]
+    index = {
+        'format': 'seer-portrait-mapping-index',
+        'version': 1,
+        'publication': {
+            'database_sha256': database_sha256(database),
+            'config_package_version': version,
+        },
+        'mapping': {
+            'asset': 'portrait-mappings.json',
+            'sha256': hashlib.sha256(payload).hexdigest(),
+            'row_count': len(json.loads(payload)['rows']),
+        },
+    }
+    return (json.dumps(index, indent=2) + '\n').encode('ascii')
+
+
 def verify(database: Path, directory: Path) -> None:
     def sha(data: bytes) -> str:
         return hashlib.sha256(data).hexdigest()
