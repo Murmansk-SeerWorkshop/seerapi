@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
@@ -97,6 +97,9 @@ class EffectIconPngResolution:
     flash_missing_icon_ids: tuple[int, ...]
     unity_fallback_icon_count: int
     swf_fallback_icon_count: int
+    flash_pngs: dict[int, bytes] = field(default_factory=dict)
+    unity_pngs: dict[int, bytes] = field(default_factory=dict)
+    flash_lengths: dict[int, int | None] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

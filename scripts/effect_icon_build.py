@@ -191,120 +191,60 @@ def resolve_effect_icon_png_assets(
     # the combined result, without discarding successful cached PNGs.
     source_config = replace(config, png_require_cached=False)
 
-    if config.prefer_flash:
-        try:
-            flash_checks, flash_renders = load_flash_effect_icon_png_assets(
-                icon_ids,
-                config=source_config,
-                request=request,
-                open_url=open_url,
-                logger=logger,
-                require_any=False,
-            )
-        except (FileNotFoundError, OSError, RuntimeError, ValueError) as error:
-            logger.warning(
-                "Flash effect icon PNG loading skipped; falling back to Unity PNGs: %s",
-                _short_error(error),
-            )
-            flash_checks, flash_renders = _missing_flash_effect_icon_png_assets(
-                icon_ids,
-                config=config,
-                error=f"Flash effect icon PNG loading failed: {_short_error(error)}",
-            )
-        flash_missing_ids = {
-            icon_id for icon_id in icon_ids if not flash_renders[icon_id].available
-        }
-        unity_load = _load_unity_or_missing(
-            flash_missing_ids,
-            config=config,
-            fetch_package_manifest=fetch_package_manifest,
-            download_bytes=download_bytes,
-            logger=logger,
-            failure_label="Unity effect icon PNG fallback skipped",
-        )
-        asset_checks: dict[int, EffectIconAssetCheck] = {}
-        png_renders: dict[int, EffectIconPngRender] = {}
-        for icon_id in icon_ids:
-            flash_render = flash_renders[icon_id]
-            unity_render = unity_load.png_renders.get(icon_id)
-            if flash_render.available or unity_render is None or not unity_render.available:
-                asset_checks[icon_id] = flash_checks[icon_id]
-                png_renders[icon_id] = flash_render
-            else:
-                asset_checks[icon_id] = unity_load.asset_checks[icon_id]
-                png_renders[icon_id] = unity_render
-        unity_available_ids = {
-            icon_id
-            for icon_id in flash_missing_ids
-            if unity_load.png_renders[icon_id].available
-        }
-        resolution = EffectIconPngResolution(
-            asset_checks=asset_checks,
-            png_renders=png_renders,
-            preferred_source="flash",
-            unity_package_version=unity_load.package_version,
-            unity_manifest_icon_count=unity_load.total_manifest_icon_count,
-            unity_png_available_count=len(unity_available_ids),
-            unity_missing_icon_ids=tuple(sorted(flash_missing_ids - unity_available_ids)),
-            flash_png_available_count=sum(
-                render.available for render in flash_renders.values()
-            ),
-            flash_missing_icon_ids=tuple(sorted(flash_missing_ids)),
-            unity_fallback_icon_count=len(unity_available_ids),
-            swf_fallback_icon_count=0,
-        )
-        return _validate_resolution(resolution, config=config)
-
-    unity_load = _load_unity_or_missing(
-        icon_ids,
-        config=config,
-        fetch_package_manifest=fetch_package_manifest,
-        download_bytes=download_bytes,
-        logger=logger,
-        failure_label="Unity effect icon PNG loading skipped; falling back to SWF assets",
-    )
-    unity_missing_ids = {
-        icon_id for icon_id in icon_ids if not unity_load.png_renders[icon_id].available
-    }
-    if unity_missing_ids:
+    try:
         flash_checks, flash_renders = load_flash_effect_icon_png_assets(
-            unity_missing_ids,
+            icon_ids,
             config=source_config,
             request=request,
             open_url=open_url,
             logger=logger,
             require_any=False,
         )
-    else:
-        flash_checks, flash_renders = {}, {}
-    flash_missing_ids = {
-        icon_id for icon_id in unity_missing_ids if not flash_renders[icon_id].available
-    }
-    asset_checks = {}
-    png_renders = {}
-    for icon_id in icon_ids:
-        unity_render = unity_load.png_renders[icon_id]
-        flash_render = flash_renders.get(icon_id)
-        if unity_render.available or flash_render is None:
-            asset_checks[icon_id] = unity_load.asset_checks[icon_id]
-            png_renders[icon_id] = unity_render
-        else:
-            asset_checks[icon_id] = flash_checks[icon_id]
-            png_renders[icon_id] = flash_render
+    except (OSError, RuntimeError, ValueError) as error:
+        logger.warning("Flash icon loading failed: %s", _short_error(error))
+        flash_checks, flash_renders = _missing_flash_effect_icon_png_assets(
+            icon_ids,
+            config=config,
+            error=_short_error(error),
+        )
+    unity = _load_unity_or_missing(
+        icon_ids,
+        config=config,
+        fetch_package_manifest=fetch_package_manifest,
+        download_bytes=download_bytes,
+        logger=logger,
+        failure_label="Unity icon loading failed",
+    )
+    flash = {i: r.data for i, r in flash_renders.items() if r.available and r.data}
+    native = {i: r.data for i, r in unity.png_renders.items() if r.available and r.data}
+    use_flash = (
+        (flash.keys() | (icon_ids - native.keys()))
+        if config.prefer_flash
+        else icon_ids - native.keys()
+    )
     resolution = EffectIconPngResolution(
-        asset_checks=asset_checks,
-        png_renders=png_renders,
-        preferred_source="unity",
-        unity_package_version=unity_load.package_version,
-        unity_manifest_icon_count=unity_load.total_manifest_icon_count,
-        unity_png_available_count=sum(
-            render.available for render in unity_load.png_renders.values()
-        ),
-        unity_missing_icon_ids=tuple(sorted(unity_missing_ids)),
-        flash_png_available_count=sum(render.available for render in flash_renders.values()),
-        flash_missing_icon_ids=tuple(sorted(flash_missing_ids)),
-        unity_fallback_icon_count=0,
-        swf_fallback_icon_count=len(unity_missing_ids),
+        asset_checks={
+            i: flash_checks[i] if i in use_flash else unity.asset_checks[i]
+            for i in icon_ids
+        },
+        png_renders={
+            i: flash_renders[i] if i in use_flash else unity.png_renders[i]
+            for i in icon_ids
+        },
+        preferred_source="flash" if config.prefer_flash else "unity",
+        unity_package_version=unity.package_version,
+        unity_manifest_icon_count=unity.total_manifest_icon_count,
+        unity_png_available_count=len(native),
+        unity_missing_icon_ids=tuple(sorted(icon_ids - native.keys())),
+        flash_png_available_count=len(flash),
+        flash_missing_icon_ids=tuple(sorted(icon_ids - flash.keys())),
+        unity_fallback_icon_count=len(native.keys() - flash.keys())
+        if config.prefer_flash
+        else 0,
+        swf_fallback_icon_count=0 if config.prefer_flash else len(use_flash),
+        flash_pngs=flash,
+        unity_pngs=native,
+        flash_lengths={i: check.content_length for i, check in flash_checks.items()},
     )
     return _validate_resolution(resolution, config=config)
 
@@ -314,14 +254,16 @@ def _validate_resolution(
 ) -> EffectIconPngResolution:
     if config.png_require_cached:
         missing = sorted(
-            icon_id for icon_id, check in resolution.asset_checks.items()
+            icon_id
+            for icon_id, check in resolution.asset_checks.items()
             if (check.available or check.status == 0)
             and not resolution.png_renders[icon_id].available
         )
         if missing:
             preview = ", ".join(map(str, missing[:10]))
             raise ValueError(
-                "Missing resolved effect icon PNGs: " + preview
+                "Missing resolved effect icon PNGs: "
+                + preview
                 + (" ..." if len(missing) > 10 else "")
             )
     return resolution

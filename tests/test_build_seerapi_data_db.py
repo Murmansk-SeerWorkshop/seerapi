@@ -1219,13 +1219,17 @@ def test_resolve_effect_icon_png_assets_prefers_unity_and_falls_back_to_swf(
         effect_icon_build,
         'verify_effect_icon_assets',
         lambda icon_ids, **_kwargs: (
-            fallback_inputs.append(set(icon_ids)) or {206: fallback_check}
+            fallback_inputs.append(set(icon_ids))
+            or {206: fallback_check, 307: replace(fallback_check, icon_id=307)}
         ),
     )
     monkeypatch.setattr(
         effect_icon_build,
         'render_effect_icon_png_assets',
         lambda checks, **_kwargs: {
+            307: effect_icon_build_types.EffectIconPngRender(
+                307, True, 'image/png', len(fallback_png), fallback_png, ''
+            ),
             206: effect_icon_build_types.EffectIconPngRender(
                 206,
                 True,
@@ -1233,7 +1237,7 @@ def test_resolve_effect_icon_png_assets_prefers_unity_and_falls_back_to_swf(
                 len(fallback_png),
                 fallback_png,
                 '',
-            )
+            ),
         },
     )
 
@@ -1247,13 +1251,45 @@ def test_resolve_effect_icon_png_assets_prefers_unity_and_falls_back_to_swf(
         logger=builder.logger,
     )
 
-    assert fallback_inputs == [{206}]
+    assert fallback_inputs == [{206, 307}]
     assert resolution.png_renders[307].data == unity_png
     assert resolution.png_renders[206].data == fallback_png
     assert resolution.asset_checks[307] == unity_check
     assert resolution.asset_checks[206] == fallback_check
     assert resolution.unity_missing_icon_ids == (206,)
     assert resolution.preferred_source == 'unity'
+    assert fallback_png != unity_png
+    with sqlite3.connect(':memory:') as conn:
+        release_soulmark_icon_tables.replace_soulmark_icon_tables(
+            conn,
+            soulmark_icons=[(1, 2, 3, i) for i in (206, 307)],
+            asset_checks=resolution.asset_checks,
+            png_renders=resolution.png_renders,
+            flash_pngs=resolution.flash_pngs,
+            unity_pngs=resolution.unity_pngs,
+            flash_lengths=resolution.flash_lengths,
+            render_issues=[],
+            now=0,
+        )
+        assert conn.execute(
+            'SELECT flash_icon_png, unity_icon_png, icon_png FROM soulmark_icon ORDER BY icon_id'
+        ).fetchall() == [
+            (fallback_png, None, fallback_png),
+            (fallback_png, unity_png, unity_png),
+        ]
+        conn.execute('CREATE TABLE seerapi_metadata(key TEXT, value TEXT)')
+        conn.executemany(
+            'INSERT INTO seerapi_metadata VALUES (?, ?)',
+            [
+                ('effect_icon_primary_source', 'unity'),
+                ('effect_icon_flash_png_available_count', '2'),
+                ('effect_icon_unity_png_available_count', '1'),
+            ],
+        )
+        release_soulmark_icon_tables.verify_dual_icons(conn)
+        conn.execute('UPDATE soulmark_icon SET flash_icon_png=NULL')
+        with pytest.raises(ValueError, match='Incorrect soulmark selection'):
+            release_soulmark_icon_tables.verify_dual_icons(conn)
 
 
 def test_resolve_effect_icon_png_assets_prefers_flash_and_falls_back_to_unity(
@@ -1357,7 +1393,7 @@ def test_resolve_effect_icon_png_assets_prefers_flash_and_falls_back_to_unity(
     )
 
     assert swf_inputs == [{206, 307}]
-    assert unity_inputs == [{206}]
+    assert unity_inputs == [{206, 307}]
     assert resolution.png_renders[307].data == flash_png
     assert resolution.png_renders[206].data == unity_png
     assert resolution.asset_checks[307] == flash_check
@@ -1535,7 +1571,7 @@ def test_missing_renderer_keeps_cached_flash_and_falls_back_per_icon(
 
     def unity_load(ids, **kwargs):
         unity_requests.append(ids)
-        assert ids == {missing_id}
+        assert ids == {cached_id, missing_id}
         return effect_icon_build_types.UnityEffectIconPngLoad(
             package_version='test',
             total_manifest_icon_count=1,
@@ -1577,7 +1613,7 @@ def test_missing_renderer_keeps_cached_flash_and_falls_back_per_icon(
     else:
         with pytest.raises(ValueError, match='Missing resolved effect icon PNGs: 1645'):
             resolve()
-    assert unity_requests == [{missing_id}]
+    assert unity_requests == [{cached_id, missing_id}]
 
 
 def test_effect_icon_cache_is_invalidated_when_source_size_changes(
@@ -1681,6 +1717,43 @@ def test_seed_effect_icon_cache_uses_matching_renderer_version(
             logger=builder.logger,
         )
         == _test_png()
+    )
+
+
+def test_seed_dual_icons_uses_flash_bytes_and_swf_length(tmp_path, monkeypatch):
+    path = tmp_path / 'dual.sqlite'
+    flash = _test_png(size=(3, 3))
+    with sqlite3.connect(path) as conn:
+        conn.execute('CREATE TABLE seerapi_metadata(key TEXT, value TEXT)')
+        conn.execute(
+            "INSERT INTO seerapi_metadata VALUES ('effect_icon_png_cache_version', ?)",
+            (builder.EFFECT_ICON_PNG_CACHE_VERSION,),
+        )
+        conn.execute(
+            'CREATE TABLE soulmark_icon(icon_id INTEGER, icon_png BLOB, '
+            'flash_icon_png BLOB, flash_asset_content_length INTEGER, icon_asset_content_length INTEGER)'
+        )
+        conn.executemany(
+            'INSERT INTO soulmark_icon VALUES (?, ?, ?, 123, 456)',
+            [(307, _test_png(), flash), (308, _test_png(), None)],
+        )
+    config = _effect_icon_render_config(cache_dir=tmp_path / 'cache')
+    monkeypatch.setattr(builder, 'EFFECT_ICON_BUILD_CONFIG', config)
+    assert _seed_effect_icon_cache(path) == 1
+    check = effect_icon_build_types.EffectIconAssetCheck(
+        307,
+        'https://example.test/307.swf',
+        True,
+        200,
+        'application/x-shockwave-flash',
+        123,
+        '',
+    )
+    assert (
+        effect_icon_png_renderer.load_effect_icon_png_cache(
+            307, check, config=config, logger=builder.logger
+        )
+        == flash
     )
 
 
