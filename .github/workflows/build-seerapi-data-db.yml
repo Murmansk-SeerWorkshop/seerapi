@@ -921,6 +921,7 @@ jobs:
           done
       - name: Report unresolved soulmark icons
         run: |
+          python scripts/release_soulmark_icon_tables.py seerapi-data.sqlite
           python - <<'PY'
           import os
           import sqlite3
@@ -1160,6 +1161,7 @@ jobs:
             --revision "${portrait_snapshot_ref[0]}" \
             --ref "${portrait_snapshot_ref[1]}" --no-compare-base \
             --json-report "${RUNNER_TEMP}/published-portrait-readback.json"
+          python scripts/release_soulmark_icon_tables.py "$directory/seerapi-data.sqlite"
           python - "$directory/seerapi-data.sqlite" "$directory/portrait-assets.json" <<'PY'
           import json
           import sqlite3

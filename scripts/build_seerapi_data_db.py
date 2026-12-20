@@ -43,9 +43,6 @@ if __package__:
     from .effect_icon_source_paths import (
         effect_icon_asset_url as _effect_icon_asset_url,
     )
-    from .effect_icon_unity_sources import (
-        unity_effect_icon_swf_fallback_icon_ids,
-    )
     from .release_config_tables import (
         SKIN_IMAGE_RESOLUTION_TABLE,
     )
@@ -107,9 +104,6 @@ else:
     )
     from effect_icon_source_paths import (  # type: ignore[import-not-found]
         effect_icon_asset_url as _effect_icon_asset_url,
-    )
-    from effect_icon_unity_sources import (  # type: ignore[import-not-found]
-        unity_effect_icon_swf_fallback_icon_ids,
     )
     from release_config_tables import (  # type: ignore[import-not-found]
         SKIN_IMAGE_RESOLUTION_TABLE,
@@ -596,23 +590,6 @@ def _release_effect_icon_ids() -> set[int]:
     }
 
 
-def _swf_fallback_effect_icon_ids(icon_ids: set[int]) -> tuple[int, ...]:
-    return tuple(
-        unity_effect_icon_swf_fallback_icon_ids(
-            icon_ids,
-            config=_effect_icon_source_config(),
-            fetch_package_manifest=lambda base_url, package_name: (
-                BUILD_HTTP.fetch_package_manifest(
-                    base_url,
-                    package_name,
-                    parse_manifest=parse_package_manifest,
-                )
-            ),
-            logger=logger,
-        )
-    )
-
-
 def _export_effect_icon_cache(icon_ids: Sequence[int], output_dir: Path) -> int:
     return export_effect_icon_png_cache_shard(
         icon_ids,
@@ -650,7 +627,7 @@ def main() -> None:
             shard_count=arguments.effect_icon_shard_count,
             output_dir=arguments.export_effect_icon_cache_shard,
             fetch_icon_ids=_release_effect_icon_ids,
-            find_fallback_icon_ids=_swf_fallback_effect_icon_ids,
+            find_fallback_icon_ids=sorted,
             inspect_icons=lambda icon_ids: load_flash_effect_icon_png_assets(
                 icon_ids,
                 config=inspect_config,
