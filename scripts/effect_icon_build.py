@@ -22,7 +22,10 @@ if __package__:
         download_effect_icon_asset,
         verify_effect_icon_assets,
     )
-    from .effect_icon_png_renderer import render_effect_icon_png_assets
+    from .effect_icon_png_renderer import (
+        published_flash_check,
+        render_effect_icon_png_assets,
+    )
     from .effect_icon_source_paths import effect_icon_asset_url
     from .effect_icon_unity_sources import (
         DownloadBytes,
@@ -45,6 +48,7 @@ else:
         verify_effect_icon_assets,
     )
     from effect_icon_png_renderer import (  # type: ignore[import-not-found]
+        published_flash_check,
         render_effect_icon_png_assets,
     )
     from effect_icon_source_paths import (  # type: ignore[import-not-found]
@@ -75,14 +79,29 @@ def load_flash_effect_icon_png_assets(
 
     if not icon_ids:
         return {}, {}
+    cached: dict[int, EffectIconAssetCheck] = {}
+    if config.incremental:
+        for i in icon_ids:
+            hit = published_flash_check(
+                i, effect_icon_asset_url(i, config=config), config=config, logger=logger
+            )
+            if hit is not None:
+                cached[i] = hit
+        logger.info("Flash source checks reused: %d/%d", len(cached), len(icon_ids))
     checks = verify_effect_icon_assets(
-        icon_ids,
+        icon_ids - cached.keys(),
         config=config,
         request=request,
         open_url=open_url,
         logger=logger,
-        require_any=require_any,
+        require_any=require_any and not any(c.available for c in cached.values()),
     )
+    for i, check in checks.items():
+        if check.status in (404, 410) and config.incremental:
+            marker = config.cache_dir / config.cache_version / f"{i}.missing"
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
+    checks.update(cached)
     renders = render_effect_icon_png_assets(
         checks,
         config=config,
@@ -245,6 +264,9 @@ def resolve_effect_icon_png_assets(
         flash_pngs=flash,
         unity_pngs=native,
         flash_lengths={i: check.content_length for i, check in flash_checks.items()},
+        flash_not_found=tuple(
+            sorted(i for i, c in flash_checks.items() if c.status in (404, 410))
+        ),
     )
     return _validate_resolution(resolution, config=config)
 

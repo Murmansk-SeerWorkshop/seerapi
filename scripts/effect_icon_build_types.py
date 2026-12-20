@@ -44,6 +44,8 @@ class EffectIconBuildConfig:
     cache_version: str
     cache_dir: Path
     max_png_dimension: int
+    incremental: bool = False
+    previous_database: Path | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +102,7 @@ class EffectIconPngResolution:
     flash_pngs: dict[int, bytes] = field(default_factory=dict)
     unity_pngs: dict[int, bytes] = field(default_factory=dict)
     flash_lengths: dict[int, int | None] = field(default_factory=dict)
+    flash_not_found: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
