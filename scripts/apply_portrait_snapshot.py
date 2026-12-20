@@ -284,6 +284,7 @@ def verification_keys(snapshot: PortraitSnapshot, evidence: bytes) -> dict[str, 
         Path(__file__),
         scripts / 'verify_portrait_snapshot.py',
         scripts.parent / 'patches/portrait-corrections/refresh.py',
+        scripts.parent / 'patches/portrait-corrections/placement_verification.py',
         scripts.parent / 'patches/portrait-corrections/materialize.py',
     ):
         digest.update(hashlib.sha256(file.read_bytes()).digest())
