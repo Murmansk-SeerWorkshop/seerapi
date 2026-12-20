@@ -38,19 +38,32 @@ def test_snapshot_changes_trigger_build_with_one_frozen_revision() -> None:
     assert freeze < check < apply
     assert 'PORTRAIT_REVISION: ${{ steps.portrait_ref.outputs.revision }}' in text
     assert '"${PORTRAIT_REVISION}" != "$(cat .build-state/portrait-revision' in text
-    assert 'PORTRAIT_REVISION: ${{ needs.plan.outputs.portrait_revision }}' in text
-    assert 'ls-remote' not in text[apply : text.index('Read back corrected portraits')]
+    assert 'BASE_REVISION: ${{ needs.plan.outputs.portrait_revision }}' in text
+    assert 'refs/heads/main' in text[freeze:check]
+    assert 'refs/heads/portrait-corrected' not in text[freeze:check]
     assert ' > .build-state/portrait-revision' in text
+    assert ' > .build-state/portrait-model-version' in text
 
 
-def test_live_evidence_gate_precedes_database_application() -> None:
+def test_same_subset_is_bound_before_mapping_publication() -> None:
     text = WORKFLOW.read_text(encoding='utf-8')
-    gate = text.index('Verify active portrait rules against the frozen official inputs')
-    apply = text.index('Bind corrected portrait revision into the database')
-    assert gate < apply
-    assert 'patches/portrait-corrections/refresh.py' in text[gate:apply]
-    assert '--package-cache .cache/official-packages' in text[gate:apply]
-    assert 'needs.plan.outputs.remote_default_package_version' in text[gate:apply]
+    gate = text.index('bash .github/workflows/portrait-subset.sh')
+    bind = text.index('Bind corrected portrait revision into the database')
+    mapping = text.index('--snapshot-manifest portrait-assets.json')
+    checksum = text.index('- name: Generate SHA256 checksum')
+    history = text.index('Stage versioned historical data snapshot')
+    assert gate < bind < mapping < history < checksum
+    assert 'portrait-assets-release.json" portrait-assets.json' in text[gate:bind]
+    assert '--verify-remote' in text[bind:mapping]
+    checks = [
+        line.strip()
+        for line in text.splitlines()
+        if 'python scripts/verify_portrait_fallbacks.py' in line
+    ]
+    assert checks == [
+        'python scripts/verify_portrait_fallbacks.py --offline "$directory/portrait-assets.json"'
+    ]
+    assert '--no-compare-base' in text[text.index('Verify actual published database') :]
 
 
 def test_failed_cutover_restores_verified_release_before_checkpoint() -> None:

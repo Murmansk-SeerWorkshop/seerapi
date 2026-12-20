@@ -5,7 +5,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / '.github/workflows/build-seerapi-data-db.yml'
-ACTION = 'pipeline-state@e50f91b8dc44002ce0e15cad50e88f2bd34d6210'
+ACTION = 'pipeline-state@cccb759837236ebbf810215b1416f9bcc4a7ed36'
 
 
 def test_plan_requires_migrated_state_before_reading_source_fingerprints() -> None:

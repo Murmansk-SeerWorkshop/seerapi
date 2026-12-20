@@ -26,7 +26,7 @@ except ImportError:
         parse_release_asset,
     )
 
-API_BASE = 'https://api.github.com/repos/Murmansk-Seer/'
+API_BASE = 'https://api.github.com/repos/Murmansk-SeerWorkshop/'
 CONFIG_FILES = (
     'partner_contracts.json',
     'itemsOptimizeCatItems17.json',

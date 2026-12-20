@@ -27,7 +27,7 @@ def test_release_is_verified_before_state_advances_and_outcome_is_explicit() -> 
     )
     assert 'cmp seerapi-data.sqlite.sha256' in workflow
     assert 'release_contract.py --database "$directory/seerapi-data.sqlite"' in workflow
-    assert 'report-update@f83131a6f07754a48611946af1494e3b516b4571' in workflow
+    assert 'report-update@1fc783cec97c4d049f528f354067b5a36deceb51' in workflow
     assert 'needs.report.outputs.label' in workflow
     assert 'CONFIG_SOURCE_COMMIT: ${{ needs.plan.outputs.config_source }}' in workflow
     assert '${CONFIG_SOURCE_COMMIT}/unity/${filename}' in workflow
@@ -76,7 +76,7 @@ def test_data_build_uses_isolated_verified_state_checkpoints() -> None:
 
     assert 'python scripts/push_build_state.py' not in workflow
     assert 'git add .build-state' not in workflow
-    assert 'pipeline-state@e50f91b8dc44002ce0e15cad50e88f2bd34d6210' in workflow
+    assert 'pipeline-state@cccb759837236ebbf810215b1416f9bcc4a7ed36' in workflow
     assert 'git push origin main' not in workflow
 
 

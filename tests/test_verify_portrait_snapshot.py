@@ -25,7 +25,7 @@ from PIL import Image
 
 BASE = 'a' * 40
 REVISION = 'b' * 40
-REPO = 'Murmansk-Seer/seer-unity-assets'
+REPO = 'Murmansk-SeerWorkshop/seer-unity-assets'
 OTHER_REPO_PATH = 'other/repo'
 
 

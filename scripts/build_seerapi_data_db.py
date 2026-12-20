@@ -155,7 +155,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DB = ROOT / os.environ.get('SEERAPI_DATA_OUTPUT', 'seerapi-data.sqlite')
 UPSTREAM_SEERAPI_URL = os.environ.get(
     'SEERAPI_DATA_UPSTREAM_SEERAPI_URL',
-    'https://github.com/Murmansk-Seer/api-data/releases/download/latest/seerapi-data.sqlite',
+    'https://github.com/Murmansk-SeerWorkshop/api-data/releases/download/latest/seerapi-data.sqlite',
 )
 UPSTREAM_SEERAPI_PATH = os.environ.get('SEERAPI_DATA_UPSTREAM_SEERAPI_PATH', '')
 CONFIG_PACKAGE_BASE_URL = os.environ.get(
@@ -309,7 +309,7 @@ PET_INFO_RENDER_ASSET_SCOPE = 'pet_info'
 TYPE_MATCHUP_RENDER_ASSET_SCOPE = 'type_matchup'
 PEAK_POOL_RENDER_ASSET_SCOPE = 'peak_pool'
 NEW_CONTENT_STANDARD_RENDER_ASSET_SCOPE = 'new_content_standard'
-RENDER_ASSET_REPOSITORY = 'Murmansk-Seer/seer-unity-assets'
+RENDER_ASSET_REPOSITORY = 'Murmansk-SeerWorkshop/seer-unity-assets'
 RENDER_ASSET_REPOSITORY_GIT_URL = os.environ.get(
     'SEERAPI_DATA_RENDER_ASSET_REPOSITORY_GIT_URL',
     f'https://github.com/{RENDER_ASSET_REPOSITORY}.git',
@@ -352,57 +352,57 @@ RENDER_ASSET_MANIFEST_CONFIG = RenderAssetManifestConfig(
 AUTOCARD_JSON_DIR = os.environ.get('SEERAPI_DATA_AUTOCARD_JSON_DIR', '')
 AUTOCARD_JSON_BASE_URL = os.environ.get(
     'SEERAPI_DATA_AUTOCARD_JSON_BASE_URL',
-    'https://raw.githubusercontent.com/Murmansk-Seer/seer-unity-config-parser/main/json/',
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/seer-unity-config-parser/main/json/',
 )
 AUTOCARD_CONTENT_FILE = 'autocardContent.json'
 AUTOCARD_NATURE_FILE = 'autocardNature.json'
 AUTOCARD_ROLE_FILE = 'autocardRole.json'
 AUTOCARD_BUFF_FILE = 'autocardBuff.json'
 WEEKLY_PREVIEW_IMAGE_URL = (
-    'https://raw.githubusercontent.com/Murmansk-Seer/'
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
     'seer-unity-preview-img-dumper/main/img/preview.png'
 )
 WEEKLY_PREVIEW_IMAGE_URLS = (
     WEEKLY_PREVIEW_IMAGE_URL,
-    'https://raw.githubusercontent.com/Murmansk-Seer/'
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
     'seer-unity-preview-img-dumper/main/img/imgPreview_1.png',
 )
 WEEKLY_PREVIEW_SOURCE_URL = (
-    'https://github.com/Murmansk-Seer/seer-unity-preview-img-dumper'
+    'https://github.com/Murmansk-SeerWorkshop/seer-unity-preview-img-dumper'
 )
 BATTLEPASS_SHOP_URL = os.environ.get(
     'SEERAPI_DATA_BATTLEPASS_SHOP_URL',
-    'https://raw.githubusercontent.com/Murmansk-Seer/'
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
     'config-sources/main/unity/battlepassShop.json',
 )
 ACTIVITY_SHOP_URL = os.environ.get(
     'SEERAPI_DATA_ACTIVITY_SHOP_URL',
-    'https://raw.githubusercontent.com/Murmansk-Seer/'
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
     'config-sources/main/unity/Activity_ShopConfig.json',
 )
 SPECIAL_SKILL_SHOP_URL = os.environ.get(
     'SEERAPI_DATA_SPECIAL_SKILL_SHOP_URL',
-    'https://raw.githubusercontent.com/Murmansk-Seer/'
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
     'config-sources/main/unity/spHideMovesShop.json',
 )
 UNITY_ITEM_CATALOG_URL = os.environ.get(
     'SEERAPI_DATA_UNITY_ITEM_CATALOG_URL',
-    'https://raw.githubusercontent.com/Murmansk-Seer/'
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
     'config-sources/main/unity/itemsOptimizeCatItems17.json',
 )
 EFFECT_DESCRIPTION_URL = os.environ.get(
     'SEERAPI_DATA_EFFECT_DESCRIPTION_URL',
-    'https://raw.githubusercontent.com/Murmansk-Seer/'
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
     'config-sources/main/unity/effectDes.json',
 )
 SPECIAL_EFFECT_STATUS_URL = os.environ.get(
     'SEERAPI_DATA_SPECIAL_EFFECT_STATUS_URL',
-    'https://raw.githubusercontent.com/Murmansk-Seer/'
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
     'config-sources/main/unity/signIconFight.json',
 )
 PARTNER_CONTRACTS_URL = os.environ.get(
     'SEERAPI_DATA_PARTNER_CONTRACTS_URL',
-    'https://raw.githubusercontent.com/Murmansk-Seer/'
+    'https://raw.githubusercontent.com/Murmansk-SeerWorkshop/'
     'config-sources/main/unity/partner_contracts.json',
 )
 PARTNER_CONTRACTS_SCHEMA_VERSION = 1
