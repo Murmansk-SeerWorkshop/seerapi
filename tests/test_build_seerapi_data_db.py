@@ -1666,6 +1666,94 @@ def test_effect_icon_cache_rejects_oversized_png() -> None:
         )
 
 
+def test_flash_incremental_checks_only_misses(monkeypatch, tmp_path):
+    config = _effect_icon_render_config(
+        cache_dir=tmp_path, incremental=True, png_render_enabled=False
+    )
+    check = effect_icon_build_types.EffectIconAssetCheck(
+        1, 'url', True, 200, 'application/x-shockwave-flash', 123, ''
+    )
+    assert effect_icon_png_renderer.save_effect_icon_png_cache(
+        1, _test_png(), check, config=config, logger=builder.logger
+    )
+    requested = []
+
+    def verify(ids, **kwargs):
+        requested.append(sorted(ids))
+        return {
+            i: replace(check, icon_id=i, available=False, status=404 if i == 2 else 0)
+            for i in ids
+        }
+
+    monkeypatch.setattr(effect_icon_build, 'verify_effect_icon_assets', verify)
+
+    def inspect(cfg):
+        return effect_icon_build.load_flash_effect_icon_png_assets(
+            {1, 2, 3},
+            config=cfg,
+            request=Request,
+            open_url=builder.urlopen,
+            logger=builder.logger,
+            require_any=False,
+        )
+
+    assert inspect(config)[1][1].data == _test_png()
+    inspect(config)
+    inspect(replace(config, incremental=False))
+    effect_icon_png_renderer.effect_icon_png_cache_path(1, config=config).write_bytes(
+        b'broken'
+    )
+    inspect(config)
+    assert requested == [[2, 3], [3], [1, 2, 3], [1, 3]]
+
+
+def test_unity_incremental_requires_same_bundle_and_path(tmp_path):
+    db = tmp_path / 'last.sqlite'
+    config = _effect_icon_render_config(incremental=True, previous_database=db)
+    path = 'Assets/Art/Ui/assets/effectIcon/307.png'
+    manifest = config_package_sources.parse_package_manifest(
+        _package_manifest_bytes(
+            assets=[(path, 0)],
+            bundles=[('art_ui_effecticon', 'effect-hash', 456)],
+        )
+    )
+    url = config.default_package_base_url.rstrip('/') + '/effect-hash'
+    with sqlite3.connect(db) as conn:
+        conn.execute('CREATE TABLE seerapi_metadata (key TEXT, value TEXT)')
+        conn.execute(
+            "INSERT INTO seerapi_metadata VALUES ('effect_icon_png_cache_version', ?)",
+            (config.cache_version,),
+        )
+        conn.execute(
+            'CREATE TABLE soulmark_icon(icon_id INTEGER, icon_asset_url TEXT, unity_icon_png BLOB)'
+        )
+        conn.execute(
+            'INSERT INTO soulmark_icon VALUES (307, ?, ?)',
+            (url + '#' + path, _test_png()),
+        )
+    calls = []
+
+    def download(source):
+        calls.append(source)
+        raise TimeoutError
+
+    def load(cfg):
+        return effect_icon_unity_sources.load_unity_effect_icon_png_assets(
+            {307},
+            config=cfg,
+            fetch_package_manifest=lambda *_: ('1', manifest),
+            download_bytes=download,
+        )
+
+    assert load(config).png_renders[307].data == _test_png()
+    assert not calls
+    load(replace(config, incremental=False))
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE soulmark_icon SET icon_asset_url='old'")
+    load(config)
+    assert calls == [url, url]
+
+
 def test_seed_effect_icon_cache_uses_matching_renderer_version(
     monkeypatch,
     tmp_path,

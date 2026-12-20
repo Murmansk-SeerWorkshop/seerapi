@@ -270,6 +270,10 @@ EFFECT_ICON_BUILD_CONFIG = EffectIconBuildConfig(
     cache_version=EFFECT_ICON_PNG_CACHE_VERSION,
     cache_dir=EFFECT_ICON_PNG_CACHE_DIR,
     max_png_dimension=EFFECT_ICON_PNG_MAX_DIMENSION,
+    incremental=os.environ.get('SEERAPI_ICON_INCREMENTAL') == '1',
+    previous_database=Path(os.environ['SEERAPI_ICON_PREVIOUS_DB'])
+    if os.environ.get('SEERAPI_ICON_PREVIOUS_DB')
+    else None,
 )
 
 
@@ -619,6 +623,8 @@ def main() -> None:
     if arguments.plan_effect_icon_shard is not None:
         inspect_config = replace(
             EFFECT_ICON_BUILD_CONFIG,
+            incremental=EFFECT_ICON_BUILD_CONFIG.incremental
+            and not arguments.refresh_effect_icon_cache,
             png_render_enabled=False,
             png_require_cached=False,
         )

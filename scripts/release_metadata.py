@@ -85,6 +85,9 @@ def build_release_metadata(
         'effect_icon_flash_png_available_count': str(
             effect_icon_resolution.flash_png_available_count
         ),
+        'effect_icon_flash_not_found_ids': ','.join(
+            map(str, effect_icon_resolution.flash_not_found)
+        ),
         'effect_icon_flash_png_missing_count': str(
             len(effect_icon_resolution.flash_missing_icon_ids)
         ),
