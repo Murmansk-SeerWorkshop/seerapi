@@ -827,7 +827,7 @@ jobs:
           PACKAGE_CACHE: .cache/official-packages
           SEERAPI_ASSET_TOKEN: ${{ secrets.SEERAPI_ASSET_TOKEN }}
         run: |
-          bash .github/workflows/portrait-subset.sh
+          time bash .github/workflows/portrait-subset.sh
           cp "${RUNNER_TEMP}/corrected-portraits/portrait-assets-release.json" portrait-assets.json
 
       - name: Preserve per-rule portrait decisions
@@ -845,13 +845,14 @@ jobs:
         run: |
           set -euo pipefail
           work="${RUNNER_TEMP}/corrected-portraits"
-          # Read pinned heads and element icons from the existing no-checkout clone.
-          # A re-encoded Unity texture cannot be verified by PNG byte hash alone.
           test "$(git -C "$work/assets" rev-parse HEAD)" = "$BASE_REVISION"
-          git -C "$work/assets" restore --source="$BASE_REVISION" --worktree -- \
-            newseer/assets/art/ui/assets/pet/head \
-            newseer/assets/art/ui/assets/pettype
-          python scripts/apply_portrait_snapshot.py \
+          refresh=()
+          if [ "${{ needs.plan.outputs.full_effect_icon_refresh }}" = true ]; then
+            refresh+=(--full)
+          fi
+          python scripts/apply_portrait_snapshot.py "${refresh[@]}" \
+            --previous .previous/seerapi-data.sqlite --assets "$work/assets" \
+            --evidence "$work/verification.json" \
             --database seerapi-data.sqlite \
             --manifest "$work/portrait-assets-release.json" \
             --revision "${{ steps.portrait_snapshot.outputs.revision }}" \
