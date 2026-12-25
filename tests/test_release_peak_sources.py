@@ -160,7 +160,8 @@ def test_current_unity_vote_layout():
     first, second = parser.parse(payload)['item']
     assert first == second
     assert first['resultpet'] == '35_4677'
-    assert first['ranklimit1'] == 1 and first['subkey'] == 20261204
+    assert first['ranklimit1'] == 1
+    assert first['subkey'] == 20261204
     assert 'previousresultpet' not in first
     for invalid in (payload[:-1], payload + b'x'):
         with pytest.raises((ValueError, IndexError)):
