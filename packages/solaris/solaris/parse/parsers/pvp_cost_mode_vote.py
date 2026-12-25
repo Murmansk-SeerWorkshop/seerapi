@@ -8,10 +8,9 @@ class PvpCostModeVoteInfo(TypedDict):
     adjust: int
     id: int
     officialsetpet: str
-    previousresultpet: str
-    previousresultshowtime: int
     ranklimit1: int
     ranklimit2: int
+    resultpet: str
     subkey: int
     time1: int
     time2: int
@@ -45,18 +44,17 @@ class PvpCostModeVoteParser(BaseParser[PvpCostModeVoteConfig]):
             return result
 
         count = reader.ReadSignedInt()
-        # Ten int32 fields and three uint16 string lengths at minimum.
-        if count < 0 or count > reader.remaining() // 46:
+        # Nine int32 fields and three uint16 string lengths at minimum.
+        if count < 0 or count > reader.remaining() // 42:
             raise ValueError('pvpCostMode_vote: invalid record count')
         for _ in range(count):
             item: PvpCostModeVoteInfo = {
                 'adjust': reader.ReadSignedInt(),
                 'id': reader.ReadSignedInt(),
                 'officialsetpet': reader.ReadUTFBytesWithLength(),
-                'previousresultpet': reader.ReadUTFBytesWithLength(),
-                'previousresultshowtime': reader.ReadSignedInt(),
                 'ranklimit1': reader.ReadSignedInt(),
                 'ranklimit2': reader.ReadSignedInt(),
+                'resultpet': reader.ReadUTFBytesWithLength(),
                 'subkey': reader.ReadSignedInt(),
                 'time1': reader.ReadSignedInt(),
                 'time2': reader.ReadSignedInt(),
