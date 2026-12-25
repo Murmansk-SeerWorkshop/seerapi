@@ -82,7 +82,7 @@ def test_skin_resources_use_unfiltered_unity_monsters(monkeypatch):
         ]
     )
     subject = analyzer(PetSkinAnalyzer, data, monkeypatch)
-    subject.__dict__.update(
+    vars(subject).update(
         pet_origin_data={},
         pet_skin_reward_data={},
         skin_shop_data={},
