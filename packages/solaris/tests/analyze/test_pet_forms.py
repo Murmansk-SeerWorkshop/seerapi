@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 
 from solaris.analyze.analyzers.pet.pet import PetAnalyzer
+from solaris.analyze.analyzers.pet.pet_skin import PetSkinAnalyzer
 from solaris.analyze.analyzers.pet.petbook import PetEncyclopediaAnalyzer
 
 
@@ -68,6 +69,45 @@ def analyzer(cls, data, monkeypatch):
     ):
         result.__dict__[name] = {}
     return result
+
+
+def test_skin_resources_use_unfiltered_unity_monsters(monkeypatch):
+    data = fixture_source()
+    data['monsters.json']['monsters']['monster'].extend(
+        [
+            {'id': 1400702, 'real_id': 164},
+            {'id': 1400840, 'real_id': 1400812},
+            {'id': 1400812, 'real_id': 0},
+            {'id': 1400001, 'real_id': -1},
+        ]
+    )
+    subject = analyzer(PetSkinAnalyzer, data, monkeypatch)
+    subject.__dict__.update(
+        pet_origin_data={},
+        pet_skin_reward_data={},
+        skin_shop_data={},
+        skin_store_pool_data={},
+        skin_store_gacha_data={},
+        pet_left_and_right_data={164: 999},
+        pet_skin_data={
+            i: {
+                'name': str(i),
+                'mon_id': 4732,
+                'type': category,
+                'skin_kind': [{'skin_type': 0, 'year': 0}],
+            }
+            for i, category in [(702, 0), (840, 3), (812, 3), (1, 0), (2, 0)]
+        },
+    )
+    skins = subject.analyze()[0].data
+    assert {i: skin.resource_id for i, skin in skins.items()} == {
+        702: 164,
+        840: 1400812,
+        812: 1400812,
+        1: 1400001,
+        2: 1400002,
+    }
+    assert skins[702].enemy_resource_id == 999
 
 
 def test_form_stats_skills_and_bidirectional_book_are_preserved(monkeypatch):
