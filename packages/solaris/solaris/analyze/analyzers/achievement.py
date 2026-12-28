@@ -127,6 +127,29 @@ class AchievementAnalyzer(BaseDataSourceAnalyzer):
             for branch in group['branch']:
                 if branches[branch['id']] is branch:
                     self._add_branch(session, branch, category_record)
+                elif branch['id'] == 112 and category['id'] == 2:
+                    # Two rewards share one canonical branch but have distinct
+                    # category-scoped IDs. Keep the older reward in org builds.
+                    import os
+
+                    if os.environ.get('SOLARIS_ORG_EXTENSIONS') == '1':
+                        for rule in branch['rule']:
+                            if rule['id'] == 1 and rule['spe_name_bonus'] == 134:
+                                alias = build_record(
+                                    session,
+                                    AchievementBranchORM,
+                                    id=branch['id'],
+                                    name=branch['desc'],
+                                    type_id=category_record.id,
+                                )
+                                achievement = self._create_achievement(
+                                    session, rule, alias, category_record
+                                )
+                                achievement.title_part = self._create_title(
+                                    session, rule, achievement
+                                )
+                                category_record.point_total += achievement.point
+                                session.add(achievement)
         session.add(category_record)
 
     def _add_branch(
@@ -163,6 +186,7 @@ class AchievementAnalyzer(BaseDataSourceAnalyzer):
         session: Session,
         rule: 'AchievementRuleItem',
         branch: AchievementBranchORM,
+        alias_category: AchievementTypeORM | None = None,
     ) -> AchievementORM:
         name = rule['ach_name']
         if not name and rule['hide'] != 1:
@@ -180,8 +204,11 @@ class AchievementAnalyzer(BaseDataSourceAnalyzer):
             ability_desc=rule['abtext'] or None,
             type_id=branch.type_id,
             branch_id=branch.id,
-            type=branch.type,
-            branch=branch,
+            **(
+                dict(type=alias_category)
+                if alias_category is not None
+                else dict(type=branch.type, branch=branch)
+            ),
         )
 
     @staticmethod

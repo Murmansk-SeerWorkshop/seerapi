@@ -1,20 +1,28 @@
-# v2 离线迁移验收
+# v2 独立构建与只读验收
 
-仅在隔离工作目录内运行。没有发布、部署或机器人写入步骤。当前是迁移实验，**不要把回放库上传到 Release**。
+仅在 v2 隔离工作目录运行，不发布、不部署、不启动机器人。构建不读取旧 SQLite、旧索引或旧图标缓存。
 
-## Windows / Python 3.12
+## 构建（Windows，Python 3.12）
 
-在 v2 仓库根目录使用 `uv sync --frozen --package seerapi-solaris --python 3.12`。同级目录应有组织 v1 工作目录 `seerapi`（已安装对应版本的 .venv/Scripts/solaris.exe），以及本地 config-sources、patch-sources、api-data 仓库。先确认三个仓库 origin/main 和两个 Solaris 环境都对应目标版本。只使用可信的代码和组织发布库，SQLite 旁需有同名追加 .sha256 的校验文件。
+同级需要 config-sources、patch-sources、api-data Git 仓库。后两者取本地 origin/main，使用可信的补丁和 scripts/patch_unity_only_skills.py。先确认引用版本。需要联网访问官方包、公告、资源仓库与图片服务。
 
 ```powershell
-.venv/Scripts/python migration/build.py ../new-run D:/snapshot/seerapi-data.sqlite ../IronsBot
+uv sync --frozen --package seerapi-solaris --python 3.12
+uv pip install -r migration/requirements.txt
+.venv/Scripts/python migration/build.py ../new-run 9f90d45 8847a36
 ```
 
-输出目录必须不存在。导出固定提交、准备公共补丁、并行运行两版生成器，再自动执行 report.py 和 compat.py。每次使用独立的数据库副本。失败时看 v1/build.log 和 v2/build.log。
+参数依次为不存在的输出目录、目标配置提交、官方本轮维护前的最后一版配置提交。示例对应 2026-12-25 周期，后续须更换两个版本，不支持用当前公告回算任意历史周。两版都从源码生成，baseline 仅构建周更新所需数据。配置包跟随 unity/.version；DefaultPackage、官方公告和资源使用在线版本。立绘校验要求 portrait-corrected 与资源树和目标配置一致。保留原始规则及经审核的 4543 补充配置。
 
-- inputs.json：源提交和输入文件摘要。两版读取同一份经技能补丁处理的快照，v2 增加文件别名。
-- diff.md、diff.json：核心表结构、数量、ID 差异和扩展表双向行差异。自增 ID 漂移不等于实体丢失。业务比较对两张 Dango 表区分原始 JSON 与规范化后结果。
-- IronsBot.md：只读运行真实发布校验、伙伴 SQL 和表级探针。不会启动机器人。
-- v2-replay.sqlite：只用于研究。native 和 partner_config 来自配置；fixture 由同版本已校验发布库导入，含原有资源清单、历史和指纹，不代表 v2 可以独立更新这些表。
+检查 inputs.json、baseline/inputs.json、v2/build.log、raw/。只有退出码为 0 才可使用 v2/enhanced.sqlite。封存时检查 73 表清单、15 个可比分类、外键和完整性。默认用 Unity 主图，缺图时检查 Flash；如需双份图，在构建前设置 SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR 指向可信 FFDec 并安装 Java。备用图数量必须另验。
 
-成功退出只表示完成比较且扩展行值对齐。核心差异、快照依赖、加载失败及未测试行为仍阻止生产切换。不要跳过机器人表清单或指纹检查。
+## 可选对照（不属于生成步骤）
+
+准备同配置、同补丁的组织发布库和同路径追加 .sha256 的校验文件。
+
+```powershell
+.venv/Scripts/python migration/report.py ../new-run D:/reference/seerapi-data.sqlite ../IronsBot
+.venv/Scripts/python migration/compat.py ../new-run D:/reference/seerapi-data.sqlite ../IronsBot
+```
+
+diff.md、diff.json 对比扩展数据和核心表，IronsBot.md 离线运行发布校验及 SQL 探针。报告不能证明线上兼容，禁止直接替换生产库。

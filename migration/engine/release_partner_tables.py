@@ -28,9 +28,9 @@ def replace_pet_partner_tables(
     updated_at: float,
 ) -> None:
     """Replace contract-partner tables derived from official game config."""
-    conn.execute(f'DROP TABLE IF EXISTS main.{PET_PARTNER_UPGRADE_TABLE}')
-    conn.execute(f'DROP TABLE IF EXISTS main.{PET_PARTNER_MEMBER_TABLE}')
-    conn.execute(f'DROP TABLE IF EXISTS main.{PET_PARTNER_GROUP_TABLE}')
+    conn.execute(f'DROP TABLE IF EXISTS {PET_PARTNER_UPGRADE_TABLE}')
+    conn.execute(f'DROP TABLE IF EXISTS {PET_PARTNER_MEMBER_TABLE}')
+    conn.execute(f'DROP TABLE IF EXISTS {PET_PARTNER_GROUP_TABLE}')
     conn.execute(
         f"""
         CREATE TABLE {PET_PARTNER_GROUP_TABLE} (

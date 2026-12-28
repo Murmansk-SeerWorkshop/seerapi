@@ -517,6 +517,26 @@ class SourceStore:
         data = self._load_client_source(source, normalized, has_hotfix=bool(hotfixes))
         for patch in hotfixes:
             data = self._apply_hotfix(data, patch)
+        import os
+
+        if os.environ.get('SOLARIS_ORG_EXTENSIONS') == '1':
+            from solaris.analyze.source_supplements import (
+                apply_reviewed_pet_supplements,
+            )
+            from solaris.analyze.source_references import official_pet_ids
+
+            data = apply_reviewed_pet_supplements(source, normalized, data)
+            if source == 'unity' and normalized == 'monsters.json':
+                book = self.get('flash', 'config.xml.PetBookXMLInfo.xml')
+                known = official_pet_ids(
+                    data, (row['ID'] for row in book['root']['Monster'])
+                )
+                # SkinAnalyzer also needs the original high-ID artwork mappings.
+                data['monsters']['monster'] = [
+                    row
+                    for row in data['monsters']['monster']
+                    if row['id'] in known or row['id'] >= 1400000
+                ]
         self._cache[cache_key] = data
         return data
 

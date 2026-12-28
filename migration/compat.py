@@ -2,8 +2,11 @@
 
 from pathlib import Path
 import runpy
+
 import sqlite3
 import sys
+
+sys.dont_write_bytecode = True
 
 from sqlalchemy import create_engine
 
@@ -40,6 +43,9 @@ def test(p):
     with read(p) as c:
         for key, query in {
             f'伙伴查询 {pid}': sql,
+            '伙伴查询 v2 SQL': sql.replace('skillinpetorm', 'skill_in_pet'),
+            '异常状态新表': 'select id from abnormal_effect',
+            '属性克制新表': 'select * from element_type_relation',
             '13311 旧技能关联': 'select skill_id from skillinpetorm where pet_id=13311',
             '异常状态旧表': 'select id from battle_effect',
             '属性克制旧表': 'select * from elementtyperelationorm',
@@ -70,14 +76,8 @@ def test(p):
     return result
 
 
-paths = {
-    '组织发布库': fixture,
-    'v2 基础库': out / 'v2/base.sqlite',
-    'v2 回放库': out / 'v2-replay.sqlite',
-}
-if (out / 'v2/combined.sqlite').exists():
-    paths['v2 基础库'] = out / 'v2/combined.sqlite'
-data = {n: test(p) for n, p in paths.items() if p.exists()}
+paths = {'组织发布库': fixture, 'v2 独立生成库': out / 'v2/enhanced.sqlite'}
+data = {n: test(p) for n, p in paths.items()}
 lines = [
     '# IronsBot 兼容性报告',
     '',
@@ -94,10 +94,10 @@ lines += [
     '',
     '## 影响与修复建议',
     '',
-    '- P0：database.py:395 调用 release_contract.py:161。缺少真实表、元数据或指纹不一致会拒绝加载。迁移后按实际结构重新生成发布清单，不能复制旧指纹或跳过校验。',
+    '- 加载校验：database.py:395 调用 release_contract.py:161。即使物理表及指纹通过，也不能保证旧 ORM 查询成功。',
     '- P1：pet_info_repository.py:342 的伙伴查询直接连接 skillinpetorm。按版本改用 skill_in_pet，逐个比对伙伴升级技能及激活道具。',
     '- P1：异常状态与属性克制旧表分别迁至 abnormal_effect 和 element_type_relation。需结合机器人 ORM 验证字段和关联，表名差异本身不能证明全部命令失败。',
-    '- P1：保留 4543 的历史补充数据，避免 15xxx 战斗实体误入新增列表。回放的新增数量不能证明周内追加或周五换周正确。',
+    '- 对照 SQL 仅替换表名，不对机器人代码做修改。周更按同一生成器比较两版原始配置，避免把皮肤映射策略变化计入游戏更新。',
     '- 未验证：运行中机器人热替换及失败回退、消息渲染、完整查询链。未连接生产环境，未修改 IronsBot。',
 ]
 (out / 'IronsBot.md').write_text('\n'.join(lines) + '\n', encoding='utf8')

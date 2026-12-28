@@ -1,0 +1,5 @@
+UnityPy==1.25.4
+Pillow
+tzdata
+dnfile
+requests

@@ -3,11 +3,11 @@
 import hashlib
 import json
 from pathlib import Path
-import shutil
+from collections import Counter
 import sqlite3
 import subprocess
 import sys
-import tempfile
+
 
 out, fixture, bot = [Path(p).resolve() for p in sys.argv[1:]]
 repo = Path(__file__).resolve().parents[1]
@@ -59,107 +59,47 @@ def rows(c, t):
     return c.execute(f'select count(*) from "{t}"').fetchone()[0]
 
 
-one, two = [out / v / 'base.sqlite' for v in ('v1', 'v2')]
-if (out / 'v2/combined.sqlite').exists():
-    two = out / 'v2/combined.sqlite'
-a, b, f = map(read, [one, two, fixture])
-for c in (a, b, f):
-    check(c)
-if not version(a) or not version(a) == version(b) == version(f):
-    raise ValueError('mixed versions')
-if set(tables) - names(f):
-    raise ValueError('missing fixture tables')
-target = out / 'v2-replay.sqlite'
-if target.exists():
-    raise FileExistsError(target)
-with tempfile.NamedTemporaryFile(dir=out, delete=False) as handle:
-    tmp = Path(handle.name)
-shutil.copyfile(two, tmp)
-db = sqlite3.connect(tmp.as_uri(), uri=True)
-db.execute('pragma foreign_keys=on')
-db.execute('attach database ? as fixture', (fixture.as_uri() + '?mode=ro',))
-db.execute('attach database ? as generated', (one.as_uri() + '?mode=ro',))
+one = fixture
+two = out / 'v2/enhanced.sqlite'
+a, b = read(one), read(two)
+for db in [a, b]:
+    check(db)
+if version(a) != version(b):
+    raise ValueError('source mismatch')
 results = {}
-with db:
-    db.execute('begin')
-    db.execute('pragma defer_foreign_keys=on')
-    from partner_contract_sources import parse_pet_partner_data
-    from release_partner_tables import replace_pet_partner_tables
+for t in tables:
+    if t not in names(b):
+        raise ValueError(t)
 
-    partners = parse_pet_partner_data(
-        (out / 'source/unity/partner_contracts.json').read_bytes(),
-        schema_version=1,
-        group_type='2',
-        cost_item_id=1722827,
-        cost_item_name='契约徽章',
-        descriptions_reversed=True,
-    )
-    # Reuse only the build timestamp for deterministic comparison.
-    replace_pet_partner_tables(
-        db,
-        partners,
-        updated_at=f.execute(
-            'select max(updated_at) from pet_partner_group'
-        ).fetchone()[0],
-    )
-    if db.execute(
-        'select m.pet_id from main.pet_partner_member m left join main.pet p on p.id=m.pet_id where p.id is null'
-    ).fetchone():
-        raise ValueError('dangling partner')
-    for t, stage in tables.items():
-        generated = stage == 'base' and rows(a, t) > 0
-        src = 'generated' if generated else 'fixture'
-        if t.startswith('pet_partner_'):
-            src = 'partner_config'
-        elif t not in names(b):
-            ddl = db.execute(
-                f"select sql from {src}.sqlite_master where type='table' and name=?",
-                (t,),
-            ).fetchone()[0]
-            db.execute(ddl)
-            db.execute(f'insert into main."{t}" select * from {src}."{t}"')
-            for (sql,) in db.execute(
-                f"select sql from {src}.sqlite_master where type='index' and tbl_name=? and sql is not null",
-                (t,),
-            ).fetchall():
-                db.execute(sql)
-        else:
-            src = 'native'
-        diff = []
-        for left, right in [('main', 'fixture'), ('fixture', 'main')]:
-            diff.append(
-                db.execute(
-                    f'select count(*) from (select * from {left}."{t}" except select * from {right}."{t}")'
-                ).fetchone()[0]
-            )
-        info = list(db.execute(f'pragma main.table_info("{t}")'))
-        keys = [r[1] for r in info if r[5]]
+    def digest_rows(c):
+        fields = [
+            r
+            for r in c.execute(f'pragma table_info("{t}")')
+            if r[1] not in ('updated_at', 'generated_at')
+        ]
+        columns = ','.join('"' + r[1] + '"' for r in fields)
+        for values in c.execute(f'select {columns} from "{t}"'):
+            normalized = []
+            for col, v in zip(fields, values):
+                if isinstance(v, bytes):
+                    v = {'bytes': hashlib.sha256(v).hexdigest()}
+                elif (
+                    col[2].upper() == 'JSON' or col[1] == 'raw_json'
+                ) and v is not None:
+                    v = json.loads(v)
+                normalized.append(v)
+            yield hashlib.sha256(
+                json.dumps(normalized, sort_keys=True).encode()
+            ).digest()
 
-        def values(schema):
-            idx = [i for i, r in enumerate(info) if r[2].upper() == 'JSON']
-            for row in db.execute(f'select * from {schema}."{t}" order by id'):
-                fields = list(row)
-                for i in idx:
-                    if fields[i] is not None:
-                        fields[i] = json.loads(fields[i])
-                yield fields
-
-        equal = not any(diff) and rows(f, t) == rows(db, t)
-        if not equal and t in ('dango_action', 'dango_level'):
-            equal = list(values('main')) == list(values('fixture'))
-        results[t] = {
-            'source': src,
-            'expected': rows(f, t),
-            'actual': rows(db, t),
-            'delta': diff,
-            'keys': keys,
-            'semantic_equal': equal,
-        }
-db.close()
-with read(tmp) as d:
-    check(d)
-d.close()
-tmp.rename(target)
+    left, right = Counter(digest_rows(a)), Counter(digest_rows(b))
+    results[t] = {
+        'v1': rows(a, t),
+        'v2': rows(b, t),
+        'removed': sum((left - right).values()),
+        'added': sum((right - left).values()),
+        'equal': left == right and cols(a, t) == cols(b, t),
+    }
 mapping = {
     'skillinpetorm': 'skill_in_pet',
     'elementtyperelationorm': 'element_type_relation',
@@ -191,7 +131,6 @@ for t in sorted(names(a) - tables.keys()):
 report = {
     'version': version(a),
     'inputs': refs,
-    'fixture': sha(fixture),
     'v1': sha(one),
     'v2': sha(two),
     'core': core,
@@ -205,37 +144,42 @@ def save(name, lines):
 
 
 lines = [
-    '# 同源构建与扩展回放',
+    '# SeerAPI v2 独立生成差异报告',
     '',
-    f'配置 {version(a)[0]}，补丁 {version(a)[1]}。基础库及回放库完整性、外键检查通过。',
+    f'配置 {version(b)[0]}。73 张扩展表均从原始输入生成，发布库只读用于比较。完整性和外键检查均通过。',
     '',
-    'generated 为同源 v1 生成器输出；fixture 为经校验的同版本发布库回放，不能证明 v2 独立再生成或功能通过。不得发布回放库。',
+    '按字段顺序比较，去除 updated_at / generated_at，JSON 类型按值比较，二进制按 SHA256 比较。减少和增加按整行计算，字段变化会同时计入两列。',
     '',
-    '|基础表|v1|v2|丢失 ID|新增 ID|',
-    '|---|---:|---:|---:|---:|',
-]
-for t, r in core.items():
-    if r.get('missing'):
-        lines.append(f'|{t}|存在|缺表|—|—|')
-    elif r['v1'] != r['v2'] or r.get('lost') or r.get('new'):
-        lines.append(
-            f'|{t}|{r["v1"]}|{r["v2"]}|{len(r["lost"]) if "lost" in r else "—"}|{len(r["new"]) if "new" in r else "—"}|'
-        )
-lines += [
-    '',
-    'native 为 v2 分析器直接生成。多出与缺失按原始整行比较；Dango 的 JSON 数组按值复核，JSON null 与 SQL NULL 在业务比较中均按空值处理，存储差异仍列出。',
-    '',
-    '|扩展表|来源|基准|回放|多出行|缺失行|业务值相同|',
-    '|---|---|---:|---:|---:|---:|---|',
+    '|表名|v1|v2|减少|增加|一致|',
+    '|---|---:|---:|---:|---:|---|',
 ]
 for t, r in results.items():
     lines.append(
-        f'|{t}|{r["source"]}|{r["expected"]}|{r["actual"]}|{r["delta"][0]}|{r["delta"][1]}|{r["semantic_equal"]}|'
+        f'|{t}|{r["v1"]}|{r["v2"]}|{r["removed"]}|{r["added"]}|{"是" if r["equal"] else "否"}|'
     )
-lines.insert(
-    4,
-    'partner_config 为官方伙伴配置重新生成（仅复用构建时间）。所有 fixture 行仅为快照回放。',
-)
+lines += ['', '## 核心表变动', '', '|v1 表|v2 表|v1 行|v2 行|', '|---|---|---:|---:|']
+for t, r in core.items():
+    if r.get('missing') or r['target'] != t or r['v1'] != r['v2']:
+        lines.append(
+            f'|{t}|{r.get("target", "已移除")}|{rows(a, t)}|{r.get("v2", "—")}|'
+        )
+lines += ['', '## 资源和周更新核对', '', '|指标|v1|v2|', '|---|---:|---:|']
+for label, sql in [
+    ('主图可用', 'select sum(icon_png_available) from soulmark_icon'),
+    ('Flash 备用图', 'select count(flash_icon_png) from soulmark_icon'),
+    ('Unity 图', 'select count(unity_icon_png) from soulmark_icon'),
+    ('可用资源', 'select sum(available) from render_asset_manifest'),
+    ('皮肤更新', 'select count(*) from new_content_item where category="pet_skin"'),
+]:
+    lines.append(
+        f'|{label}|{a.execute(sql).fetchone()[0]}|{b.execute(sql).fetchone()[0]}|'
+    )
+lines += [
+    '',
+    '## 使用边界',
+    '',
+    '新增索引以同版本生成器重算两份源配置，不继承旧发布库本周累计的转换差异。资源及发布元数据按本次构建重建。未通过全部运行时验证前禁止替换生产库。',
+]
 save('diff', lines)
 (out / 'diff.json').write_text(
     json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8'
