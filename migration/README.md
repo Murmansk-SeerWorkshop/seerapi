@@ -26,3 +26,17 @@ uv pip install -r migration/requirements.txt
 ```
 
 diff.md、diff.json 对比扩展数据和核心表，IronsBot.md 离线运行发布校验及 SQL 探针。报告不能证明线上兼容，禁止直接替换生产库。
+
+## Flash 完整构建和字段验收
+
+同级需准备 seer-unity-assets.git 裸仓库供 Git 对象只读查询。安装 Java 21，解压 FFDec 26.2.1（ZIP SHA256 0333b56998a55bd83f4e0deb678a811fcdc45607582b4f5dd438309c8c3ad5ce），将 SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR 指向 ffdec.jar 后运行上述 build.py。使用新目录隔离 SWF 和渲染产物；批量进程异常时可在同一目录重试 render_flash.py。仅使用官方 SWF，旧库不参与渲染。
+
+已完成 Unity 构建时可单独运行：
+```powershell
+.venv/Scripts/python migration/fetch_flash.py ../new-run
+.venv/Scripts/python migration/render_flash.py ../new-run
+.venv/Scripts/python migration/report.py ../new-run D:/reference/seerapi-data.sqlite ../IronsBot
+.venv/Scripts/python migration/fields.py ../new-run D:/reference/seerapi-data.sqlite
+```
+
+fields.md 和差异图仅用于验收。立绘证明绑定 v2 校验代码和当前资源，不复用 v1 缓存键。

@@ -109,6 +109,17 @@ def resolve(raw, c, base, version):
         entries,
         {
             'portrait_mapping_sha256': mapping_hash,
+            'portrait_tree_proofs_v1': json.dumps(
+                {
+                    str(r['display_id']): hashlib.sha256(
+                        Path(__file__).read_bytes()
+                        + data
+                        + json.dumps(r, sort_keys=True).encode()
+                    ).hexdigest()
+                    for r in rules
+                },
+                sort_keys=True,
+            ),
             'render_asset_fallback_urls': json.dumps(
                 {
                     'pet_body': {

@@ -104,6 +104,15 @@ with sqlite3.connect(current) as c:
     by_key = {(r.asset_kind, r.asset_key): r for r in (*manifest.entries, *extra)}
     entries = tuple(by_key.values())
     replace_render_asset_manifest_table(c, entries, updated_at=time.time())
+    from engine.official_art import build_art
+    from art_refs import references
+
+    manifest.metadata['official_art_v1'] = build_art(
+        entries,
+        meta['effect_icon_unity_package_version'],
+        out / 'raw/DefaultPackage',
+        verified_pixels=references(entries, out / 'raw'),
+    )
     manifest.metadata.update(portrait_meta)
     manifest.metadata.update(json.loads((out / 'raw/timing.json').read_bytes()))
     manifest.metadata.update(

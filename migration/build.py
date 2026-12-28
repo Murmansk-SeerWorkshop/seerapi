@@ -15,9 +15,16 @@ def run(name, *args):
     )
 
 
+import os
+
+renderer = os.environ.pop('SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR', None)
 run('prepare', out, sys.argv[2])
 run('prepare', prior, sys.argv[3], '--baseline')
 for directory in [prior, out]:
     run('fetch_inputs', directory)
     run('enrich', directory, *(['--baseline'] if directory == prior else []))
 run('seal', out, prior)
+if renderer:
+    os.environ['SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR'] = renderer
+    run('fetch_flash', out)
+    run('render_flash', out)
