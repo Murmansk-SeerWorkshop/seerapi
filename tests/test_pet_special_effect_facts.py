@@ -824,9 +824,9 @@ def test_publishes_partner_upgrade_soulmark_display_kind() -> None:
                 id, desc, analyze_desc, desc_formatting_adjustment, intensified,
                 is_adv, intensified_to_id
             )
-        VALUES (?, ?, NULL, NULL, 0, 0, NULL)
+        VALUES (?, ?, NULL, NULL, 0, 0, ?)
         """,
-        [(10, '基础魂印'), (20, '强化魂印')],
+        [(10, '基础魂印', 20), (20, '强化魂印', None)],
     )
     connection.executemany(
         'INSERT INTO petsoulmarklink (pet_id, soulmark_id) VALUES (7000, ?)',
