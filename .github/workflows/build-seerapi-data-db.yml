@@ -370,7 +370,7 @@ jobs:
 
       - name: Install Flash cache reader dependencies
         if: steps.source_check.outputs.skip != 'true'
-        run: python -m pip install -e packages/seerapi-models -e packages/solaris UnityPy Pillow
+        run: python -m pip install -e packages/seerapi-models -e packages/solaris UnityPy==1.25.4 Pillow
 
       - name: Restore previously published icon PNGs
         if: steps.source_check.outputs.skip != 'true'
@@ -452,7 +452,7 @@ jobs:
           python -m pip install
           -e packages/seerapi-models
           -e packages/solaris
-          UnityPy Pillow pytest
+          UnityPy==1.25.4 Pillow pytest
 
       - name: Verify effect artwork references before building the release
         run: python -m pytest -q tests/test_pet_effect_reference_artwork.py tests/test_pet_effect_branch_artwork.py
@@ -573,7 +573,7 @@ jobs:
           python -m pip install
           -e packages/seerapi-models
           -e packages/solaris
-          UnityPy Pillow
+          UnityPy==1.25.4 Pillow
 
       - name: Download official ConfigPackage cache
         uses: actions/download-artifact@v4
