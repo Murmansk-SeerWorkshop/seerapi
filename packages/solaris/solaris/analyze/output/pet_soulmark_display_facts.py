@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
 from dataclasses import dataclass
-from difflib import SequenceMatcher
 import json
-import re
 import sqlite3
 
 
@@ -45,10 +42,6 @@ class SoulmarkDisplaySource:
     intensified: bool
     is_adv: bool
     intensified_to_id: int | None
-    description: str
-
-
-_PARTNER_UPGRADE_MIN_SIMILARITY = 0.8
 
 
 # The legacy runtime branch for pet 2500 represented an official visible
@@ -79,18 +72,13 @@ def replace_pet_soulmark_display_facts(
     for row in connection.execute(
         """
         SELECT link.pet_id, soulmark.id, soulmark.intensified, soulmark.is_adv,
-               soulmark.intensified_to_id, soulmark.desc, soulmark.analyze_desc,
-               soulmark.desc_formatting_adjustment
+               soulmark.intensified_to_id
         FROM petsoulmarklink AS link
         JOIN soulmark ON soulmark.id = link.soulmark_id
         ORDER BY link.pet_id, soulmark.id
         """
     ):
-        pet_id, soulmark_id, intensified, is_adv, intensified_to_id, *descriptions = row
-        description = next(
-            (str(value) for value in descriptions if value is not None and str(value)),
-            '',
-        )
+        pet_id, soulmark_id, intensified, is_adv, intensified_to_id = row
         rows_by_pet[int(pet_id)].append(
             SoulmarkDisplaySource(
                 id=int(soulmark_id),
@@ -99,13 +87,12 @@ def replace_pet_soulmark_display_facts(
                 intensified_to_id=(
                     int(intensified_to_id) if intensified_to_id is not None else None
                 ),
-                description=description,
             )
         )
 
     display_rows = _display_rows(
         rows_by_pet,
-        _partner_upgraded_ids(connection, rows_by_pet),
+        _partner_pet_ids(connection),
         now,
     )
     connection.executescript(
@@ -193,7 +180,7 @@ def replace_pet_soulmark_display_facts(
 
 def _display_rows(
     rows_by_pet: dict[int, list[SoulmarkDisplaySource]],
-    partner_upgraded_ids_by_pet: dict[int, frozenset[int]],
+    partner_pet_ids: frozenset[int],
     now: float,
 ) -> list[tuple[int, int, int, int, str, float]]:
     candidate_rows: list[tuple[int, int, int, str]] = []
@@ -203,7 +190,9 @@ def _display_rows(
             for soulmark in soulmarks
             if (child := soulmark.intensified_to_id) is not None
         }
-        partner_upgraded_ids = partner_upgraded_ids_by_pet.get(pet_id, frozenset())
+        partner_upgraded_ids = (
+            frozenset(parent_by_child) if pet_id in partner_pet_ids else frozenset()
+        )
         for soulmark in sorted(soulmarks, key=lambda value: value.id):
             root_id = soulmark.id
             seen: set[int] = set()
@@ -234,77 +223,14 @@ def _display_rows(
     return result
 
 
-def _partner_upgraded_ids(
-    connection: sqlite3.Connection,
-    rows_by_pet: dict[int, list[SoulmarkDisplaySource]],
-) -> dict[int, frozenset[int]]:
+def _partner_pet_ids(connection: sqlite3.Connection) -> frozenset[int]:
+    # Partner descriptions identify a pet, not an individual soulmark.
     if not _table_exists(connection, 'pet_partner_upgrade'):
-        return {}
-    descriptions = connection.execute(
-        """
-        SELECT pet_id, before_description, after_description
-        FROM pet_partner_upgrade
-        ORDER BY pet_id
-        """
+        return frozenset()
+    return frozenset(
+        int(row[0])
+        for row in connection.execute('SELECT pet_id FROM pet_partner_upgrade')
     )
-    result: dict[int, frozenset[int]] = {}
-    for pet_id, before, after in descriptions:
-        if resolved := _resolve_partner_upgrade(
-            rows_by_pet.get(int(pet_id), ()),
-            str(before or ''),
-            str(after or ''),
-        ):
-            result[int(pet_id)] = frozenset((resolved,))
-    return result
-
-
-def _resolve_partner_upgrade(
-    soulmarks: Sequence[SoulmarkDisplaySource],
-    before_description: str,
-    after_description: str,
-) -> int | None:
-    if not soulmarks:
-        return None
-    linked_ids = {
-        soulmark.intensified_to_id
-        for soulmark in soulmarks
-        if soulmark.intensified_to_id is not None
-    }
-    if linked_ids:
-        return min(linked_ids)
-    after = _normalize_description(after_description)
-    before = _normalize_description(before_description)
-    if not after:
-        return None
-    candidates = [
-        (
-            SequenceMatcher(
-                None, _normalize_description(soulmark.description), after
-            ).ratio(),
-            SequenceMatcher(
-                None, _normalize_description(soulmark.description), before
-            ).ratio(),
-            soulmark.id,
-        )
-        for soulmark in soulmarks
-    ]
-    after_score, _before_score, after_id = max(
-        candidates,
-        key=lambda value: (value[0] - value[1], value[0]),
-    )
-    if after_score < _PARTNER_UPGRADE_MIN_SIMILARITY:
-        return None
-    _after_score, before_score, before_id = max(
-        candidates,
-        key=lambda value: (value[1] - value[0], value[1]),
-    )
-    if (
-        before_score >= _PARTNER_UPGRADE_MIN_SIMILARITY
-        and before_id != after_id
-        and before_id > after_id
-    ):
-        return before_id
-    return after_id
 
 
 def _display_kind(
@@ -318,10 +244,6 @@ def _display_kind(
     if soulmark.id in partner_upgraded_ids:
         return 'partner_upgrade'
     return 'base'
-
-
-def _normalize_description(value: str) -> str:
-    return re.sub(r'[\W_]+', '', re.sub(r'<[^>]+>', '', value)).casefold()
 
 
 def _table_exists(connection: sqlite3.Connection, table_name: str) -> bool:

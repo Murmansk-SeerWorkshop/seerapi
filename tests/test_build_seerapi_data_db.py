@@ -3543,7 +3543,7 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
             );
             INSERT INTO soulmark VALUES (1, 0, 0, NULL, 'base', NULL, NULL);
             INSERT INTO petsoulmarklink VALUES (1000, 1);
-            INSERT INTO soulmark VALUES (10, 0, 0, NULL, '强化前魂印', NULL, NULL),
+            INSERT INTO soulmark VALUES (10, 0, 0, 20, '强化前魂印', NULL, NULL),
                 (20, 0, 0, NULL, '强化后魂印', NULL, NULL);
             INSERT INTO petsoulmarklink VALUES (4329, 10), (4329, 20);
             CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT, desc TEXT);
