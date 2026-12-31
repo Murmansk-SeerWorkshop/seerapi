@@ -1,0 +1,68 @@
+name: Refresh mount fallback images
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: generated-mount-images
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Read the verified current database
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install -e packages/seerapi-models -e packages/solaris Pillow
+          python scripts/release_current_state.py download seerapi-data.sqlite
+          test -s seerapi-data.sqlite
+
+      - uses: actions/checkout@v4
+        with:
+          ref: generated-render-assets
+          path: generated
+      - name: Plan missing mount images
+        id: plan
+        run: |
+          python scripts/render_flash_mount_images.py --database seerapi-data.sqlite \
+            --output-dir generated/mount --github-output "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-ffdec
+        if: steps.plan.outputs.needs_render == 'true'
+      - name: Render missing fallbacks
+        env:
+          SEERAPI_DATA_FLASH_MOUNT_RENDER_FFDEC_JAR: /opt/ffdec/ffdec.jar
+        run: |
+          python scripts/render_flash_mount_images.py --database seerapi-data.sqlite \
+            --output-dir generated/mount --pending-output pending-mounts.txt
+      - name: Publish only mount changes
+        working-directory: generated
+        run: |
+          set -euo pipefail
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add -A -- mount
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(assets): refresh mount fallbacks from verified SeerAPI data"
+            git push origin HEAD:generated-render-assets
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pending-mounts
+          path: pending-mounts.txt
+          retention-days: 14

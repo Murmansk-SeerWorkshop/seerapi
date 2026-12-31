@@ -14,16 +14,7 @@ from typing import Any
 class ReleaseMetadataContext:
     upstream_seerapi_url: str
     config_package_base_url: str
-    effect_icon_asset_base_url: str
-    effect_icon_asset_suffix: str
-    effect_icon_prefer_flash: bool
-    effect_icon_unity_png_enabled: bool
-    default_package_base_url: str
-    effect_icon_png_render_enabled: bool
-    effect_icon_png_java_command: str
-    effect_icon_png_ffdec_jar: str
-    effect_icon_png_cache_version: str
-    effect_icon_png_render_zoom: int
+    default_package_version: str
     item_exchange_source_urls: tuple[str, ...]
     effect_description_url: str
     special_effect_status_url: str
@@ -38,10 +29,6 @@ def build_release_metadata(
     context: ReleaseMetadataContext,
     built_at: float,
     config_data: Any,
-    effect_icon_resolution: Any,
-    effect_icon_asset_checks: Mapping[int, Any],
-    effect_icon_png_renders: Mapping[int, Any],
-    effect_icon_render_issue_count: int,
     render_manifest_metadata: Mapping[str, str],
     skin_image_resolutions: Sequence[Any],
     item_exchange_prices: Sequence[Any],
@@ -52,7 +39,6 @@ def build_release_metadata(
     pet_partner_data: Any,
     soulmark_icon_count: int,
     autocard_data: Any,
-    weekly_preview_probe: Mapping[str, str],
 ) -> dict[str, str]:
     """Build the stable public metadata contract from completed release facts."""
     return {
@@ -61,78 +47,7 @@ def build_release_metadata(
         'config_package_base_url': context.config_package_base_url,
         'config_package_version': config_data.version,
         'config_bundle_url': config_data.bundle_url,
-        'effect_icon_asset_base_url': context.effect_icon_asset_base_url,
-        'effect_icon_asset_suffix': context.effect_icon_asset_suffix,
-        'effect_icon_prefer_flash': str(int(context.effect_icon_prefer_flash)),
-        'effect_icon_primary_source': effect_icon_resolution.preferred_source,
-        'effect_icon_unity_png_enabled': str(
-            int(context.effect_icon_unity_png_enabled)
-        ),
-        'effect_icon_unity_package_base_url': context.default_package_base_url,
-        'effect_icon_unity_package_version': effect_icon_resolution.unity_package_version,
-        'effect_icon_unity_manifest_icon_count': str(
-            effect_icon_resolution.unity_manifest_icon_count
-        ),
-        'effect_icon_unity_png_available_count': str(
-            effect_icon_resolution.unity_png_available_count
-        ),
-        'effect_icon_unity_png_missing_count': str(
-            len(effect_icon_resolution.unity_missing_icon_ids)
-        ),
-        'effect_icon_unity_png_missing_ids': ','.join(
-            str(icon_id) for icon_id in effect_icon_resolution.unity_missing_icon_ids
-        ),
-        'effect_icon_flash_png_available_count': str(
-            effect_icon_resolution.flash_png_available_count
-        ),
-        'effect_icon_flash_not_found_ids': ','.join(
-            map(str, effect_icon_resolution.flash_not_found)
-        ),
-        'effect_icon_flash_png_missing_count': str(
-            len(effect_icon_resolution.flash_missing_icon_ids)
-        ),
-        'effect_icon_flash_png_missing_ids': ','.join(
-            str(icon_id) for icon_id in effect_icon_resolution.flash_missing_icon_ids
-        ),
-        'effect_icon_unity_fallback_icon_count': str(
-            effect_icon_resolution.unity_fallback_icon_count
-        ),
-        'effect_icon_swf_fallback_icon_count': str(
-            effect_icon_resolution.swf_fallback_icon_count
-        ),
-        'effect_icon_swf_fallback_icon_ids': ','.join(
-            str(icon_id) for icon_id in effect_icon_resolution.unity_missing_icon_ids
-        ),
-        'effect_icon_asset_checked_count': str(len(effect_icon_asset_checks)),
-        'effect_icon_asset_available_count': str(
-            sum(1 for check in effect_icon_asset_checks.values() if check.available)
-        ),
-        'effect_icon_asset_missing_count': str(
-            sum(1 for check in effect_icon_asset_checks.values() if not check.available)
-        ),
-        'effect_icon_png_render_enabled': str(
-            int(context.effect_icon_png_render_enabled)
-        ),
-        'effect_icon_png_renderer': 'ffdec-swf+unity-defaultpackage-png',
-        'effect_icon_png_resolution_order': (
-            'ffdec-swf,unity-defaultpackage-png'
-            if context.effect_icon_prefer_flash
-            else 'unity-defaultpackage-png,ffdec-swf'
-        ),
-        'effect_icon_png_render_java_command': context.effect_icon_png_java_command,
-        'effect_icon_png_render_ffdec_jar': context.effect_icon_png_ffdec_jar,
-        'effect_icon_png_cache_version': context.effect_icon_png_cache_version,
-        'effect_icon_png_render_zoom': str(context.effect_icon_png_render_zoom),
-        'effect_icon_png_render_checked_count': str(len(effect_icon_png_renders)),
-        'effect_icon_png_render_available_count': str(
-            sum(1 for render in effect_icon_png_renders.values() if render.available)
-        ),
-        'effect_icon_png_render_missing_count': str(
-            sum(
-                1 for render in effect_icon_png_renders.values() if not render.available
-            )
-        ),
-        'effect_icon_png_render_issue_row_count': str(effect_icon_render_issue_count),
+        'default_package_version': context.default_package_version,
         **render_manifest_metadata,
         'pet_effect_association_contract': '3',
         'mintmark_quality_count': str(len(config_data.mintmark_quality)),
@@ -164,7 +79,6 @@ def build_release_metadata(
         'special_effect_status_source_url': context.special_effect_status_url,
         'pet_special_effect_count': str(special_effect_facts.facts),
         'pet_special_effect_source_count': str(special_effect_facts.sources),
-        'pet_special_effect_issue_count': str(special_effect_facts.issues),
         'pet_soulmark_display_count': str(soulmark_display.display_rows),
         'pet_soulmark_display_addition_count': str(soulmark_display.addition_rows),
         'pet_partner_group_count': str(len(pet_partner_data.groups)),
@@ -185,7 +99,6 @@ def build_release_metadata(
             separators=(',', ':'),
         ),
         'weekly_preview_source_url': context.weekly_preview_source_url,
-        **weekly_preview_probe,
     }
 
 
@@ -201,6 +114,12 @@ def replace_release_metadata(
             value TEXT NOT NULL
         )
         """
+    )
+    conn.execute(
+        """DELETE FROM seerapi_metadata WHERE key GLOB 'effect_icon_*'
+           OR key IN ('pet_special_effect_issue_count', 'weekly_preview_status',
+                      'weekly_preview_content_type', 'weekly_preview_content_length',
+                      'weekly_preview_probe_error')"""
     )
     conn.executemany(
         """

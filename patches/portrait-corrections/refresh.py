@@ -374,7 +374,7 @@ def check_baseline(database: Path, manifest: Path, config_commit: str) -> None:
         package('DefaultPackage', reference['DefaultPackage'])
     )
     current = parse_package_manifest(
-        package('DefaultPackage', metadata['effect_icon_unity_package_version'])
+        package('DefaultPackage', metadata['default_package_version'])
     )
     for asset in GEOMETRY:
         require(

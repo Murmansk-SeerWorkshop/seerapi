@@ -108,10 +108,14 @@ def _create_release(path: Path, *, omit: str | None = None) -> None:
     SQLModel.metadata.create_all(engine)
     engine.dispose()
     with sqlite3.connect(path) as connection:
+        from scripts.release_soulmark_icon_tables import replace_soulmark_icon_tables
+
+        connection.execute('DROP TABLE IF EXISTS pet_special_effect_issue')
+        replace_soulmark_icon_tables(connection, soulmark_icons=[], now=0)
         for table in sorted(GENERATED_RELEASE_TABLES):
             if (
                 table == omit
-                or table == 'seerapi_metadata'
+                or table in {'seerapi_metadata', 'soulmark_icon'}
                 or table in SQLModel.metadata.tables
             ):
                 continue
@@ -147,6 +151,27 @@ def test_final_release_contract_publishes_complete_table_manifest(
         expected_fingerprint = schema_fingerprint(connection, tables)
     assert tuple(json.loads(metadata[SCHEMA_TABLES_KEY])) == tables
     assert metadata[SCHEMA_FINGERPRINT_KEY] == expected_fingerprint
+
+
+@pytest.mark.parametrize(
+    'table', ['pet_special_effect_issue', 'soulmark_icon_render_issue']
+)
+def test_release_rejects_build_diagnostics(tmp_path, table):
+    database = tmp_path / 'release.sqlite'
+    _create_release(database)
+    with sqlite3.connect(database) as conn:
+        conn.execute(f'CREATE TABLE {table}(id)')
+    with pytest.raises(ValueError, match='build diagnostics'):
+        finalize_release_contract(database)
+
+
+def test_release_rejects_embedded_icons(tmp_path):
+    database = tmp_path / 'release.sqlite'
+    _create_release(database)
+    with sqlite3.connect(database) as conn:
+        conn.execute('ALTER TABLE soulmark_icon ADD COLUMN icon_png BLOB')
+    with pytest.raises(ValueError, match='soulmark_icon columns'):
+        finalize_release_contract(database)
 
 
 def test_final_release_contract_rejects_missing_required_table(tmp_path: Path) -> None:

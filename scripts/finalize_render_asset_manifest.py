@@ -102,21 +102,14 @@ def finalize_manifest(
         )
         snapshots = {
             "default": _published_default_snapshot(connection, metadata),
-            "mount": _generated_snapshot(
+        }
+        if mount_revision:
+            snapshots["mount"] = _generated_snapshot(
                 mount_directory,
                 repository=mount_repository,
                 revision=mount_revision,
-            ),
-        }
-        release_revision = metadata["config_package_version"]
-        icon_source_version = metadata["effect_icon_png_cache_version"]
-        icon_pngs = {
-            int(icon_id): bytes(png_data)
-            for icon_id, png_data in connection.execute(
-                "SELECT DISTINCT icon_id, icon_png FROM soulmark_icon "
-                "WHERE icon_png_available = 1 AND icon_png IS NOT NULL"
             )
-        }
+        release_revision = metadata["config_package_version"]
         remote = collect_remote_asset_manifest(
             connection,
             snapshots,
@@ -125,10 +118,7 @@ def finalize_manifest(
         )
         manifest = build_render_asset_manifest(
             remote,
-            icon_pngs,
             snapshots,
-            release_revision=release_revision,
-            effect_icon_source_version=icon_source_version,
             config=builder.RENDER_ASSET_MANIFEST_CONFIG,
         )
         replace_render_asset_manifest_table(
@@ -140,7 +130,7 @@ def finalize_manifest(
             from .official_art import build_art
         else:
             from official_art import build_art
-        art = build_art(manifest.entries, metadata.get('effect_icon_unity_package_version', ''))
+        art = build_art(manifest.entries, metadata.get('default_package_version', ''))
         connection.executemany(
             "INSERT INTO seerapi_metadata (key, value) VALUES (?, ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",

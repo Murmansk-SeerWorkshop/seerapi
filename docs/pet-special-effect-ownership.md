@@ -25,8 +25,11 @@ official identity or exact description evidence to choose between candidates.
 Plain text cannot create a fact or assert skill-level provenance, even when a
 pet's ownership is independently established. Global reverse skill-name
 references have the same restriction.
-Rejected candidates go to `pet_special_effect_issue`; source text and base business
-tables remain unchanged. Named statuses and icons enrich verified facts only.
+Rejected candidates go to the build-only `pet_special_effect_issue` table.
+The release exports its rows to `release-diagnostics/pet_special_effect_issue.jsonl`
+in CI and drops the table. Source text and base business tables remain unchanged.
+Named statuses and icons enrich verified facts only. See the
+[SQLite and artwork contract](sqlite-artwork.md).
 One-hop glossary expansion starts from verified roots, retaining the existing
 shared-child, cycle and deduplication contract.
 

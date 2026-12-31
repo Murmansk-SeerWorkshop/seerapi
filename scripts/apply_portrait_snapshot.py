@@ -498,7 +498,7 @@ def apply_snapshot(
             from official_art import build_art
         art = build_art(
             entries,
-            metadata.get('effect_icon_unity_package_version', ''),
+            metadata.get('default_package_version', ''),
             verified_pixels=verified_pixels,
         )
         if verified_pixels is not None:

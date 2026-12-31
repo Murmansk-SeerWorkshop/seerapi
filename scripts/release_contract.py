@@ -64,7 +64,6 @@ GENERATED_RELEASE_TABLES = frozenset(
         'skin_store_price',
         'skin_ticket_rule',
         'soulmark_icon',
-        'soulmark_icon_render_issue',
         'special_effect_status',
         'special_effect_status_variant',
         'pet_effect_panel',
@@ -80,7 +79,9 @@ GENERATED_RELEASE_TABLES = frozenset(
 def required_release_tables() -> frozenset[str]:
     """Return the complete producer-owned schema required by the current runtime feed."""
 
-    return frozenset(SQLModel.metadata.tables) | GENERATED_RELEASE_TABLES
+    return (
+        frozenset(SQLModel.metadata.tables) - {'pet_special_effect_issue'}
+    ) | GENERATED_RELEASE_TABLES
 
 
 def schema_fingerprint(
@@ -113,6 +114,8 @@ def finalize_release_contract(database: Path) -> tuple[str, ...]:
     if not database.is_file():
         raise FileNotFoundError(database)
     with sqlite3.connect(database) as connection:
+        # Reclaim the upstream and build-only tables before hashing the release.
+        connection.execute('VACUUM')
         integrity = connection.execute('PRAGMA integrity_check').fetchone()
         if integrity != ('ok',):
             raise ValueError(f'SQLite integrity check failed: {integrity!r}')
@@ -132,6 +135,23 @@ def finalize_release_contract(database: Path) -> tuple[str, ...]:
             raise ValueError(
                 f'release is missing required tables: {", ".join(missing)}'
             )
+        diagnostics = {'pet_special_effect_issue', 'soulmark_icon_render_issue'} & set(
+            tables
+        )
+        if diagnostics:
+            raise ValueError(f'build diagnostics in release: {sorted(diagnostics)}')
+        columns = tuple(
+            row[1] for row in connection.execute('PRAGMA table_info(soulmark_icon)')
+        )
+        if columns != (
+            'soulmark_id',
+            'pet_id',
+            'effect_id',
+            'icon_id',
+            'source',
+            'updated_at',
+        ):
+            raise ValueError(f'invalid soulmark_icon columns: {columns}')
         effect_columns = {
             r[1] for r in connection.execute('PRAGMA table_info(pet_special_effect)')
         }

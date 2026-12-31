@@ -33,15 +33,12 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - "scripts/check_api_data_publication.py"
-      - "scripts/effect_icon_*.py"
-      - "scripts/render_flash_mount_images.py"
       - "scripts/finalize_render_asset_manifest.py"
       - "scripts/apply_portrait_snapshot.py"
       - "scripts/verify_portrait_snapshot.py"
       - "scripts/verify_portrait_fallbacks.py"
       - "scripts/render_asset_manifest_build.py"
       - "scripts/render_asset_repository.py"
-      - ".github/actions/setup-ffdec/action.yml"
       - ".github/workflows/build-seerapi-data-db.yml"
   schedule:
     - cron: "5,35 * * * *"
@@ -53,9 +50,9 @@ on:
         description: "Force rebuild even when api-data release is unchanged"
         required: false
         default: false
-      full_effect_icon_refresh:
+      full_portrait_refresh:
         type: boolean
-        description: "Verify every effect icon source before rebuilding the cache"
+        description: "Recheck all portrait references"
         required: false
         default: false
       rebuild_weekly_index:
@@ -73,7 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       skip: ${{ steps.source_check.outputs.skip }}
-      full_effect_icon_refresh: ${{ steps.source_check.outputs.full_effect_icon_refresh }}
+      full_portrait_refresh: ${{ steps.source_check.outputs.full_portrait_refresh }}
       blocked: ${{ steps.source_check.outputs.blocked }}
       config_source: ${{ steps.source_check.outputs.config_source }}
       published_source: ${{ steps.source_check.outputs.published_source }}
@@ -158,12 +155,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && (inputs.force == true || inputs.rebuild_weekly_index == true) }}
-          FULL_EFFECT_ICON_REFRESH: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 18 * * 5') || (github.event_name == 'workflow_dispatch' && inputs.full_effect_icon_refresh == true) }}
+          FULL_PORTRAIT_REFRESH: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 18 * * 5') || (github.event_name == 'workflow_dispatch' && inputs.full_portrait_refresh == true) }}
           DISPATCHED_API_DATA_SHA: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha256 || '' }}
           DISPATCHED_SOURCE_COMMIT: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.source_commit || '' }}
           CONFIG_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/ConfigPackage/
           DEFAULT_PACKAGE_BASE_URL: https://newseer.61.com/Assets/StandaloneWindows64/DefaultPackage/
-          FLASH_MOUNT_ASSET_BASE_URL: https://seer.61.com/resource/item/cloth/swf
           MODEL_VERSION: ${{ steps.portrait_ref.outputs.model_version }}
           PORTRAIT_REVISION: ${{ steps.portrait_ref.outputs.revision }}
         run: |
@@ -174,6 +170,10 @@ jobs:
           if [ "${generator_fingerprint}" != "${previous_generator_fingerprint}" ]; then
             FORCE=true
             echo "Database generator changed; rebuild required."
+          fi
+          mount_revision="$(git ls-remote origin refs/heads/generated-render-assets | cut -f1 || true)"
+          if [[ "$mount_revision" =~ ^[0-9a-f]{40}$ ]] && [ "$mount_revision" != "$(cat .build-state/mount-revision 2>/dev/null || true)" ]; then
+            FORCE=true
           fi
           if [ "$MODEL_VERSION" != "$(cat .build-state/portrait-model-version 2>/dev/null || true)" ] || [ "${PORTRAIT_REVISION}" != "$(cat .build-state/portrait-revision 2>/dev/null || true)" ]; then
             FORCE=true
@@ -294,24 +294,6 @@ jobs:
             echo "Previous publication has no preview window; checkpoint phase=unavailable (no dates inferred)."
           fi
 
-          flash_mount_retry=false
-          if [ -s .build-state/flash-mount-image-pending-ids ]; then
-            while IFS= read -r mount_id; do
-              if ! [[ "${mount_id}" =~ ^[0-9]+$ ]]; then
-                continue
-              fi
-              status_code="$(
-                curl -L -sS --max-time 15 -o /dev/null -w '%{http_code}' \
-                  "${FLASH_MOUNT_ASSET_BASE_URL}/${mount_id}.swf" || true
-              )"
-              if [ "${status_code}" = "200" ]; then
-                flash_mount_retry=true
-                echo "Flash mount ${mount_id} is now available; rebuilding fallback PNGs."
-                break
-              fi
-            done < .build-state/flash-mount-image-pending-ids
-          fi
-
           echo "expected_api_data_sha=${expected_api_data_sha}" >> "$GITHUB_OUTPUT"
           echo "previous_sha=${previous_sha}" >> "$GITHUB_OUTPUT"
           echo "remote_partner_sha=${remote_partner_sha}" >> "$GITHUB_OUTPUT"
@@ -321,15 +303,14 @@ jobs:
           echo "remote_config_package_manifest_sha=${remote_config_package_manifest_sha}" >> "$GITHUB_OUTPUT"
           echo "remote_default_package_version=${default_package_version}" >> "$GITHUB_OUTPUT"
           echo "previous_config_package_version=${previous_config_package_version}" >> "$GITHUB_OUTPUT"
-          echo "flash_mount_retry=${flash_mount_retry}" >> "$GITHUB_OUTPUT"
 
-          echo "full_effect_icon_refresh=${FULL_EFFECT_ICON_REFRESH}" >> "$GITHUB_OUTPUT"
-          if [ "${FORCE}" != "true" ] && [ "${FULL_EFFECT_ICON_REFRESH}" != "true" ] && [ "${GITHUB_EVENT_NAME}" != "push" ] && [ "${flash_mount_retry}" != "true" ] && [ -n "${previous_sha}" ] && [ -n "${previous_partner_sha}" ] && [ -n "${previous_item_catalog_sha}" ] && [ -n "${previous_special_effect_status_sha}" ] && [ -n "${previous_config_package_version}" ] && [ -n "${previous_config_package_manifest_sha}" ] && [ -n "${previous_default_package_version}" ] && [ -n "${current_preview_cycle_phase}" ] && [ "${current_preview_cycle_phase}" = "${previous_preview_cycle_phase}" ] && [ "${remote_sha}" = "${previous_sha}" ] && [ "${remote_partner_sha}" = "${previous_partner_sha}" ] && [ "${remote_item_catalog_sha}" = "${previous_item_catalog_sha}" ] && [ "${remote_special_effect_status_sha}" = "${previous_special_effect_status_sha}" ] && [ "${config_package_version}" = "${previous_config_package_version}" ] && [ "${remote_config_package_manifest_sha}" = "${previous_config_package_manifest_sha}" ] && [ "${default_package_version}" = "${previous_default_package_version}" ]; then
+          echo "full_portrait_refresh=${FULL_PORTRAIT_REFRESH}" >> "$GITHUB_OUTPUT"
+          if [ "${FORCE}" != "true" ] && [ "${FULL_PORTRAIT_REFRESH}" != "true" ] && [ "${GITHUB_EVENT_NAME}" != "push" ] && [ -n "${previous_sha}" ] && [ -n "${previous_partner_sha}" ] && [ -n "${previous_item_catalog_sha}" ] && [ -n "${previous_special_effect_status_sha}" ] && [ -n "${previous_config_package_version}" ] && [ -n "${previous_config_package_manifest_sha}" ] && [ -n "${previous_default_package_version}" ] && [ -n "${current_preview_cycle_phase}" ] && [ "${current_preview_cycle_phase}" = "${previous_preview_cycle_phase}" ] && [ "${remote_sha}" = "${previous_sha}" ] && [ "${remote_partner_sha}" = "${previous_partner_sha}" ] && [ "${remote_item_catalog_sha}" = "${previous_item_catalog_sha}" ] && [ "${remote_special_effect_status_sha}" = "${previous_special_effect_status_sha}" ] && [ "${config_package_version}" = "${previous_config_package_version}" ] && [ "${remote_config_package_manifest_sha}" = "${previous_config_package_manifest_sha}" ] && [ "${default_package_version}" = "${previous_default_package_version}" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "api-data release, official ConfigPackage manifest, partner contracts, Unity item catalog, special effect statuses, and pending Flash mount availability are unchanged; skipping SeerAPI DB build."
+            echo "api-data release, official ConfigPackage manifest, partner contracts, Unity item catalog, special effect statuses, and DefaultPackage are unchanged; skipping SeerAPI DB build."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
-            echo "Build required: force=${FORCE}, event=${GITHUB_EVENT_NAME}, flash-mount-retry=${flash_mount_retry}, api-data=${remote_sha}/${previous_sha:-none}, config-package-version=${config_package_version}/${previous_config_package_version:-none}, config-package-manifest=${remote_config_package_manifest_sha}/${previous_config_package_manifest_sha:-none}, partner-contracts=${remote_partner_sha}/${previous_partner_sha:-none}, unity-item-catalog=${remote_item_catalog_sha}/${previous_item_catalog_sha:-none}, special-effect-status=${remote_special_effect_status_sha}/${previous_special_effect_status_sha:-none}"
+            echo "Build required: force=${FORCE}, event=${GITHUB_EVENT_NAME}, api-data=${remote_sha}/${previous_sha:-none}, config-package-version=${config_package_version}/${previous_config_package_version:-none}, config-package-manifest=${remote_config_package_manifest_sha}/${previous_config_package_manifest_sha:-none}, partner-contracts=${remote_partner_sha}/${previous_partner_sha:-none}, unity-item-catalog=${remote_item_catalog_sha}/${previous_item_catalog_sha:-none}, special-effect-status=${remote_special_effect_status_sha}/${previous_special_effect_status_sha:-none}"
           fi
 
       - name: Cache official ConfigPackage for build jobs
@@ -368,48 +349,6 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-      - name: Install Flash cache reader dependencies
-        if: steps.source_check.outputs.skip != 'true'
-        run: python -m pip install -e packages/seerapi-models -e packages/solaris UnityPy==1.25.4 Pillow
-
-      - name: Restore previously published icon PNGs
-        if: steps.source_check.outputs.skip != 'true'
-        env:
-          SEERAPI_ICON_INCREMENTAL: ${{ steps.source_check.outputs.full_effect_icon_refresh == 'true' && '0' || '1' }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir -p .cache/effect-icon-png .previous
-          touch .previous/EMPTY .cache/effect-icon-png/EMPTY
-          previous_db=.previous/seerapi-data.sqlite
-          python scripts/release_current_state.py download "${previous_db}"
-          if [ -s "${previous_db}" ]; then
-            python scripts/release_current_state.py verify "${previous_db}"
-            SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR=.cache/effect-icon-png \
-              python scripts/build_seerapi_data_db.py \
-                --seed-effect-icon-cache "${previous_db}"
-          else
-            echo "No previous SeerAPI data release available; rendering the full icon cache."
-          fi
-
-      - name: Share verified previous database with final build
-        if: steps.source_check.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: previous-release
-          path: .previous
-          include-hidden-files: true
-          retention-days: 1
-
-      - name: Share Flash seed with repair workers
-        if: steps.source_check.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: flash-seed
-          path: .cache/effect-icon-png
-          include-hidden-files: true
-          retention-days: 1
-
       - name: Read official preview window from game DLL
         id: preview_cycle
         continue-on-error: true
@@ -422,113 +361,10 @@ jobs:
             --expected-version "${{ steps.source_check.outputs.remote_default_package_version }}" \
             --github-output "$GITHUB_OUTPUT"
 
-  render-effect-icon-cache:
-    needs: plan
-    if: ${{ needs.plan.outputs.skip != 'true' && needs.plan.outputs.defer != 'true' }}
-    runs-on: ubuntu-latest
-    env:
-      PYTHONPATH: packages/solaris
-      SEERAPI_ICON_INCREMENTAL: ${{ needs.plan.outputs.full_effect_icon_refresh == 'true' && '0' || '1' }}
-    # Normal runs seed the last release and only repair missing or invalid
-    # icons. A cold first release may need to render the full icon set.
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.plan.outputs.build_sha }}
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-
-      - name: Install database build dependencies
-        run: >-
-          python -m pip install
-          -e packages/seerapi-models
-          -e packages/solaris
-          UnityPy==1.25.4 Pillow pytest
-
-      - name: Verify effect artwork references before building the release
-        run: python -m pytest -q tests/test_pet_effect_reference_artwork.py tests/test_pet_effect_branch_artwork.py
-
-      - name: Download official ConfigPackage cache
-        uses: actions/download-artifact@v4
-        with:
-          name: official-config-package
-          path: .cache/official-packages
-
-      - name: Restore shared Flash seed
-        uses: actions/download-artifact@v4
-        with:
-          name: flash-seed
-          path: .cache/effect-icon-png
-
-      - name: Plan effect icon PNG repairs
-        id: effect_icon_cache_plan
-        env:
-          SEERAPI_DATA_EFFECT_ICON_PREFER_FLASH: "0"
-          SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR: .cache/effect-icon-png
-          SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR: .cache/official-packages
-        run: |
-          refresh_args=()
-          if [ "${{ needs.plan.outputs.full_effect_icon_refresh }}" = "true" ]; then
-            refresh_args+=(--refresh-effect-icon-cache)
-          fi
-          python scripts/build_seerapi_data_db.py \
-            "${refresh_args[@]}" \
-            --plan-effect-icon-shard ${{ matrix.shard }} \
-            --effect-icon-shard-count 16 \
-            --export-effect-icon-cache-shard .artifacts/effect-icon-cache \
-            --effect-icon-shard-plan-output "$GITHUB_OUTPUT"
-
-      - name: Setup FFDec SWF renderer
-        if: steps.effect_icon_cache_plan.outputs.needs_render == 'true'
-        uses: ./.github/actions/setup-ffdec
-
-      - name: Render missing effect icon PNGs
-        if: steps.effect_icon_cache_plan.outputs.needs_render == 'true'
-        env:
-          SEERAPI_DATA_EFFECT_ICON_PREFER_FLASH: "0"
-          SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR: .cache/effect-icon-png
-          SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR: .cache/official-packages
-          SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_FFDEC_JAR: /opt/ffdec/ffdec.jar
-          # Some older animated soulmark SWFs need about 36 seconds for a
-          # canonical sprite render. Keep two FFDec processes per runner so
-          # their fallback render is not starved by Java process contention.
-          SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_WORKERS: "2"
-          SEERAPI_DATA_EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS: "45"
-          SEERAPI_DATA_EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS: "30"
-        run: |
-          python scripts/build_seerapi_data_db.py \
-            --render-effect-icon-shard ${{ matrix.shard }} \
-            --effect-icon-shard-count 16 \
-            --effect-icon-shard-ids "${{ steps.effect_icon_cache_plan.outputs.shard_icon_ids }}" \
-            --effect-icon-repair-ids "${{ steps.effect_icon_cache_plan.outputs.repair_icon_ids }}" \
-            --export-effect-icon-cache-shard .artifacts/effect-icon-cache
-
-      - name: Ensure effect icon cache artifact exists
-        run: |
-          mkdir -p .artifacts/effect-icon-cache
-          printf 'empty effect icon cache\n' > .artifacts/effect-icon-cache/EMPTY
-
-      - name: Upload rendered icon PNG cache
-        uses: actions/upload-artifact@v4
-        with:
-          name: effect-icon-cache-${{ matrix.shard }}
-          path: .artifacts/effect-icon-cache
-          retention-days: 1
-          if-no-files-found: error
-
   build:
     outputs:
       published: ${{ steps.verify_release.outcome == 'success' }}
-    needs: [plan, render-effect-icon-cache]
+    needs: [plan]
     if: ${{ needs.plan.outputs.skip != 'true' && needs.plan.outputs.defer != 'true' }}
     runs-on: ubuntu-latest
     env:
@@ -573,20 +409,16 @@ jobs:
           python -m pip install
           -e packages/seerapi-models
           -e packages/solaris
-          UnityPy==1.25.4 Pillow
+          UnityPy==1.25.4 Pillow pytest
+
+      - name: Verify effect artwork references before building the release
+        run: python -m pytest -q tests/test_pet_effect_reference_artwork.py tests/test_pet_effect_branch_artwork.py
 
       - name: Download official ConfigPackage cache
         uses: actions/download-artifact@v4
         with:
           name: official-config-package
           path: .cache/official-packages
-
-      - name: Download rendered icon PNG cache
-        uses: actions/download-artifact@v4
-        with:
-          pattern: effect-icon-cache-*
-          path: .cache/effect-icon-png
-          merge-multiple: true
 
       - name: Download and verify api-data database
         env:
@@ -600,32 +432,14 @@ jobs:
             --sha256 "${EXPECTED_API_DATA_SHA}" \
             --output "${RUNNER_TEMP}/api-data.sqlite"
 
-      - name: Restore previous release from plan
-        uses: actions/download-artifact@v4
-        with:
-          name: previous-release
-          path: .previous
-
-      - name: Verify previous release before reusing Unity PNGs
-        run: |
-          if [ -s .previous/seerapi-data.sqlite ]; then
-            python scripts/release_current_state.py verify .previous/seerapi-data.sqlite
-          fi
-
       - name: Build SeerAPI database
         env:
-          SEERAPI_ICON_PREVIOUS_DB: .previous/seerapi-data.sqlite
-          SEERAPI_ICON_INCREMENTAL: ${{ needs.plan.outputs.full_effect_icon_refresh == 'true' && '0' || '1' }}
+          DEFAULT_PACKAGE_VERSION: ${{ needs.plan.outputs.remote_default_package_version }}
           SEERAPI_DATA_UPSTREAM_SEERAPI_PATH: ${{ runner.temp }}/api-data.sqlite
           SEERAPI_DATA_VERIFIED_GAME_DLL_HASH: ${{ needs.plan.outputs.preview_dll_sha256 }}
           SEERAPI_DATA_STATUS_PREDICATES: ${{ needs.plan.outputs.status_predicates }}
-          SEERAPI_DATA_EFFECT_ICON_PREFER_FLASH: "0"
-          SEERAPI_DATA_EFFECT_ICON_PNG_CACHE_DIR: .cache/effect-icon-png
           SEERAPI_DATA_OFFICIAL_PACKAGE_CACHE_DIR: .cache/official-packages
-          # Shard jobs own all Flash rendering. The release build consumes their
-          # immutable cache and fails rather than introducing a second renderer.
-          SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_ENABLED: "0"
-          SEERAPI_DATA_EFFECT_ICON_PNG_REQUIRE_CACHED: "1"
+          SEERAPI_DIAGNOSTICS_DIR: release-diagnostics
         run: python scripts/build_seerapi_data_db.py
 
       - name: Download previous published database
@@ -636,6 +450,8 @@ jobs:
         run: |
           set -euo pipefail
           previous_db=.previous/seerapi-data.sqlite
+          mkdir -p .previous
+          python scripts/release_current_state.py download "${previous_db}"
           if [ -s "${previous_db}" ]; then
             python scripts/release_current_state.py verify "${previous_db}"
             comparison_db="${previous_db}"
@@ -739,75 +555,21 @@ jobs:
           python scripts/build_new_content_index.py "${args[@]}" \
             --github-output "$GITHUB_OUTPUT"
 
-      - name: Prepare generated mount asset workspace
-        id: mount_workspace
+      - name: Read existing mount fallback snapshot
+        id: mount_assets
         run: |
           set -euo pipefail
           assets_dir="${RUNNER_TEMP}/generated-render-assets"
-          if git ls-remote --exit-code --heads origin generated-render-assets >/dev/null 2>&1; then
-            git fetch origin generated-render-assets
-            git worktree add --detach "${assets_dir}" FETCH_HEAD
-            git -C "${assets_dir}" switch -C generated-render-assets
+          mkdir -p "$assets_dir/mount"
+          revision=""
+          if git fetch --depth=1 origin refs/heads/generated-render-assets &&
+             git archive FETCH_HEAD mount | tar -x -C "$assets_dir"; then
+            revision="$(git rev-parse FETCH_HEAD)"
           else
-            git worktree add --detach "${assets_dir}"
-            git -C "${assets_dir}" switch --orphan generated-render-assets
-            git -C "${assets_dir}" rm -rf . || true
-            printf '%s\n' '# Generated SeerAPI render assets' > "${assets_dir}/README.md"
+            echo "::warning::Mount fallback snapshot unavailable; using Unity inventory only."
           fi
-          mkdir -p "${assets_dir}/mount"
-          echo "root=${assets_dir}" >> "$GITHUB_OUTPUT"
-          echo "directory=${assets_dir}/mount" >> "$GITHUB_OUTPUT"
-          echo "pending_file=${RUNNER_TEMP}/flash-mount-image-pending-ids" >> "$GITHUB_OUTPUT"
-
-      - name: Plan Flash mount image repairs
-        id: mount_plan
-        env:
-          PREVIOUS_SEERAPI_DATA_DB: ${{ env.PREVIOUS_SEERAPI_DATA_DB }}
-        run: |
-          set -euo pipefail
-          args=(
-            --database seerapi-data.sqlite
-            --output-dir "${{ steps.mount_workspace.outputs.directory }}"
-            --github-output "$GITHUB_OUTPUT"
-          )
-          if [ -n "${PREVIOUS_SEERAPI_DATA_DB:-}" ] && [ -f "${PREVIOUS_SEERAPI_DATA_DB}" ]; then
-            args+=(--previous "${PREVIOUS_SEERAPI_DATA_DB}")
-          fi
-          python scripts/render_flash_mount_images.py "${args[@]}"
-
-      - name: Setup FFDec SWF renderer
-        if: steps.mount_plan.outputs.needs_render == 'true'
-        uses: ./.github/actions/setup-ffdec
-
-      - name: Render and publish Flash mount images
-        id: mount_assets
-        env:
-          PREVIOUS_SEERAPI_DATA_DB: ${{ env.PREVIOUS_SEERAPI_DATA_DB }}
-          SEERAPI_DATA_FLASH_MOUNT_RENDER_FFDEC_JAR: /opt/ffdec/ffdec.jar
-        run: |
-          set -euo pipefail
-          args=(
-            --database seerapi-data.sqlite
-            --output-dir "${{ steps.mount_workspace.outputs.directory }}"
-            --pending-output "${{ steps.mount_workspace.outputs.pending_file }}"
-          )
-          if [ -n "${PREVIOUS_SEERAPI_DATA_DB:-}" ] && [ -f "${PREVIOUS_SEERAPI_DATA_DB}" ]; then
-            args+=(--previous "${PREVIOUS_SEERAPI_DATA_DB}")
-          fi
-          python scripts/render_flash_mount_images.py "${args[@]}"
-
-          assets_root="${{ steps.mount_workspace.outputs.root }}"
-          git -C "${assets_root}" config user.email "github-actions[bot]@users.noreply.github.com"
-          git -C "${assets_root}" config user.name "github-actions[bot]"
-          git -C "${assets_root}" add README.md mount
-          if ! git -C "${assets_root}" diff --cached --quiet; then
-            git -C "${assets_root}" commit -m "Publish generated mount images"
-          fi
-          git -C "${assets_root}" push origin HEAD:generated-render-assets
-          revision="$(git -C "${assets_root}" rev-parse HEAD)"
-          echo "directory=${{ steps.mount_workspace.outputs.directory }}" >> "$GITHUB_OUTPUT"
-          echo "revision=${revision}" >> "$GITHUB_OUTPUT"
-          echo "FLASH_MOUNT_PENDING_FILE=${{ steps.mount_workspace.outputs.pending_file }}" >> "$GITHUB_ENV"
+          echo "directory=$assets_dir/mount" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
 
       - name: Finalize immutable render asset manifest
         run: |
@@ -847,7 +609,7 @@ jobs:
           work="${RUNNER_TEMP}/corrected-portraits"
           test "$(git -C "$work/assets" rev-parse HEAD)" = "$BASE_REVISION"
           refresh=()
-          if [ "${{ needs.plan.outputs.full_effect_icon_refresh }}" = true ]; then
+          if [ "${{ needs.plan.outputs.full_portrait_refresh }}" = true ]; then
             refresh+=(--full)
           fi
           python scripts/apply_portrait_snapshot.py "${refresh[@]}" \
@@ -965,32 +727,16 @@ jobs:
             gh release delete-asset "${tag}" "seerapi-data-${version}.sqlite.sha256" \
               --repo "${GITHUB_REPOSITORY}" --yes
           done
-      - name: Report unresolved soulmark icons
+      - name: Report unresolved skin images
         run: |
-          python scripts/release_soulmark_icon_tables.py seerapi-data.sqlite
           python - <<'PY'
           import os
           import sqlite3
           from pathlib import Path
 
           database = Path("seerapi-data.sqlite")
-          report_path = Path("effect-icon-render-report.md")
+          report_path = Path("release-diagnostics/skin-images.md")
           with sqlite3.connect(database) as connection:
-              soulmark_rows = connection.execute(
-                  """
-                  SELECT
-                      icon_id,
-                      pet_id,
-                      pet_name,
-                      soulmark_id,
-                      effect_id,
-                      icon_asset_status,
-                      icon_asset_error,
-                      icon_png_error
-                  FROM soulmark_icon_render_issue
-                  ORDER BY icon_id, pet_id, soulmark_id, effect_id
-                  """
-              ).fetchall()
               skin_rows = connection.execute(
                   """
                   SELECT
@@ -1011,51 +757,7 @@ jobs:
           def cell(value: object) -> str:
               return str(value).replace("\n", " ").replace("\r", " ").replace("|", "\\|")[:180]
 
-          lines = ["# 资源解析报告", "", "## 魂印图标", ""]
-          if not soulmark_rows:
-              lines.append("本次所有已验证魂印图标均已生成可用 PNG。")
-          else:
-              lines.extend(
-                  [
-                      f"本次有 {len(soulmark_rows)} 条精灵/魂印映射未生成 PNG。",
-                      "",
-                      "| 图标 | 精灵 | 魂印 | 效果 | 原因 | 详情 |",
-                      "| --- | --- | --- | --- | --- | --- |",
-                  ]
-              )
-              for (
-                  icon_id,
-                  pet_id,
-                  pet_name,
-                  soulmark_id,
-                  effect_id,
-                  asset_status,
-                  asset_error,
-                  png_error,
-              ) in soulmark_rows:
-                  cause = "官方资源不可用" if int(asset_status) != 200 else "FFDec 未生成有效 PNG"
-                  detail = (
-                      asset_error
-                      or (
-                          f"官方返回 HTTP {asset_status}"
-                          if int(asset_status) != 200
-                          else png_error
-                      )
-                      or "未提供错误详情"
-                  )
-                  lines.append(
-                      "| {icon_id} | {pet_name} ({pet_id}) | {soulmark_id} | {effect_id} | {cause} | {detail} |".format(
-                          icon_id=cell(icon_id),
-                          pet_name=cell(pet_name),
-                          pet_id=cell(pet_id),
-                          soulmark_id=cell(soulmark_id),
-                          effect_id=cell(effect_id),
-                          cause=cause,
-                          detail=cell(detail),
-                      )
-                  )
-
-          lines.extend(["", "## 经典皮肤图片", ""])
+          lines = ["# 经典皮肤图片", ""]
           if not skin_rows:
               lines.append("本次所有经典皮肤头像与立绘均已确认或完成可信来源回溯。")
           else:
@@ -1084,6 +786,14 @@ jobs:
           with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
               summary.write(report)
           PY
+
+      - name: Preserve build diagnostics outside the release
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-diagnostics
+          path: release-diagnostics/
+          retention-days: 14
 
       - name: Generate SHA256 checksum
         run: sha256sum seerapi-data.sqlite > seerapi-data.sqlite.sha256
@@ -1162,7 +872,6 @@ jobs:
             portrait-mappings.json
             portrait-assets.json
             patches/portrait-corrections/jiuqing_supplement.json
-            effect-icon-render-report.md
 
       - name: Verify actual published database
         id: verify_release
@@ -1207,7 +916,6 @@ jobs:
             --revision "${portrait_snapshot_ref[0]}" \
             --ref "${portrait_snapshot_ref[1]}" --no-compare-base \
             --json-report "${RUNNER_TEMP}/published-portrait-readback.json"
-          python scripts/release_soulmark_icon_tables.py "$directory/seerapi-data.sqlite"
           python - "$directory/seerapi-data.sqlite" "$directory/portrait-assets.json" <<'PY'
           import json
           import sqlite3
@@ -1255,6 +963,7 @@ jobs:
         run: |
           set -e
           mkdir -p .build-state
+          printf '%s\n' "${{ steps.mount_assets.outputs.revision }}" > .build-state/mount-revision
           printf '%s\n' "${{ needs.plan.outputs.generator_fingerprint }}" > .build-state/generator-fingerprint
           printf '%s\n' "${{ needs.plan.outputs.portrait_revision }}" > .build-state/portrait-revision
           printf '%s\n' "${{ needs.plan.outputs.portrait_model_version }}" > .build-state/portrait-model-version
@@ -1272,7 +981,6 @@ jobs:
           python scripts/preview_cycle_phase.py --checkpoint \
             "${{ needs.plan.outputs.preview_cycle_start }}" \
             "${{ needs.plan.outputs.preview_cycle_end }}" > .build-state/preview-cycle-phase
-          cp "${FLASH_MOUNT_PENDING_FILE}" .build-state/flash-mount-image-pending-ids
 
       - name: Persist verified publication checkpoint
         if: steps.verify_release.outcome == 'success'
@@ -1320,7 +1028,7 @@ jobs:
 
   report:
     if: ${{ always() }}
-    needs: [plan, render-effect-icon-cache, build]
+    needs: [plan, build]
     runs-on: ubuntu-latest
     outputs:
       label: ${{ steps.report.outputs.label }}

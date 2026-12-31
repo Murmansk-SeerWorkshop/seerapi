@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+import json
 import logging
 from pathlib import Path
 import sqlite3
@@ -21,11 +22,6 @@ from solaris.analyze.output.pet_special_effect_facts import (
 if __package__:
     from .autocard_sources import AutocardData
     from .client_effect_sources import replace_client_effect_tables
-    from .effect_icon_build_types import (
-        EffectIconAssetCheck,
-        EffectIconPngRender,
-        SoulmarkIconRenderIssue,
-    )
     from .effect_metadata_sources import EffectDescription, SpecialEffectStatus
     from .item_exchange_sources import ItemExchangePrice
     from .partner_contract_sources import PetPartnerData
@@ -53,11 +49,6 @@ if __package__:
 else:
     from autocard_sources import AutocardData  # type: ignore[import-not-found]
     from client_effect_sources import replace_client_effect_tables
-    from effect_icon_build_types import (  # type: ignore[import-not-found]
-        EffectIconAssetCheck,
-        EffectIconPngRender,
-        SoulmarkIconRenderIssue,
-    )
     from effect_metadata_sources import (  # type: ignore[import-not-found]
         EffectDescription,
         SpecialEffectStatus,
@@ -123,39 +114,26 @@ class ReleasePublicationContext:
     """Narrow adapters and immutable settings needed by publication."""
 
     load_asset_repository_snapshots: Callable[[], Mapping[str, Any]]
-    resolve_effect_icons: Callable[[set[int]], Any]
     render_asset_manifest_config: Any
-    effect_icon_cache_version: str
     metadata_context: Any
     logger: logging.Logger
 
 
-def _collect_soulmark_icon_render_issues(
-    soulmark_icons: list[tuple[int, int, int, int]],
-    asset_checks: Mapping[int, EffectIconAssetCheck],
-    png_renders: Mapping[int, EffectIconPngRender],
-    pet_names: Mapping[int, str],
-) -> list[SoulmarkIconRenderIssue]:
-    """Return every pet/soulmark whose verified icon did not yield a PNG."""
-    issues: list[SoulmarkIconRenderIssue] = []
-    for soulmark_id, pet_id, effect_id, icon_id in soulmark_icons:
-        png_render = png_renders[icon_id]
-        if png_render.available:
-            continue
-        asset_check = asset_checks[icon_id]
-        issues.append(
-            SoulmarkIconRenderIssue(
-                icon_id=icon_id,
-                soulmark_id=soulmark_id,
-                pet_id=pet_id,
-                pet_name=pet_names.get(pet_id, f'未知精灵#{pet_id}'),
-                effect_id=effect_id,
-                icon_asset_status=asset_check.status,
-                icon_asset_error=asset_check.error,
-                icon_png_error=png_render.error,
-            )
-        )
-    return issues
+def _export_diagnostics(
+    conn: sqlite3.Connection, directory: Path, preview: Mapping[str, str]
+) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    rows = conn.execute('SELECT * FROM pet_special_effect_issue ORDER BY rowid')
+    columns = [column[0] for column in rows.description]
+    with (directory / 'pet_special_effect_issue.jsonl').open(
+        'w', encoding='utf-8'
+    ) as output:
+        for row in rows:
+            print(json.dumps(dict(zip(columns, row)), ensure_ascii=False), file=output)
+    (directory / 'weekly_preview_probe.json').write_text(
+        json.dumps(preview, ensure_ascii=False, indent=2), encoding='utf-8'
+    )
+    conn.execute('DROP TABLE pet_special_effect_issue')
 
 
 def publish_release_tables(
@@ -163,6 +141,7 @@ def publish_release_tables(
     *,
     release: ReleasePublicationInput,
     context: ReleasePublicationContext,
+    diagnostics_dir: Path,
 ) -> None:
     """Publish all SeerAPI extension tables from already loaded release facts."""
     now = time.time()
@@ -196,59 +175,27 @@ def publish_release_tables(
         # Client references must precede asset inventory and effect facts.
         if release.config_data.client_effect_data is not None:
             replace_client_effect_tables(conn, release.config_data.client_effect_data)
-        remote_asset_manifest = collect_remote_asset_manifest(
-            conn,
-            asset_repository_snapshots,
-            release_revision=release.config_data.version,
-            config=context.render_asset_manifest_config,
-        )
         soulmark_icons = sorted(
             {
                 (item.soulmark_id, item.pet_id, item.effect_id, item.icon_id)
                 for item in release.config_data.soulmark_icons
             }
         )
-        effect_icon_resolution = context.resolve_effect_icons(
-            {icon_id for _, _, _, icon_id in soulmark_icons}
-        )
-        asset_checks = effect_icon_resolution.asset_checks
-        png_renders = effect_icon_resolution.png_renders
-        render_manifest_build = build_render_asset_manifest(
-            remote_asset_manifest,
-            {
-                icon_id: render.data if render.available else None
-                for icon_id, render in png_renders.items()
-                if icon_id in asset_checks
-            },
-            asset_repository_snapshots,
-            release_revision=release.config_data.version,
-            effect_icon_source_version=context.effect_icon_cache_version,
-            config=context.render_asset_manifest_config,
-        )
-        issue_pet_ids = sorted(
-            {
-                pet_id
-                for _, pet_id, _, icon_id in soulmark_icons
-                if not png_renders[icon_id].available
-            }
-        )
-        pet_names = _load_pet_names(conn, issue_pet_ids)
-        render_issues = _collect_soulmark_icon_render_issues(
-            soulmark_icons,
-            asset_checks,
-            png_renders,
-            pet_names,
-        )
         replace_soulmark_icon_tables(
             conn,
             soulmark_icons=soulmark_icons,
-            flash_pngs=effect_icon_resolution.flash_pngs,
-            unity_pngs=effect_icon_resolution.unity_pngs,
-            flash_lengths=effect_icon_resolution.flash_lengths,
-            asset_checks=asset_checks,
-            png_renders=png_renders,
-            render_issues=render_issues,
             now=now,
+        )
+        remote_asset_manifest = collect_remote_asset_manifest(
+            conn,
+            asset_repository_snapshots,
+            release_revision=release.config_data.version,
+            config=context.render_asset_manifest_config,
+        )
+        render_manifest_build = build_render_asset_manifest(
+            remote_asset_manifest,
+            asset_repository_snapshots,
+            config=context.render_asset_manifest_config,
         )
         replace_render_asset_manifest_table(
             conn,
@@ -273,15 +220,12 @@ def publish_release_tables(
             now=now,
             available_icon_keys=available_sign_buff_keys,
         )
+        _export_diagnostics(conn, diagnostics_dir, release.weekly_preview_probe)
         soulmark_display = replace_pet_soulmark_display_facts(conn, now=now)
         metadata = build_release_metadata(
             context=context.metadata_context,
             built_at=now,
             config_data=release.config_data,
-            effect_icon_resolution=effect_icon_resolution,
-            effect_icon_asset_checks=asset_checks,
-            effect_icon_png_renders=png_renders,
-            effect_icon_render_issue_count=len(render_issues),
             render_manifest_metadata=render_manifest_build.metadata,
             skin_image_resolutions=release.skin_image_resolutions,
             item_exchange_prices=release.item_exchange_prices,
@@ -292,7 +236,6 @@ def publish_release_tables(
             pet_partner_data=release.pet_partner_data,
             soulmark_icon_count=len(soulmark_icons),
             autocard_data=release.autocard_data,
-            weekly_preview_probe=release.weekly_preview_probe,
         )
         if __package__:
             from .official_art import build_art
@@ -300,20 +243,7 @@ def publish_release_tables(
             from official_art import build_art
         metadata['official_art_v1'] = build_art(
             render_manifest_build.entries,
-            metadata.get('effect_icon_unity_package_version', ''),
+            metadata['default_package_version'],
         )
         replace_release_metadata(conn, metadata)
         conn.commit()
-
-
-def _load_pet_names(conn: sqlite3.Connection, pet_ids: list[int]) -> dict[int, str]:
-    if not pet_ids:
-        return {}
-    placeholders = ', '.join('?' for _ in pet_ids)
-    return {
-        int(pet_id): str(name)
-        for pet_id, name in conn.execute(
-            f'SELECT id, name FROM pet WHERE id IN ({placeholders})',
-            pet_ids,
-        )
-    }

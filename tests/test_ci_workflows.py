@@ -80,11 +80,23 @@ def test_data_build_uses_isolated_verified_state_checkpoints() -> None:
     assert 'git push origin main' not in workflow
 
 
-def test_data_build_reuses_the_pinned_ffdec_setup_action() -> None:
+def test_data_build_is_independent_of_icon_generation() -> None:
     workflow = DATA_BUILD_WORKFLOW.read_text(encoding='utf-8')
     action = FFDEC_ACTION.read_text(encoding='utf-8')
 
-    assert workflow.count('uses: ./.github/actions/setup-ffdec') == 2
+    for forbidden in (
+        'setup-ffdec',
+        'effect-icon-cache',
+        'render_flash_mount_images',
+        'SEERAPI_ICON_',
+        'SEERAPI_DATA_EFFECT_ICON_',
+        'soulmark_icon_render_issue',
+        'push origin HEAD:generated-render-assets',
+    ):
+        assert forbidden not in workflow
+    assert 'name: release-diagnostics' in workflow
+    assert 'tests/test_pet_effect_branch_artwork.py' in workflow
+    assert 'scripts/build_new_content_index.py' in workflow
     assert 'actions/setup-java' not in workflow
     assert 'jpexs-decompiler/releases/download' not in workflow
     assert 'default: "26.2.1"' in action
@@ -94,24 +106,19 @@ def test_data_build_reuses_the_pinned_ffdec_setup_action() -> None:
     )
     assert 'uses: actions/cache@v4' in action
     assert 'sha256sum --check' in action
-    plan_position = workflow.index('id: effect_icon_cache_plan')
-    matrix_ffdec_position = workflow.index('uses: ./.github/actions/setup-ffdec')
-    assert plan_position < matrix_ffdec_position
-    assert (
-        workflow.count(
-            "if: steps.effect_icon_cache_plan.outputs.needs_render == 'true'"
-        )
-        == 2
+
+
+def test_mount_refresh_retries_outside_the_database_workflow() -> None:
+    workflow = DATA_BUILD_WORKFLOW.read_text(encoding='utf-8')
+    refresh = (ROOT / '.github/workflows/refresh-mount-images.yml').read_text(
+        encoding='utf-8'
     )
-    assert '--plan-effect-icon-shard ${{ matrix.shard }}' in workflow
-    assert 'steps.effect_icon_cache_plan.outputs.shard_icon_ids' in workflow
-    assert 'steps.effect_icon_cache_plan.outputs.repair_icon_ids' in workflow
-    mount_plan_position = workflow.index('id: mount_plan')
-    mount_ffdec_position = workflow.rindex('uses: ./.github/actions/setup-ffdec')
-    assert mount_plan_position < mount_ffdec_position
-    assert "if: steps.mount_plan.outputs.needs_render == 'true'" in workflow
-    assert 'SEERAPI_DATA_EFFECT_ICON_PNG_RENDER_ENABLED: "0"' in workflow
-    assert 'SEERAPI_DATA_EFFECT_ICON_PNG_REQUIRE_CACHED: "1"' in workflow
+    assert 'schedule:' in refresh
+    assert 'release_current_state.py download' in refresh
+    assert 'steps.plan.outputs.needs_render' in refresh
+    assert 'git push origin HEAD:generated-render-assets' in refresh
+    assert 'mount-revision' in workflow
+    assert 'using Unity inventory only' in workflow
 
 
 def test_python_release_excludes_source_consumed_models() -> None:
@@ -129,16 +136,14 @@ def test_python_release_excludes_source_consumed_models() -> None:
     assert 'id-token: write' not in workflow
 
 
-def test_full_effect_icon_refresh_keeps_skip_and_planner_wiring() -> None:
+def test_full_portrait_refresh_keeps_skip_and_planner_wiring() -> None:
     workflow = DATA_BUILD_WORKFLOW.read_text(encoding='utf-8')
     assert 'cron: "0 18 * * 5"' in workflow
-    assert 'inputs.full_effect_icon_refresh == true' in workflow
-    assert '[ "${FULL_EFFECT_ICON_REFRESH}" != "true" ]' in workflow
+    assert 'inputs.full_portrait_refresh == true' in workflow
+    assert '[ "${FULL_PORTRAIT_REFRESH}" != "true" ]' in workflow
     assert (
-        'full_effect_icon_refresh: ${{ steps.source_check.outputs.full_effect_icon_refresh }}'
+        'full_portrait_refresh: ${{ steps.source_check.outputs.full_portrait_refresh }}'
         in workflow
     )
-    assert 'needs.plan.outputs.full_effect_icon_refresh' in workflow
-    assert 'refresh_args+=(--refresh-effect-icon-cache)' in workflow
-    assert '"${refresh_args[@]}"' in workflow
+    assert 'needs.plan.outputs.full_portrait_refresh' in workflow
     assert 'if grep -q \'^blocked=true$\' "$GITHUB_OUTPUT";' in workflow

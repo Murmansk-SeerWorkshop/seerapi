@@ -10,7 +10,7 @@ ACTION = 'pipeline-state@cccb759837236ebbf810215b1416f9bcc4a7ed36'
 
 def test_plan_requires_migrated_state_before_reading_source_fingerprints() -> None:
     text = WORKFLOW.read_text(encoding='utf-8')
-    plan = text.split('  plan:', 1)[1].split('  render-effect-icon-cache:', 1)[0]
+    plan = text.split('  plan:', 1)[1].split('  build:', 1)[0]
     assert (
         plan.index('name: Require migrated pipeline checkpoint')
         < plan.index('name: Restore verified pipeline checkpoint')
@@ -35,7 +35,7 @@ def test_build_restores_exact_plan_state_and_rejects_drift_before_generation() -
     )
     assert '[ -z "$EXPECTED_PIPELINE_STATE" ]' in build
     assert '[ "$observed" != "$EXPECTED_PIPELINE_STATE" ]' in build
-    assert text.count('ref: ${{ needs.plan.outputs.build_sha }}') == 2
+    assert 'ref: ${{ needs.plan.outputs.build_sha }}' in build
 
 
 def test_only_successfully_verified_release_can_persist_runtime_state() -> None:

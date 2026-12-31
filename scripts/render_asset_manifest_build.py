@@ -16,8 +16,8 @@ import logging
 import sqlite3
 
 if __package__:
-    from .client_effect_asset_requests import effect_icon_requests
     from .autocard_asset_manifest import collect_autocard_asset_requests
+    from .client_effect_asset_requests import effect_icon_requests
     from .render_asset_manifest_types import (
         RemoteAssetManifestBuild,
         RemoteRenderAssetCandidate,
@@ -27,10 +27,10 @@ if __package__:
         RenderAssetManifestEntry,
     )
 else:
-    from client_effect_asset_requests import effect_icon_requests
     from autocard_asset_manifest import (  # type: ignore[import-not-found]
         collect_autocard_asset_requests,
     )
+    from client_effect_asset_requests import effect_icon_requests
     from render_asset_manifest_types import (
         RemoteAssetManifestBuild,
         RemoteRenderAssetCandidate,
@@ -81,7 +81,24 @@ def collect_remote_asset_manifest(
         release_revision=release_revision,
         config=config,
     )
+    # Shared icons have one immutable Unity reference, independent of Flash.
+    icon_ids = _select_positive_ids(conn, 'soulmark_icon', 'icon_id') or ()
+    soulmark_entries, _ = _resolve_requests(
+        tuple(
+            _request(
+                'soulmark_icon',
+                str(icon_id),
+                (f'newseer/assets/art/ui/assets/effecticon/{icon_id}.png',),
+                required=False,
+            )
+            for icon_id in icon_ids
+        ),
+        snapshots,
+        release_revision=release_revision,
+        config=config,
+    )
     supplemental_entries = (
+        *soulmark_entries,
         *_build_pet_form_manifest(
             conn, snapshots, release_revision=release_revision, config=config
         ),
@@ -162,21 +179,13 @@ def _build_pet_form_manifest(
 
 def build_render_asset_manifest(
     remote: RemoteAssetManifestBuild,
-    effect_icon_pngs: Mapping[int, bytes | None],
     snapshots: Mapping[str, AssetRepositorySnapshot],
     *,
-    release_revision: str,
-    effect_icon_source_version: str,
     config: RenderAssetManifestConfig,
 ) -> RenderAssetManifestBuild:
-    """Merge remote inventory and generated PNG facts into consumer metadata."""
+    """Publish remote inventory without coupling it to generated soulmark artwork."""
 
     entries = (
-        *_build_effect_icon_entries(
-            effect_icon_pngs,
-            release_revision=release_revision,
-            effect_icon_source_version=effect_icon_source_version,
-        ),
         *remote.pet_info_entries,
         *remote.new_content_standard_entries,
         *remote.skin_body_entries,
@@ -658,25 +667,6 @@ def _resolve_requests(
             )
         )
     return tuple(entries), complete
-
-
-def _build_effect_icon_entries(
-    effect_icon_pngs: Mapping[int, bytes | None],
-    *,
-    release_revision: str,
-    effect_icon_source_version: str,
-) -> tuple[RenderAssetManifestEntry, ...]:
-    return tuple(
-        RenderAssetManifestEntry(
-            asset_kind='soulmark_icon_png',
-            asset_key=str(icon_id),
-            sha256=(hashlib.sha256(data).hexdigest() if data is not None else ''),
-            release_revision=release_revision,
-            available=data is not None,
-            source=(f'ConfigPackage/effectIcon.bytes#{effect_icon_source_version}'),
-        )
-        for icon_id, data in sorted(effect_icon_pngs.items())
-    )
 
 
 def complete_render_asset_scopes(

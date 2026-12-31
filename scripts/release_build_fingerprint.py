@@ -26,7 +26,19 @@ def build_fingerprint(repository: Path) -> str:
         ],
         cwd=repository,
     )
-    return sha256(tree).hexdigest()
+    # git ls-tree does not support exclude pathspecs.
+    independent = (
+        b'scripts/effect_icon_',
+        b'scripts/render_flash_mount_images.py',
+        b'scripts/flash_',
+        b'scripts/build_flash_',
+    )
+    inputs = (
+        line
+        for line in tree.splitlines(keepends=True)
+        if not line.partition(b'\t')[2].startswith(independent)
+    )
+    return sha256(b''.join(inputs)).hexdigest()
 
 
 if __name__ == '__main__':

@@ -27,6 +27,7 @@ import config_package_sources
 import effect_icon_build
 import effect_icon_build_types
 import effect_icon_cache_cli
+import effect_icon_cache_tools as icon_tools
 import effect_icon_flash_sources
 import effect_icon_png_renderer
 import effect_icon_source_paths
@@ -59,19 +60,19 @@ def _fetch_package_manifest(base_url: str, package_name: str):
     return builder.BUILD_HTTP.fetch_package_manifest(
         base_url,
         package_name,
-        parse_manifest=builder.parse_package_manifest,
+        parse_manifest=config_package_sources.parse_package_manifest,
     )
 
 
 def _seed_effect_icon_cache(database_path: Path) -> int:
     return effect_icon_cache_cli.seed_effect_icon_png_cache_from_database(
         database_path,
-        cache_version=builder.EFFECT_ICON_PNG_CACHE_VERSION,
-        icon_table=builder.SOULMARK_ICON_TABLE,
-        config=builder.EFFECT_ICON_BUILD_CONFIG,
-        effect_icon_url=lambda icon_id: builder._effect_icon_asset_url(
+        cache_version=icon_tools.EFFECT_ICON_PNG_CACHE_VERSION,
+        icon_table=release_soulmark_icon_tables.SOULMARK_ICON_TABLE,
+        config=icon_tools.EFFECT_ICON_BUILD_CONFIG,
+        effect_icon_url=lambda icon_id: icon_tools._effect_icon_asset_url(
             icon_id,
-            config=builder.EFFECT_ICON_BUILD_CONFIG,
+            config=icon_tools.EFFECT_ICON_BUILD_CONFIG,
         ),
         logger=builder.logger,
     )
@@ -87,10 +88,10 @@ def _capture_exported_icon_ids(
 @pytest.fixture(autouse=True)
 def _isolate_effect_icon_png_cache(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(
-        builder,
+        icon_tools,
         'EFFECT_ICON_BUILD_CONFIG',
-        builder.replace(
-            builder.EFFECT_ICON_BUILD_CONFIG,
+        replace(
+            icon_tools.EFFECT_ICON_BUILD_CONFIG,
             cache_dir=tmp_path / 'effect-icon-png',
         ),
     )
@@ -217,56 +218,62 @@ def test_release_reference_table_writer_replaces_official_reference_tables() -> 
         ).fetchall() == [(147, 2, '另一个状态', '147_3')]
 
 
-def test_release_soulmark_icon_writer_replaces_icons_and_issues() -> None:
-    asset_check = effect_icon_build.EffectIconAssetCheck(
-        icon_id=18,
-        url='https://assets.example/18.swf',
-        available=True,
-        status=200,
-        content_type='application/x-shockwave-flash',
-        content_length=10,
-        error='',
-    )
-    png_render = effect_icon_build.EffectIconPngRender(
-        icon_id=18,
-        available=True,
-        content_type='image/png',
-        content_length=3,
-        data=b'png',
-        error='',
-    )
-    issue = effect_icon_build_types.SoulmarkIconRenderIssue(
-        icon_id=19,
-        soulmark_id=2,
-        pet_id=300,
-        pet_name='测试精灵',
-        effect_id=4,
-        icon_asset_status=404,
-        icon_asset_error='not found',
-        icon_png_error='missing',
-    )
+def test_diagnostics_export_does_not_publish_fetch_details(tmp_path):
+    from release_metadata import replace_release_metadata
 
+    probe = {'weekly_preview_probe_error': 'timeout'}
+    with sqlite3.connect(':memory:') as conn:
+        conn.execute('CREATE TABLE pet_special_effect_issue(pet_id, reason)')
+        conn.execute("INSERT INTO pet_special_effect_issue VALUES (42, 'unverified')")
+        conn.execute('CREATE TABLE seerapi_metadata(key TEXT PRIMARY KEY, value TEXT)')
+        conn.executemany(
+            'INSERT INTO seerapi_metadata VALUES (?, ?)',
+            [
+                ('effect_icon_png_renderer', 'old'),
+                ('weekly_preview_status', '404'),
+                ('pet_special_effect_issue_count', '1'),
+                ('weekly_preview_probe_error', 'old'),
+                ('weekly_preview_image_url', 'keep'),
+            ],
+        )
+        release_publication._export_diagnostics(conn, tmp_path, probe)
+        replace_release_metadata(conn, {})
+        assert dict(conn.execute('SELECT * FROM seerapi_metadata')) == {
+            'weekly_preview_image_url': 'keep'
+        }
+        assert not conn.execute(
+            'PRAGMA table_info(pet_special_effect_issue)'
+        ).fetchall()
+    assert json.loads((tmp_path / 'weekly_preview_probe.json').read_text()) == probe
+    assert json.loads((tmp_path / 'pet_special_effect_issue.jsonl').read_text()) == {
+        'pet_id': 42,
+        'reason': 'unverified',
+    }
+
+
+def test_release_soulmark_icon_writer_keeps_only_identity() -> None:
     with sqlite3.connect(':memory:') as connection:
+        connection.execute('CREATE TABLE soulmark_icon_render_issue(id)')
+        connection.execute('CREATE TABLE soulmark_icon(icon_png BLOB)')
         release_soulmark_icon_tables.replace_soulmark_icon_tables(
             connection,
-            soulmark_icons=[(1, 200, 3, 18)],
-            asset_checks={18: asset_check},
-            png_renders={18: png_render},
-            render_issues=[issue],
+            soulmark_icons=[(1, 200, 3, 18), (2, 300, 4, 18)],
             now=123.0,
         )
         assert connection.execute(
-            'SELECT soulmark_id, icon_id, icon_asset_url, icon_png FROM soulmark_icon'
-        ).fetchall() == [(1, 18, 'https://assets.example/18.swf', b'png')]
-        assert connection.execute(
-            'SELECT icon_id, pet_id, pet_name, icon_png_error '
-            'FROM soulmark_icon_render_issue'
-        ).fetchall() == [(19, 300, '测试精灵', 'missing')]
+            'SELECT * FROM soulmark_icon ORDER BY soulmark_id'
+        ).fetchall() == [
+            (1, 200, 3, 18, 'ConfigPackage/effectIcon.bytes', 123.0),
+            (2, 300, 4, 18, 'ConfigPackage/effectIcon.bytes', 123.0),
+        ]
+        assert not connection.execute(
+            'PRAGMA table_info(soulmark_icon_render_issue)'
+        ).fetchall()
 
 
 def test_effect_icon_source_paths_use_resolved_build_config() -> None:
-    config = builder.replace(
-        builder.EFFECT_ICON_BUILD_CONFIG,
+    config = replace(
+        icon_tools.EFFECT_ICON_BUILD_CONFIG,
         effect_icon_asset_base_url='https://assets.example/effect/',
         effect_icon_asset_suffix='.bin',
         default_package_base_url='https://assets.example/default/',
@@ -334,7 +341,7 @@ def test_flash_effect_icon_adapter_accepts_ranged_swf_when_head_is_not_supported
 
     check = effect_icon_flash_sources.verify_effect_icon_asset(
         77,
-        config=builder.EFFECT_ICON_BUILD_CONFIG,
+        config=icon_tools.EFFECT_ICON_BUILD_CONFIG,
         request=fake_request,
         open_url=lambda _request, **_kwargs: Response(),
     )
@@ -354,7 +361,7 @@ def test_flash_effect_icon_adapter_accepts_ranged_swf_when_head_is_not_supported
 def _effect_icon_render_config(**changes):
     # Subprocess render tests stub execution, but still validate tool paths.
     values = {'java_command': sys.executable, 'ffdec_jar': Path(__file__), **changes}
-    return builder.replace(builder.EFFECT_ICON_BUILD_CONFIG, **values)
+    return replace(icon_tools.EFFECT_ICON_BUILD_CONFIG, **values)
 
 
 def _collect_remote_asset_manifest(
@@ -447,10 +454,7 @@ def test_renderer_scopes_follow_their_own_asset_families(
         )
     result = render_asset_manifest_build.build_render_asset_manifest(
         remote,
-        {},
         {'default': snapshot} if snapshot is not None else {},
-        release_revision='release-test',
-        effect_icon_source_version='test',
         config=builder.RENDER_ASSET_MANIFEST_CONFIG,
     )
     assert result.complete_scopes == expected
@@ -1122,7 +1126,7 @@ def test_load_unity_effect_icon_png_assets_uses_default_package_manifest(
         raise AssertionError(url)
 
     monkeypatch.setattr(
-        builder,
+        icon_tools,
         'DEFAULT_PACKAGE_BASE_URL',
         'https://game.test/DefaultPackage/',
     )
@@ -1135,7 +1139,7 @@ def test_load_unity_effect_icon_png_assets_uses_default_package_manifest(
 
     load = effect_icon_unity_sources.load_unity_effect_icon_png_assets(
         {206, 307},
-        config=builder._effect_icon_source_config(),
+        config=icon_tools._effect_icon_source_config(),
         fetch_package_manifest=_fetch_package_manifest,
         download_bytes=builder.BUILD_HTTP.download_bytes,
     )
@@ -1155,7 +1159,7 @@ def test_load_unity_effect_icon_png_assets_uses_default_package_manifest(
 def test_resolve_effect_icon_png_assets_prefers_unity_and_falls_back_to_swf(
     monkeypatch,
 ) -> None:
-    assert builder.EFFECT_ICON_PREFER_FLASH is False
+    assert icon_tools.EFFECT_ICON_PREFER_FLASH is False
     unity_png = _test_png()
     fallback_png = _test_png(size=(3, 3))
     unity_check = effect_icon_build_types.EffectIconAssetCheck(
@@ -1243,11 +1247,11 @@ def test_resolve_effect_icon_png_assets_prefers_unity_and_falls_back_to_swf(
 
     resolution = effect_icon_build.resolve_effect_icon_png_assets(
         {206, 307},
-        config=builder._effect_icon_source_config(),
+        config=icon_tools._effect_icon_source_config(),
         fetch_package_manifest=_fetch_package_manifest,
         download_bytes=builder.BUILD_HTTP.download_bytes,
         request=builder.BUILD_HTTP.request,
-        open_url=builder.urlopen,
+        open_url=icon_tools.urlopen,
         logger=builder.logger,
     )
 
@@ -1259,43 +1263,14 @@ def test_resolve_effect_icon_png_assets_prefers_unity_and_falls_back_to_swf(
     assert resolution.unity_missing_icon_ids == (206,)
     assert resolution.preferred_source == 'unity'
     assert fallback_png != unity_png
-    with sqlite3.connect(':memory:') as conn:
-        release_soulmark_icon_tables.replace_soulmark_icon_tables(
-            conn,
-            soulmark_icons=[(1, 2, 3, i) for i in (206, 307)],
-            asset_checks=resolution.asset_checks,
-            png_renders=resolution.png_renders,
-            flash_pngs=resolution.flash_pngs,
-            unity_pngs=resolution.unity_pngs,
-            flash_lengths=resolution.flash_lengths,
-            render_issues=[],
-            now=0,
-        )
-        assert conn.execute(
-            'SELECT flash_icon_png, unity_icon_png, icon_png FROM soulmark_icon ORDER BY icon_id'
-        ).fetchall() == [
-            (fallback_png, None, fallback_png),
-            (fallback_png, unity_png, unity_png),
-        ]
-        conn.execute('CREATE TABLE seerapi_metadata(key TEXT, value TEXT)')
-        conn.executemany(
-            'INSERT INTO seerapi_metadata VALUES (?, ?)',
-            [
-                ('effect_icon_primary_source', 'unity'),
-                ('effect_icon_flash_png_available_count', '2'),
-                ('effect_icon_unity_png_available_count', '1'),
-            ],
-        )
-        release_soulmark_icon_tables.verify_dual_icons(conn)
-        conn.execute('UPDATE soulmark_icon SET flash_icon_png=NULL')
-        with pytest.raises(ValueError, match='Incorrect soulmark selection'):
-            release_soulmark_icon_tables.verify_dual_icons(conn)
+    assert resolution.flash_pngs[307] == fallback_png
+    assert resolution.unity_pngs[307] == unity_png
 
 
 def test_resolve_effect_icon_png_assets_prefers_flash_and_falls_back_to_unity(
     monkeypatch,
 ) -> None:
-    monkeypatch.setattr(builder, 'EFFECT_ICON_PREFER_FLASH', True)
+    monkeypatch.setattr(icon_tools, 'EFFECT_ICON_PREFER_FLASH', True)
     flash_png = _test_png(size=(3, 3))
     unity_png = _test_png()
     flash_check = effect_icon_build_types.EffectIconAssetCheck(
@@ -1384,11 +1359,11 @@ def test_resolve_effect_icon_png_assets_prefers_flash_and_falls_back_to_unity(
 
     resolution = effect_icon_build.resolve_effect_icon_png_assets(
         {206, 307},
-        config=builder._effect_icon_source_config(),
+        config=icon_tools._effect_icon_source_config(),
         fetch_package_manifest=_fetch_package_manifest,
         download_bytes=builder.BUILD_HTTP.download_bytes,
         request=builder.BUILD_HTTP.request,
-        open_url=builder.urlopen,
+        open_url=icon_tools.urlopen,
         logger=builder.logger,
     )
 
@@ -1630,7 +1605,7 @@ def test_effect_icon_cache_is_invalidated_when_source_size_changes(
         content_length=123,
         error='',
     )
-    changed_check = builder.replace(check, content_length=124)
+    changed_check = replace(check, content_length=124)
     config = _effect_icon_render_config(cache_dir=tmp_path)
     effect_icon_png_renderer.save_effect_icon_png_cache(
         icon_id,
@@ -1656,13 +1631,13 @@ def test_effect_icon_cache_is_invalidated_when_source_size_changes(
 
 def test_effect_icon_cache_rejects_oversized_png() -> None:
     oversized_png = _test_png(
-        size=(builder.EFFECT_ICON_PNG_MAX_DIMENSION + 1, 1),
+        size=(icon_tools.EFFECT_ICON_PNG_MAX_DIMENSION + 1, 1),
     )
 
     with pytest.raises(ValueError, match='dimensions exceed'):
         effect_icon_png_renderer.visible_png_pixel_count(
             oversized_png,
-            config=builder.EFFECT_ICON_BUILD_CONFIG,
+            config=icon_tools.EFFECT_ICON_BUILD_CONFIG,
         )
 
 
@@ -1692,7 +1667,7 @@ def test_flash_incremental_checks_only_misses(monkeypatch, tmp_path):
             {1, 2, 3},
             config=cfg,
             request=Request,
-            open_url=builder.urlopen,
+            open_url=icon_tools.urlopen,
             logger=builder.logger,
             require_any=False,
         )
@@ -1764,7 +1739,7 @@ def test_seed_effect_icon_cache_uses_matching_renderer_version(
         connection.execute('CREATE TABLE seerapi_metadata (key TEXT, value TEXT)')
         connection.execute(
             'INSERT INTO seerapi_metadata VALUES (?, ?)',
-            ('effect_icon_png_cache_version', builder.EFFECT_ICON_PNG_CACHE_VERSION),
+            ('effect_icon_png_cache_version', icon_tools.EFFECT_ICON_PNG_CACHE_VERSION),
         )
         connection.execute(
             """
@@ -1782,7 +1757,7 @@ def test_seed_effect_icon_cache_uses_matching_renderer_version(
             (icon_id, _test_png(), 'application/x-shockwave-flash'),
         )
     monkeypatch.setattr(
-        builder,
+        icon_tools,
         'EFFECT_ICON_BUILD_CONFIG',
         _effect_icon_render_config(cache_dir=tmp_path / 'cache'),
     )
@@ -1801,7 +1776,7 @@ def test_seed_effect_icon_cache_uses_matching_renderer_version(
         effect_icon_png_renderer.load_effect_icon_png_cache(
             icon_id,
             check,
-            config=builder.EFFECT_ICON_BUILD_CONFIG,
+            config=icon_tools.EFFECT_ICON_BUILD_CONFIG,
             logger=builder.logger,
         )
         == _test_png()
@@ -1815,7 +1790,7 @@ def test_seed_dual_icons_uses_flash_bytes_and_swf_length(tmp_path, monkeypatch):
         conn.execute('CREATE TABLE seerapi_metadata(key TEXT, value TEXT)')
         conn.execute(
             "INSERT INTO seerapi_metadata VALUES ('effect_icon_png_cache_version', ?)",
-            (builder.EFFECT_ICON_PNG_CACHE_VERSION,),
+            (icon_tools.EFFECT_ICON_PNG_CACHE_VERSION,),
         )
         conn.execute(
             'CREATE TABLE soulmark_icon(icon_id INTEGER, icon_png BLOB, '
@@ -1826,7 +1801,7 @@ def test_seed_dual_icons_uses_flash_bytes_and_swf_length(tmp_path, monkeypatch):
             [(307, _test_png(), flash), (308, _test_png(), None)],
         )
     config = _effect_icon_render_config(cache_dir=tmp_path / 'cache')
-    monkeypatch.setattr(builder, 'EFFECT_ICON_BUILD_CONFIG', config)
+    monkeypatch.setattr(icon_tools, 'EFFECT_ICON_BUILD_CONFIG', config)
     assert _seed_effect_icon_cache(path) == 1
     check = effect_icon_build_types.EffectIconAssetCheck(
         307,
@@ -1872,7 +1847,7 @@ def test_seed_effect_icon_cache_rejects_previous_renderer_version(
             (_test_png(), 'application/x-shockwave-flash'),
         )
     monkeypatch.setattr(
-        builder,
+        icon_tools,
         'EFFECT_ICON_BUILD_CONFIG',
         _effect_icon_render_config(cache_dir=tmp_path / 'cache'),
     )
@@ -1880,7 +1855,7 @@ def test_seed_effect_icon_cache_rejects_previous_renderer_version(
     assert _seed_effect_icon_cache(database_path) == 0
     assert not effect_icon_png_renderer.effect_icon_png_cache_path(
         1644,
-        config=builder.EFFECT_ICON_BUILD_CONFIG,
+        config=icon_tools.EFFECT_ICON_BUILD_CONFIG,
     ).exists()
 
 
@@ -1890,7 +1865,7 @@ def test_render_effect_icon_cache_shard_consumes_planned_id_snapshot(
 ) -> None:
     captured: dict[str, list[int]] = {}
     monkeypatch.setattr(
-        builder,
+        icon_tools,
         'load_flash_effect_icon_png_assets',
         lambda icon_ids, **_kwargs: (
             captured.setdefault('render_ids', sorted(icon_ids))
@@ -1917,11 +1892,11 @@ def test_render_effect_icon_cache_shard_consumes_planned_id_snapshot(
             output_dir=tmp_path,
             shard_icon_ids=[100, 102],
             repair_icon_ids=[102],
-            render_icons=lambda icon_ids: builder.load_flash_effect_icon_png_assets(
+            render_icons=lambda icon_ids: icon_tools.load_flash_effect_icon_png_assets(
                 icon_ids,
-                config=builder.EFFECT_ICON_BUILD_CONFIG,
+                config=icon_tools.EFFECT_ICON_BUILD_CONFIG,
                 request=builder.BUILD_HTTP.request,
-                open_url=builder.urlopen,
+                open_url=icon_tools.urlopen,
                 logger=builder.logger,
                 require_any=False,
             )[1],
@@ -2017,11 +1992,11 @@ def test_plan_effect_icon_cache_shard_only_repairs_retryable_missing_pngs(
 
 
 def test_flash_preferred_cache_partition_renders_all_icons(monkeypatch) -> None:
-    monkeypatch.setattr(builder, 'EFFECT_ICON_PREFER_FLASH', True)
+    monkeypatch.setattr(icon_tools, 'EFFECT_ICON_PREFER_FLASH', True)
 
     assert effect_icon_unity_sources.unity_effect_icon_swf_fallback_icon_ids(
         {100, 101},
-        config=builder._effect_icon_source_config(),
+        config=icon_tools._effect_icon_source_config(),
         fetch_package_manifest=lambda *_args: (_ for _ in ()).throw(AssertionError),
         logger=builder.logger,
     ) == [100, 101]
@@ -2030,7 +2005,7 @@ def test_flash_preferred_cache_partition_renders_all_icons(monkeypatch) -> None:
 def test_unity_preferred_cache_partition_only_renders_missing_unity_icons(
     monkeypatch,
 ) -> None:
-    monkeypatch.setattr(builder, 'EFFECT_ICON_PREFER_FLASH', False)
+    monkeypatch.setattr(icon_tools, 'EFFECT_ICON_PREFER_FLASH', False)
     manifest = config_package_sources.parse_package_manifest(
         _package_manifest_bytes(
             assets=[('Assets/Art/Ui/assets/effectIcon/100.png', 0)],
@@ -2040,7 +2015,7 @@ def test_unity_preferred_cache_partition_only_renders_missing_unity_icons(
 
     assert effect_icon_unity_sources.unity_effect_icon_swf_fallback_icon_ids(
         {100, 101},
-        config=builder._effect_icon_source_config(),
+        config=icon_tools._effect_icon_source_config(),
         fetch_package_manifest=lambda *_args: ('20260925120000', manifest),
         logger=builder.logger,
     ) == [101]
@@ -2066,7 +2041,7 @@ def test_render_effect_icon_png_assets_skips_ffdec_for_confirmed_missing(
 
     renders = effect_icon_png_renderer.render_effect_icon_png_assets(
         {206: check},
-        config=builder.EFFECT_ICON_BUILD_CONFIG,
+        config=icon_tools.EFFECT_ICON_BUILD_CONFIG,
         download_effect_icon=lambda _check: (_ for _ in ()).throw(AssertionError),
         logger=builder.logger,
         require_any=False,
@@ -2107,103 +2082,50 @@ def test_require_cached_effect_icons_rejects_missing_pngs(monkeypatch) -> None:
 
 
 def test_effect_icon_render_defaults_allow_complex_swf_exports() -> None:
-    assert builder.EFFECT_ICON_PNG_RENDER_WORKERS == 2
-    assert builder.EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS >= 45
-    assert builder.EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS >= 30
+    assert icon_tools.EFFECT_ICON_PNG_RENDER_WORKERS == 2
+    assert icon_tools.EFFECT_ICON_PNG_COMPOSITE_RENDER_TIMEOUT_SECONDS >= 45
+    assert icon_tools.EFFECT_ICON_PNG_SHAPE_RENDER_TIMEOUT_SECONDS >= 30
 
 
-def test_collect_soulmark_icon_render_issues_keeps_pet_level_context() -> None:
-    unavailable_asset = effect_icon_build_types.EffectIconAssetCheck(
-        icon_id=206,
-        url='https://example.test/206.swf',
-        available=False,
-        status=404,
-        content_type='text/html',
-        content_length=123,
-        error='HTTP Error 404: Not Found',
-    )
-    render_failure_asset = effect_icon_build_types.EffectIconAssetCheck(
-        icon_id=509,
-        url='https://example.test/509.swf',
-        available=True,
-        status=200,
-        content_type='application/x-shockwave-flash',
-        content_length=456,
-        error='',
-    )
-    successful_asset = effect_icon_build_types.EffectIconAssetCheck(
-        icon_id=1644,
-        url='https://example.test/1644.swf',
-        available=True,
-        status=200,
-        content_type='application/x-shockwave-flash',
-        content_length=789,
-        error='',
-    )
-    issues = release_publication._collect_soulmark_icon_render_issues(
-        [(220, 461, 0, 206), (527, 3142, 791, 509), (1, 2, 3, 1644)],
-        {206: unavailable_asset, 509: render_failure_asset, 1644: successful_asset},
-        {
-            206: effect_icon_build_types.EffectIconPngRender(
-                206, False, '', None, None, 'asset unavailable'
-            ),
-            509: effect_icon_build_types.EffectIconPngRender(
-                509, False, '', None, None, 'FFDec timed out'
-            ),
-            1644: effect_icon_build_types.EffectIconPngRender(
-                1644, True, 'image/png', 10, _test_png(), ''
-            ),
-        },
-        {461: '阿尔克', 3142: '王·雷伊'},
-    )
-
-    assert issues == [
-        effect_icon_build_types.SoulmarkIconRenderIssue(
-            icon_id=206,
-            soulmark_id=220,
-            pet_id=461,
-            pet_name='阿尔克',
-            effect_id=0,
-            icon_asset_status=404,
-            icon_asset_error='HTTP Error 404: Not Found',
-            icon_png_error='asset unavailable',
-        ),
-        effect_icon_build_types.SoulmarkIconRenderIssue(
-            icon_id=509,
-            soulmark_id=527,
-            pet_id=3142,
-            pet_name='王·雷伊',
-            effect_id=791,
-            icon_asset_status=200,
-            icon_asset_error='',
-            icon_png_error='FFDec timed out',
-        ),
-    ]
-
-
-def test_effect_icon_render_asset_manifest_is_hashed_and_release_versioned(
+def test_remote_render_asset_manifest_is_hashed_and_release_versioned(
     tmp_path: Path,
 ) -> None:
+    entry = render_asset_manifest_build.RenderAssetManifestEntry
+    digest = '8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c'
     result = render_asset_manifest_build.build_render_asset_manifest(
         render_asset_manifest_build.RemoteAssetManifestBuild(
-            pet_info_entries=(),
+            pet_info_entries=(
+                entry(
+                    asset_kind='pet_head',
+                    asset_key='18',
+                    sha256=digest,
+                    release_revision='config-20260806',
+                    available=True,
+                    source='remote',
+                ),
+                entry(
+                    asset_kind='pet_head',
+                    asset_key='19',
+                    sha256='',
+                    release_revision='config-20260806',
+                    available=False,
+                    source='remote',
+                ),
+            ),
             new_content_standard_entries=(),
             pet_info_scope_complete=False,
             new_content_standard_scope_complete=False,
             skin_body_entries=(),
             skin_body_scope_complete=False,
         ),
-        {18: b'png', 19: None},
         {},
-        release_revision='config-20260806',
-        effect_icon_source_version=builder.EFFECT_ICON_PNG_CACHE_VERSION,
         config=builder.RENDER_ASSET_MANIFEST_CONFIG,
     )
     entries = result.entries
 
     assert [(entry.asset_kind, entry.asset_key) for entry in entries] == [
-        ('soulmark_icon_png', '18'),
-        ('soulmark_icon_png', '19'),
+        ('pet_head', '18'),
+        ('pet_head', '19'),
     ]
     assert (
         entries[0].sha256
@@ -2250,13 +2172,13 @@ def test_effect_icon_render_asset_manifest_is_hashed_and_release_versioned(
 
     assert rows == [
         (
-            'soulmark_icon_png',
+            'pet_head',
             '18',
             '8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c',
             'config-20260806',
             1,
         ),
-        ('soulmark_icon_png', '19', '', 'config-20260806', 0),
+        ('pet_head', '19', '', 'config-20260806', 0),
     ]
 
 
@@ -2409,10 +2331,7 @@ def test_optional_battle_effect_assets_use_the_release_snapshot() -> None:
 
     published = render_asset_manifest_build.build_render_asset_manifest(
         remote,
-        {},
         {'default': snapshot},
-        release_revision='release-1',
-        effect_icon_source_version='test',
         config=builder.RENDER_ASSET_MANIFEST_CONFIG,
     )
     assert published.complete_scopes == ()
@@ -2542,10 +2461,7 @@ def test_skin_body_manifest_is_independent_and_deduplicated(case: str) -> None:
     assert ('peak_pool' in scopes) == (case != 'head_missing')
     result = render_asset_manifest_build.build_render_asset_manifest(
         remote,
-        {},
         {'default': snapshot} if snapshot is not None else {},
-        release_revision='release',
-        effect_icon_source_version='test',
         config=config,
     )
     identities = [(entry.asset_kind, entry.asset_key) for entry in result.entries]
@@ -3122,23 +3038,6 @@ def test_render_effect_icon_png_retries_transient_verification_failure(
     assert download_calls == [check]
     assert render.available is True
     assert render.data == png_data
-    assert (
-        release_soulmark_icon_tables.effect_icon_runtime_asset_url(check) == check.url
-    )
-
-
-def test_effect_icon_runtime_asset_url_omits_confirmed_missing_asset() -> None:
-    check = effect_icon_build_types.EffectIconAssetCheck(
-        icon_id=999999,
-        url='https://seer.61.com/resource/effectIcon/999999.swf',
-        available=False,
-        status=404,
-        content_type='text/html',
-        content_length=None,
-        error='',
-    )
-
-    assert release_soulmark_icon_tables.effect_icon_runtime_asset_url(check) is None
 
 
 def test_render_effect_icon_png_rejects_transparent_ffdec_output(monkeypatch) -> None:
@@ -3591,7 +3490,11 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
         skin_store_prices=[],
         skin_shop_prices=[],
         skin_item_tips={},
-        soulmark_icons=[],
+        soulmark_icons=[
+            config_package_sources.SoulmarkIcon(1, 1000, 3, 307),
+            config_package_sources.SoulmarkIcon(2, 4329, 4, 307),
+            config_package_sources.SoulmarkIcon(3, 4329, 5, 308),
+        ],
         autocard_season_effects=[
             config_package_sources.AutocardSeasonEffect(
                 effect_id=10,
@@ -3671,9 +3574,17 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
                 )
             ],
         ),
+        diagnostics_dir=database.parent / 'diagnostics',
         context=replace(
             builder._release_publication_context(),
-            load_asset_repository_snapshots=lambda: {},
+            load_asset_repository_snapshots=lambda: {
+                'default': render_asset_repository.AssetRepositorySnapshot(
+                    revision='a' * 40,
+                    blobs_by_path={
+                        'newseer/assets/art/ui/assets/effecticon/307.png': 'b' * 40
+                    },
+                ),
+            },
         ),
     )
 
@@ -3770,9 +3681,21 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
             FROM autocard_season_effect
             """
         ).fetchone()
-        icon_issue_count = connection.execute(
-            'SELECT COUNT(*) FROM soulmark_icon_render_issue'
-        ).fetchone()
+        for table in ('pet_special_effect_issue', 'soulmark_icon_render_issue'):
+            assert not connection.execute(f'PRAGMA table_info({table})').fetchall()
+        assert not connection.execute(
+            "SELECT key FROM seerapi_metadata WHERE key GLOB 'effect_icon_*' OR key='pet_special_effect_issue_count'"
+        ).fetchall()
+        assert not connection.execute(
+            "SELECT 1 FROM render_asset_manifest WHERE asset_kind='soulmark_icon_png'"
+        ).fetchall()
+        icons = connection.execute(
+            "SELECT asset_key,available,source FROM render_asset_manifest WHERE asset_kind='soulmark_icon' ORDER BY asset_key"
+        ).fetchall()
+        assert [(k, available) for k, available, _ in icons] == [('307', 1), ('308', 0)]
+        assert icons[0][2].endswith(
+            'newseer/assets/art/ui/assets/effecticon/307.png#blob:' + 'b' * 40
+        )
     assert row == (
         1728296,
         '双源魂蒂',
@@ -3813,7 +3736,13 @@ def test_merge_writes_item_exchange_prices(tmp_path) -> None:
         5,
         1,
     )
-    assert icon_issue_count == (0,)
+    assert (database.parent / 'diagnostics/pet_special_effect_issue.jsonl').exists()
+    assert (
+        json.loads(
+            (database.parent / 'diagnostics/weekly_preview_probe.json').read_text()
+        )
+        == {}
+    )
 
 
 def test_full_effect_icon_refresh_requires_every_shard_source_check(tmp_path) -> None:
@@ -3853,9 +3782,9 @@ def test_full_effect_icon_refresh_cli_requires_plan(monkeypatch, tmp_path) -> No
             str(tmp_path / 'out'),
         ],
     )
-    assert builder._parse_cli_args().refresh_effect_icon_cache is True
+    assert icon_tools._parse_cli_args().refresh_effect_icon_cache is True
     monkeypatch.setattr(
         sys, 'argv', ['build_seerapi_data_db.py', '--refresh-effect-icon-cache']
     )
     with pytest.raises(SystemExit):
-        builder._parse_cli_args()
+        icon_tools._parse_cli_args()

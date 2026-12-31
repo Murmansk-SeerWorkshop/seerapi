@@ -26,6 +26,10 @@ def test_generator_change_rebuilds_without_external_data_change(tmp_path: Path) 
     git('add', '.build-state')
     git('commit', '-m', 'publish state')
     assert build_fingerprint(tmp_path) == before
+    (scripts / 'effect_icon_png_renderer.py').write_text('renderer = 2\n')
+    git('add', 'scripts')
+    git('commit', '-m', 'change standalone image generator')
+    assert build_fingerprint(tmp_path) == before
     generator.write_text('schema = 2\n')
     git('add', 'scripts')
     git('commit', '-m', 'new schema with unchanged external data')
