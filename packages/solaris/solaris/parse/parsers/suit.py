@@ -25,6 +25,7 @@ class ItemItem(TypedDict):
 class _Root(TypedDict):
     """套装根容器"""
 
+    _cdata: str
     item: list[ItemItem]
 
 
@@ -48,15 +49,18 @@ class SuitParser(BaseParser[SuitConfig]):
 
     def parse(self, data: bytes) -> SuitConfig:
         reader = BytesReader(data)
-        result: SuitConfig = {'root': {'item': []}}
+        result: SuitConfig = {'root': {'_cdata': '', 'item': []}}
 
         # 检查是否有套装数据
         if not reader.ReadBoolean():
             return result
 
-        # 解析套装根容器
+        # core.config.suit.IRoot.Parse reads the root text before the item flag.
+        result['root']['_cdata'] = reader.ReadUTFBytesWithLength()
         if reader.ReadBoolean():
             item_count = reader.ReadSignedInt()
+            if item_count < 0:
+                raise ValueError('Negative suit item count')
             for _ in range(item_count):
                 # 解析套装项 - 按C#代码顺序读取
 
@@ -82,4 +86,6 @@ class SuitParser(BaseParser[SuitConfig]):
                 }
                 result['root']['item'].append(item)
 
+        if not reader.eof():
+            raise ValueError('Unexpected trailing suit data')
         return result
